@@ -56,7 +56,7 @@ If your feed is empty, check the following:
 
 Known anti-bot interstitial patterns (for example Cloudflare or DataDome challenge pages) are surfaced as blocked-surface errors instead of silent empty extraction results.
 
-When `auto` exhausts the available fetch paths without items, html2rss raises `No RSS feed items extracted after auto fallback ...`.
+When `auto` exhausts the available fetch paths without items, html2rss raises `No feed items extracted after auto fallback across strategies: ...`.
 
 If failures continue after URL/surface fixes, configure `BOTASAURUS_SCRAPER_URL` so `auto` can use the companion scraper. Pin `--strategy botasaurus` only for browser-specific diagnosis or controls.
 
