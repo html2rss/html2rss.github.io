@@ -17,11 +17,11 @@ Production Docker Compose defaults `AUTO_SOURCE_ENABLED` to `true`. Non-compose 
 
 ## Three tokens (plain English)
 
-| Variable                | Role                                                                                            |
-| ----------------------- | ----------------------------------------------------------------------------------------------- |
-| `HTML2RSS_SECRET_KEY`   | Encrypts session cookies and signed state (≥ 32 characters). Required in production.            |
-| `HTML2RSS_ACCESS_TOKEN` | What users paste into the UI to create feeds (≥ 16 characters). Required by production Compose. |
-| `HEALTH_CHECK_TOKEN`    | Optional. Gates authenticated `GET /api/v1/health` when you want a private probe.               |
+| Variable                | Role                                                                                                                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HTML2RSS_SECRET_KEY`   | Encrypts session cookies and signed state (≥ 32 characters). Required in production.                                                                            |
+| `HTML2RSS_ACCESS_TOKEN` | Gates feed creation and the API; paste it into the UI (≥ 16 characters). It does not gate `/<name>.rss` feeds from `feeds.yml`. Required by production Compose. |
+| `HEALTH_CHECK_TOKEN`    | Optional. Gates authenticated `GET /api/v1/health` when you want a private probe.                                                                               |
 
 Generate secrets with `openssl rand -hex 32`. Demo quickstart hard-codes `CHANGE_ME_ADMIN_TOKEN` as the access token — replace it before any shared or public host.
 

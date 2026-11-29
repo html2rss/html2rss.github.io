@@ -50,7 +50,7 @@ Use image tag `html2rss/web:1` (or pin an exact release). Production Compose liv
 
 Web listens on host port **4000** (`4000:4000`). Botasaurus stays on `127.0.0.1:4010` inside the published mapping from Compose. Open `http://localhost:4000/` or `http://<LAN_IP>:4000/` and paste `HTML2RSS_ACCESS_TOKEN`.
 
-Port `4000` on all interfaces is intentional for LAN access. Protect the instance with a strong access token; do not expose an unauthenticated demo token on a shared network.
+Port `4000` on all interfaces is intentional for LAN access. The access token gates feed creation and the API. Feeds from your `feeds.yml` and the Feed Directory catalog are served at `/<name>.rss` without a token. Use a strong access token, and do not use the demo token on a shared network.
 
 ## LAN / Tailscale (plain HTTP)
 
