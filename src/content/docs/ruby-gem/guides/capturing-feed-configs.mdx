@@ -30,7 +30,7 @@ Print YAML to stdout:
   code={`
   html2rss capture https://example.com/articles
   # Hint the item card when auto detection is weak
-  html2rss capture https://example.com/articles --items_selector ".post-card"
+  html2rss capture https://example.com/articles --items-selector ".post-card"
   # Analyze a local HTML fixture
   html2rss capture https://example.com/articles --input ./page.html
   # Quality JSON on stderr; YAML stays on stdout
@@ -44,7 +44,7 @@ Print YAML to stdout:
 Common options:
 
 - `--strategy` — request strategy override; defaults to `auto` (see [Strategy](/ruby-gem/reference/strategy/))
-- `--items_selector` — CSS selector hint for item cards
+- `--items-selector` — CSS selector hint for item cards
 - `--limit` — maximum articles kept while deriving selectors (default `25`)
 - `--max-redirects` / `--max-requests` — request budget overrides
 - `--input` — local HTML file (sets `local_file` strategy)
@@ -80,7 +80,7 @@ All options and result types: [Ruby API Reference](/ruby-gem/reference/ruby-api/
 4. **Gate** — emit an items selector only when enough articles match
 5. **Assemble** — `{ items: { selector:, enhance: true } }` plus channel. Capture records the concrete strategy that produced the draft so `html2rss apply` / `Html2rss.feed` can reproduce that fetch path.
 
-When the quality gate fails, selectors are omitted (`has_selectors: false`) rather than inventing attribute selectors. Hint with `--items_selector` or refine by hand.
+When the quality gate fails, selectors are omitted (`has_selectors: false`) rather than inventing attribute selectors. Hint with `--items-selector` or refine by hand.
 
 ## What Capture Derives
 
@@ -98,7 +98,7 @@ MCP `capture` returns that YAML in `payload.yaml`. `validate` / `apply` accept t
 1. Validate: `html2rss validate my-feed.yml`
 2. Render: `html2rss apply my-feed.yml`
 3. Tighten the items selector if needed; keep `auto` unless diagnosis proves a fixed fetch mode is required
-4. For Feed Directory contributions, add `directory.topics` and keep `enhance: true` unless chrome leaks (see [Creating Custom Feeds](/creating-custom-feeds/#sharing-your-config))
+4. For Feed Directory contributions, add `directory.topics` and keep `enhance: true` unless chrome leaks (see [Creating Custom Feeds](/creating-custom-feeds/#contribute-to-the-feed-directory))
 
 ## Related
 

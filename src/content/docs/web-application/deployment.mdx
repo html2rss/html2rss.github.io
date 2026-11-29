@@ -81,7 +81,7 @@ After `docker compose up -d`, check `docker compose logs caddy --tail 20` for ce
 
 ## Custom feeds mount
 
-Auto-source is the default. To add curated YAML feeds, bind-mount `feeds.yml` (see [Advanced Feeds](/creating-custom-feeds/)):
+Auto-source is the default. To add your own YAML feeds, bind-mount `feeds.yml`. The file defines each feed under `feeds:` and serves it at `/<name>.rss`. Your file replaces the shipped one, including its `auth.accounts` block, and the container reads it at startup, so restart after edits. Details: [Advanced Feeds](/creating-custom-feeds/).
 
 <Code
   code={`

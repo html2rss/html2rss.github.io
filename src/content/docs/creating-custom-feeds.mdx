@@ -75,7 +75,30 @@ Bind-mount a feeds file (see production Compose comments):
   lang="yaml"
 />
 
-Feeds are served as `.rss` / `.json` paths on your instance (for example `/example.com/blog.rss`).
+The file lists each feed under `feeds:`, keyed by name:
+
+<Code
+  code={`
+  feeds:
+    example:
+      channel:
+        url: https://example.com/blog
+        title: My Blog
+      selectors:
+        items:
+          selector: "article.post"
+        title:
+          selector: "h2 a"
+        url:
+          selector: "h2 a"
+          extractor: "href"
+`}
+  lang="yaml"
+/>
+
+- The instance serves the feed `example` at `/example.rss`.
+- Your file replaces the shipped `config/feeds.yml`, including its `auth.accounts` block. Start from the shipped file and keep what you need.
+- The instance reads the file at startup. Restart the container after each edit: `docker compose restart`.
 
 ## Contribute to the Feed Directory
 

@@ -23,11 +23,11 @@ Set `HEALTH_CHECK_TOKEN`, then call the authenticated endpoint:
   lang="bash"
 />
 
-The response is JSON with status, timestamp, environment, uptime, and a checks payload. Boot fails in production if `HEALTH_CHECK_TOKEN` is still `CHANGE_ME_HEALTH_CHECK_TOKEN` after the hardening release.
+The response is JSON with status, timestamp, environment, uptime, and a checks payload. Boot fails in production if `HEALTH_CHECK_TOKEN` is blank or still `CHANGE_ME_HEALTH_CHECK_TOKEN`.
 
 ## Sentry
 
-Set `SENTRY_DSN` to enable Issue capture in html2rss-web (Rack middleware and operational failures). Structured log intake is opt-in: set `SENTRY_ENABLE_LOGS=true` explicitly — a DSN alone does not forward stdout logs.
+Set `SENTRY_DSN` to enable Issue capture in html2rss-web (Rack middleware and operational failures).
 
 Use separate Sentry projects for html2rss-web and botasaurus-scrape-api. Never share a DSN.
 

@@ -258,6 +258,7 @@ Available options:
 - `--max-redirects`: Maximum redirects to follow per request.
 - `--max-requests`: Maximum requests to allow for this feed build. Without it, the budget is derived from the pipeline (page and pager, auto-source, entry resolution, fallback) and capped at `10`; a default auto-source run ends at `10`.
 - `--input`: Local HTML file path to read input from without making network requests. When provided without a `URL`, `html2rss` attempts to detect the base URL from `<link rel="canonical">` or OpenGraph metadata in the HTML.
+- `--resolution-scope`: `section` (default) or `site`. Sets how far entry resolution may leave the requested URL.
 - `--keep-different-domain`: Let published items link to any domain the source supplies. Off by default; there is no affiliation or safety check when on.
 - `--keep-sponsored`: Keep items the page marks as sponsored (`rel="sponsored"` or ad labels). Off by default.
 - `--explain`: Print status JSON to stderr (`version`, `dedup_dropped`, and when present `scraper_tallies`, `selected_strategy`, `attempt_count`, `strategy_attempts`, `admission_drops`, `entry_url`, `scrape_url`, `entry_resolution`). Stdout stays the RSS or JSON Feed.
@@ -294,7 +295,7 @@ Known anti-bot interstitial responses (for example Cloudflare challenge pages) a
 
 If `auto` exhausts the available fetch paths without items, html2rss raises:
 
-- `No RSS feed items extracted after auto fallback ...`
+- `No feed items extracted after auto fallback across strategies: ...`
 
 If failures continue after URL/surface fixes, ensure `BOTASAURUS_SCRAPER_URL` is set so `auto` can use the companion scraper.
 
