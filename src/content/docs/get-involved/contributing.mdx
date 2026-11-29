@@ -5,25 +5,25 @@ description: Learn how to contribute to the html2rss project
 
 import { Code } from "@astrojs/starlight/components";
 
-We're thrilled that you're interested in contributing to `html2rss`! There are many ways to get involved, and we welcome contributions of all kinds.
+Contributions are welcome in configs, code, docs and instances.
 
 ---
 
 ## Code of Conduct
 
-Before you begin, please read our [Code of Conduct](https://github.com/html2rss/.github/blob/main/CODE_OF_CONDUCT.md). We expect all contributors to adhere to this code to ensure that our community is a welcoming and inclusive space for everyone.
+Read the [Code of Conduct](https://github.com/html2rss/.github/blob/main/CODE_OF_CONDUCT.md) before you contribute. All contributors follow it.
 
 ---
 
 ## How to Contribute
 
-Here are the main ways you can contribute to the `html2rss` project:
+Ways to contribute:
 
-### 1. Create a Feed Config (Most Popular!)
+### 1. Create a Feed Config
 
-Are you missing an RSS feed for a website? You can create your own feed config and share it with the community. It's a great way to get started with `html2rss` and help other users.
+If a site has no feed, write a config and share it in the Feed Directory.
 
-**The easiest way to contribute:**
+Steps on GitHub:
 
 1. Go to [html2rss-configs on GitHub](https://github.com/html2rss/html2rss-configs)
 2. Click "Fork" → "Add file" → Create `domain.com/name.yml` under `lib/html2rss/configs/`
@@ -31,27 +31,27 @@ Are you missing an RSS feed for a website? You can create your own feed config a
 4. Prefer setting `channel.language` when the page language is clear
 5. Paste your config → "Commit new file" → "Open pull request"
 
-**Need help writing configs?** Start from [Capturing Feed Configs](/ruby-gem/guides/capturing-feed-configs/) or the [Creating Custom Feeds](/creating-custom-feeds/) guide.
+**Need help writing a config?** Start from [Capturing Feed Configs](/ruby-gem/guides/capturing-feed-configs/) or the [Creating Custom Feeds](/creating-custom-feeds/) guide.
 
-**Want to test your config first?** Use the [Ruby gem](/ruby-gem/installation/) to test it locally:
+**Test the config first.** Install the [Ruby gem](/ruby-gem/installation/) and run:
 
 <Code code={`html2rss apply your-config.yml`} lang="bash" />
 
 ### 2. Host a Public Instance
 
-The [`html2rss-web`](https://github.com/html2rss/html2rss-web) project is a web application that provides RSS feeds with stable HTTPS URLs. You can host your own public instance to help other users access feeds.
+[`html2rss-web`](https://github.com/html2rss/html2rss-web) serves feeds at stable URLs. You can run a public instance for other people.
 
 [**Learn how to host a public instance**](/web-application/deployment/)
 
 ### 3. Improve the Website
 
-This website is built with Astro and Starlight and is hosted on GitHub Pages. If you have any ideas for improving the documentation or the design, we'd love to hear from you.
+This site uses Astro and Starlight and is hosted on GitHub Pages. Send documentation and design fixes as pull requests.
 
 [**Find the source code on GitHub**](https://github.com/html2rss/html2rss.github.io)
 
 ### 4. Improve the `html2rss` Engine
 
-Are you a Ruby developer? You can help us improve the core `html2rss` gem. Whether you're fixing a bug, adding a new feature, or improving the documentation, your contributions are welcome.
+Fix bugs and add features in the core `html2rss` gem.
 
 [**Check out the documentation for the `html2rss` Gem**](/ruby-gem/)
 
@@ -63,7 +63,7 @@ Native speaker? `html2rss` reads page words like "read more" and "sponsored" in 
 
 ### 6. Report Bugs & Discuss Features
 
-If you've found a bug, please open an issue on the appropriate GitHub repository. For new feature ideas, we encourage you to start a discussion first.
+Open an issue in the matching repository. For feature ideas, start a discussion first.
 
 **Report Bugs:**
 
@@ -76,5 +76,3 @@ If you've found a bug, please open an issue on the appropriate GitHub repository
 - [**Start a New Discussion on GitHub**](https://github.com/orgs/html2rss/discussions)
 
 ---
-
-We appreciate your interest in contributing to `html2rss`!
