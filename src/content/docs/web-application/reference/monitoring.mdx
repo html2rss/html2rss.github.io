@@ -1,6 +1,6 @@
 ---
 title: "Monitoring"
-description: "Health endpoints and Sentry-based monitoring for html2rss-web."
+description: "Health endpoints, Sentry, and scraper log events for html2rss-web."
 ---
 
 import { Code } from "@astrojs/starlight/components";
@@ -39,3 +39,22 @@ Use separate Sentry projects for html2rss-web and botasaurus-scrape-api. Never s
 In `docker-compose.yml`, the botasaurus service maps `BOTASAURUS_SENTRY_DSN` into its own `SENTRY_DSN`, requires it at startup, and does not fall back to the web project's DSN.
 
 For on-call triage, alert rules, and dashboard baselines, see the [Sentry runbook in the web repo](https://github.com/html2rss/html2rss-web/blob/main/docs/README.md#sentry-runbook).
+
+## Scraper log events
+
+Sentry only receives the scraper's own failures. Outcomes on target sites go to the logs. Set `LOG_FORMAT=json` on botasaurus-scrape-api and ship its stdout to your log store, such as OpenObserve. Each line is one JSON object with an `event_name`, and events tied to a scrape carry its `request_id` and `host`.
+
+| Event             | Level                  | When                                                                                                                                                |
+| ----------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scrape_finished` | INFO, WARNING or ERROR | Once per admitted scrape (ERROR for the scraper's own failures), with tier, status, `error_category`, and the challenge `vendor`/`signal` on blocks |
+| `scrape_rejected` | WARNING or INFO        | A request refused before scraping (SSRF, invalid proxy, unresolvable host)                                                                          |
+| `egress_blocked`  | WARNING                | The page tried to reach a blocked address; logged once per host per attempt                                                                         |
+| `egress_summary`  | INFO or WARNING        | Once per scrape when egress had refusals or failures; WARNING when the upstream proxy refused a tunnel or DNS timed out                             |
+
+Useful alerts:
+
+- `egress_summary` with `upstream_refused > 0`: proxy credentials or quota. `upstream_status` holds the proxy's answer, such as `407` or `402`.
+- `egress_summary` with `dns_timeouts > 0`: resolver trouble on the scraper host.
+- `egress_blocked` grouped by `host`: sites whose pages try to reach internal addresses.
+
+The scrape API README lists every field.
