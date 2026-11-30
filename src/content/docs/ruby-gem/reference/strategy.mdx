@@ -74,7 +74,7 @@ The client speaks OpenAPI 2.0 `ScrapeSuccess` / `ScrapeError` envelopes. Success
 Supported `request.botasaurus` options (unknown keys are rejected):
 
 - `execution_mode` (`auto`, `request`, `browser`; scrape-API default `auto` when omitted)
-- `navigation_mode` (`auto`, `get`, `google_get`, `google_get_bypass`, `organic_get`; default `auto`)
+- `navigation_mode` (`auto`, `get`, `google_get`, `google_get_bypass`; default `auto`)
 - `max_retries` (`0..3`; omit to use the scrape-API default of `2`)
 - `wait_for_selector` (string)
 - `wait_timeout_seconds` (integer `1..30`; omit to use the scrape-API default of `15`; counts against post-boot **work** budget on the scraper, not browser boot)
@@ -84,10 +84,11 @@ Supported `request.botasaurus` options (unknown keys are rejected):
 - `block_trackers` (boolean)
 - `wait_for_complete_page_load` (boolean)
 - `headless` (boolean, default `false`)
-- `proxy` (string, `http://` only, credentials allowed; `https://` and `socks` proxies are rejected)
+- `proxy` (string, `http://` only, credentials allowed; `https://` and `socks` proxies are rejected). The scrape API checks every destination against its network policy first, then hands the hostname to the proxy. A rotating residential gateway works; a proxy that intercepts TLS with its own certificate does not.
 - `user_agent` (string)
 - `window_size` (`{ width: 1920, height: 1080 }` — both positive integers, required together)
 - `lang` (string, for example `en-US`)
+- `timezone` (string, IANA id such as `Europe/Berlin`; browser tier only). The browser reports it to pages through `Intl`, `Date` and workers. With a proxy, set it to the exit country's zone. When omitted, the scrape API uses `SCRAPE_DEFAULT_TIMEZONE`, else UTC. Unknown ids fail with `422`.
 - `headers` (hash, forwarded to the Botasaurus scrape API alongside config-level `headers`)
 - `cookies` (hash)
 
@@ -148,7 +149,7 @@ Because no remote network connection is established, `local_file` skips remote n
 
 ## Network safeguards
 
-Every strategy that makes network requests checks the requested URL against the guard before fetching. The default HTTPX transport also checks every redirect hop and filters the addresses a hostname resolves to. With `botasaurus`, redirects happen inside the Botasaurus service, so its own network policy applies to them. `local_file` makes no network requests.
+Every strategy that makes network requests checks the requested URL against the guard before fetching. The default HTTPX transport also checks every redirect hop and filters the addresses a hostname resolves to. With `botasaurus`, the fetch happens inside the scrape API, which applies the same policy to every connection the browser or its HTTP client makes. That covers redirects, sub-resources, iframes, XHR/fetch and websockets. WebRTC is limited to proxied traffic, so a page cannot send UDP around the policy. A refused navigation or redirect fails the scrape with `403`. A refused sub-request is dropped, and the page still renders. `local_file` makes no network requests.
 
 - **Private networks are denied.** Local hostnames, loopback, link-local, private (RFC 1918), unique-local and multicast addresses fail with `RequestService::PrivateNetworkDenied`.
 - **Embedded IPv4 addresses are checked.** An IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) is judged by the IPv4 address inside it. So are NAT64 (`64:ff9b::/96`) and 6to4 (`2002::/16`) addresses.
