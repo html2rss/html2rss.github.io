@@ -111,7 +111,8 @@ Available options:
 
 - `--strategy`: Request strategy (see [Strategies](#strategies)). Defaults to `auto`.
 - `--items-selector`: Optional CSS selector hint for item extraction.
-- `--limit`: Maximum number of articles to keep (defaults to `25`).
+- `--limit`: Maximum number of articles to keep (defaults to `50`).
+- `--max-pages`: Pages to read by following `rel=next` links, the first included (defaults to `1`). Above `1`, capture writes it to `selectors.items.pagination.max_pages` in the YAML.
 - `--max-redirects`: Maximum redirects to follow per request.
 - `--max-requests`: Maximum requests to allow for this feed build.
 - `--input`: Local HTML file path to read input from without making network requests.
@@ -251,7 +252,8 @@ Available options:
 
 - `--strategy`: Request strategy (see [Strategies](#strategies)). Defaults to `auto`, which tries `default`, then `botasaurus`. Use a concrete value only for diagnosis or strategy-specific controls.
 - `--format`: Output format for the auto-sourced feed (`rss` or `jsonfeed`). Defaults to `rss`.
-- `--limit`: Maximum number of articles to extract during discovery (defaults to `25`).
+- `--limit`: Maximum number of articles to extract during discovery (defaults to `50`).
+- `--max-pages`: Pages to read by following `rel=next` links, the first included (defaults to `1`). See [Reading more than one page](/ruby-gem/reference/auto-source/#reading-more-than-one-page).
 - `--items-selector`: Optional CSS selector hint for item extraction.
 - `--max-redirects`: Maximum redirects to follow per request.
 - `--max-requests`: Maximum requests to allow for this feed build. Without it, the budget is derived from the pipeline (page and pager, auto-source, entry resolution, fallback) and capped at `10`; a default auto-source run ends at `10`.
@@ -288,6 +290,8 @@ When no extractable items are found, `scrape` classifies likely causes instead o
 - `unsupported extraction surface for auto mode`:
   - switch to listing/changelog/category URLs
   - use explicit selectors in a feed config
+
+When the page was fetched but nothing was extracted, the error lists up to 10 repeated containers on the page (`selector`, count and sample text). Use one as `--items-selector` or as the `items` selector in a config. `html2rss test` prints the same list when a config renders zero items.
 
 Known anti-bot interstitial responses (for example Cloudflare challenge pages) are surfaced explicitly as blocked-surface errors.
 

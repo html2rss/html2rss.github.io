@@ -20,7 +20,7 @@ To enable it, add `auto_source: {}` to your configuration:
 
 ## How It Works
 
-One fetch, then scrapers run in **tiers**. Within a tier, results merge. The pipeline stops when Cleanup has admitted enough articles (`limit`, default `25`).
+One fetch, then scrapers run in **tiers**. Within a tier, results merge. The pipeline stops when Cleanup has admitted enough articles (`limit`, default `50`).
 
 1. **Native syndication:** `native_feed` — discovers the site's own RSS/Atom (`rel=alternate` plus common feed paths), or a feed the page advertises on another host, and parses it before HTML heuristics (see [Native feeds](#native-feeds)). Direct feed entry URLs (Content-Type or body sniff) skip HTML AutoSource and parse immediately.
 2. **In-page structured:** `schema`, `microdata`, `microformats2`, `json_state`, `xhr_articles`
@@ -49,7 +49,7 @@ Drop reasons (counts) land on `Html2rss::Status#admission_drops`. Print them wit
 
 `auto_source` also prepends kicker/teaser labels to titles when present, and discovers channel-level `author` and `image` (favicon, touch-icon, or OpenGraph images) from the host page.
 
-Ruby `limit:` and CLI `--limit` cap kept articles (default `25`).
+Ruby `limit:` and CLI `--limit` cap kept articles (default `50`).
 
 **Dates from URL paths.** When an item has no date from any other source, html2rss uses a date in its URL if the path holds exactly one unambiguous date, such as `/2023/01/02/story` or `/2023-01-02-story`. The item gets midnight of that day in your [`channel.time_zone`](/ruby-gem/reference/channel/#dates-without-a-time-zone). Bare numeric ids, paths without a day (`/2020/06/88083`) and a bare `/2024/01/01/` give no date. With [`enrich`](/ruby-gem/reference/configuration/#per-feed-option-enrich) on, a date from the article page wins.
 
@@ -61,6 +61,23 @@ html2rss then filters the items before they reach the feed:
 - **Copies of one article merge into one item.** Links that differ only by `http` versus `https`, a trailing slash, a fragment, or a tracking parameter count as the same article. So do links that differ only by a placement parameter (for example `?pos=top` and `?pos=latest`), which html2rss recognizes from how the page repeats it. The first copy keeps its fields; later copies fill only what it lacks.
 - **The main list beats sidebars.** On card-grid front pages, the main article list ranks above sidebars and topical modules.
 - **Other drops.** Sponsored items, links to other domains, untitled items, titles under three words and junk titles are dropped. `keep_sponsored` and `keep_different_domain` in [Cleanup Options](#cleanup-options) opt out of the first two. `--explain` shows the counts.
+
+### Reading more than one page
+
+By default only the requested page is read. Set `max_pages` to follow the page's `rel=next` links. The count includes the first page.
+
+<Code
+  code={`
+  auto_source:
+    max_pages: 3
+  `}
+  lang="yaml"
+/>
+
+- Paging stops once `limit` articles are kept, or at the first follow-up page that adds none.
+- Follow-up pages run the page scrapers only. `native_feed`, `wordpress_api` and `sitemap` read site-wide sources, so they run on the first page only.
+- Each page uses a request from the request budget. Raise `request.max_requests` (CLI `--max-requests`) when paging stops early.
+- The CLI takes `--max-pages`; MCP `scrape` and `capture` take `max_pages`.
 
 Words like "read more" or "advertisement" are matched in the page's language. See [Language support](/ruby-gem/reference/language-support/).
 
