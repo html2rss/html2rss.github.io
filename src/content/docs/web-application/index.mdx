@@ -8,14 +8,14 @@ sidebar:
 
 `html2rss-web` is the recommended product surface. Run the [Getting Started](/getting-started/) demo, create one feed from a page URL, then move to [Deployment](/web-application/deployment/) for production secrets and stable hosting.
 
-Operators: set [environment variables](/web-application/reference/env-variables/) and mount [custom feeds](/web-application/deployment/#custom-feeds-mount).
+Operators: set [environment variables](/web-application/reference/env-variables/) and add [custom feeds](/web-application/deployment/#custom-feeds).
 
 ## What you get
 
 - Web UI for page-URL auto-source
 - Access-controlled create API (`HTML2RSS_ACCESS_TOKEN`); agents can create hosted feed URLs with bearer-authenticated `POST /api/v1/feeds`
 - Feed Directory catalog from your instance (`GET /api/v1/configs`)
-- Optional custom YAML via `feeds.yml` mount
+- Optional custom YAML feeds added with `registry add`
 - OpenAPI at `/openapi.yaml`
 
 The extraction engine is the [`html2rss`](https://github.com/html2rss/html2rss) gem.
