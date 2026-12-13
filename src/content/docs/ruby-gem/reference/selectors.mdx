@@ -11,7 +11,7 @@ The `selectors` scraper gives you fine-grained control over content extraction u
 
 ## Basic Configuration
 
-At a minimum, you need an `items` selector to define the list of articles and a `title` selector for the article titles.
+Set `items.selector` to the element that wraps each article. With `enhance: true` (the default), html2rss fills the missing `title`, `url` and other fields from each item's markup, so this is a complete config:
 
 <Code
   code={`
@@ -20,11 +20,11 @@ At a minimum, you need an `items` selector to define the list of articles and a 
   selectors:
     items:
       selector: ".article"
-    title:
-      selector: "h1"
   `}
   lang="yml"
 />
+
+If you omit `items.selector`, it defaults to `a[href]`: every link with a real `href`. Links to `#`, `javascript:`, `mailto:`, `tel:`, `file://`, `sms:` and `data:` are skipped. Add field selectors such as `title` or `url` when `enhance` picks the wrong value. Items without a resolvable link are left out of the feed.
 
 ## Automatic Item Enhancement
 
@@ -47,6 +47,22 @@ Capture emits `items` + `enhance: true` only. Keep `enhance: true` unless page c
   `}
   lang="yml"
 />
+
+## Excluding Items
+
+`items.exclude` is a CSS selector. An item that matches it, or contains a match, is dropped. The value must be valid CSS, or validation fails.
+
+<Code
+  code={`
+  selectors:
+    items:
+      selector: ".article"
+      exclude: ".sponsored"
+  `}
+  lang="yml"
+/>
+
+To drop items by title or URL text instead, use the top-level [`filters.exclude`](/ruby-gem/reference/configuration/#per-feed-option-filters). `html2rss test` and `apply` report dropped items as `excluded_items`.
 
 ## Item Ordering
 
@@ -245,7 +261,7 @@ Extractors define how to get the value from a selected element.
 
 Post-processors manipulate the extracted value.
 
-- `gsub`: Performs a global substitution on a string.
+- `gsub`: Performs a global substitution on a string. Validation rejects a `pattern` longer than 256 characters or one with nested quantifiers such as `(a+)+`.
 - `markdown_to_html`: Converts Markdown to HTML.
 - `parse_time`: Parses a string into a `Time` object.
 - `parse_uri`: Resolves a relative URL against `channel.url` and returns the normalized URL string.
