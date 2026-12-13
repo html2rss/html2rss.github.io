@@ -9,7 +9,7 @@ import { Code } from "@astrojs/starlight/components";
 
 import DockerComposeSnippet from "../../../components/docs/DockerComposeSnippet.astro";
 
-Start from a working [Getting Started](/getting-started/) demo, then switch to the production compose file with your own secrets.
+Moving past the demo? Switch to the production compose file with your own secrets. Run it in a new folder, or after `docker compose down` of the demo, so it does not overwrite files.
 
 ## Production compose
 
@@ -28,7 +28,7 @@ Start from a working [Getting Started](/getting-started/) demo, then switch to t
 <Code
   code={`
   sed -i.bak "s|^HTML2RSS_SECRET_KEY=.*|HTML2RSS_SECRET_KEY=$(openssl rand -hex 32)|" .env
-  sed -i.bak "s|^HTML2RSS_ACCESS_TOKEN=.*|HTML2RSS_ACCESS_TOKEN=$(openssl rand -hex 32)|" .env
+  sed -i.bak "s|^HTML2RSS_ACCESS_TOKEN=.*|HTML2RSS_ACCESS_TOKEN=$(openssl rand -hex 32)|" .env && rm .env.bak
 `}
   lang="bash"
 />
@@ -45,6 +45,10 @@ All other settings are optional. See [Environment variables](/web-application/re
 <Code code={`docker compose up -d`} lang="bash" />
 
 Open `http://localhost:4000/` (or your server's IP on port 4000) and enter your access token. The token locks feed creation. Feeds from your `feeds.yml` and the Feed Directory (`/<name>.rss`) open without it. Do not use the demo token on a shared network.
+
+Plain HTTP works on a LAN or tailnet. For public hosting, put a TLS proxy such as Caddy in front; the app sends HSTS only on HTTPS requests.
+
+To pin the version, edit the `image:` line in `docker-compose.yml` to `html2rss/web:1`. See [Versioning and releases](/web-application/reference/versioning-and-releases/).
 
 ## Public HTTPS (Caddy example)
 
