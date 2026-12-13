@@ -152,7 +152,7 @@ You opt in to every file you add: configs are data that make your instance fetch
   lang="bash"
 />
 
-5. Delete the `feeds:` key from `config/config.yml`.
+5. Delete the imported entries from `feeds:` in `config/config.yml`. Keep any entries the import skipped (see below); delete the `feeds:` key once it is empty.
 
 Renaming the host file before changing the mount breaks the next recreate, because the old source path no longer exists.
 
