@@ -61,7 +61,18 @@ Native speaker? `html2rss` reads page words like "read more" and "sponsored" in 
 
 [**See how in Language Support**](/ruby-gem/reference/language-support/#help-improve-a-language)
 
-### 6. Report Bugs & Discuss Features
+### 6. Work on Several Repos at Once
+
+Clone the [workspace](https://github.com/html2rss/workspace) once to get every repository side by side:
+
+<Code
+  code={`git clone https://github.com/html2rss/workspace html2rss && cd html2rss && make bootstrap`}
+  lang="bash"
+/>
+
+`make status` shows the branch and changes in each repository. `make sync` fetches all of them and fast-forwards clean default branches. `make help` lists the rest. To change only one repository, clone just that one.
+
+### 7. Report Bugs & Discuss Features
 
 Open an issue in the matching repository. For feature ideas, start a discussion first.
 
