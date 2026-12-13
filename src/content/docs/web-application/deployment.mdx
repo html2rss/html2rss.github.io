@@ -1,6 +1,6 @@
 ---
 title: "Deployment & Production"
-description: "Deploy html2rss-web with Docker, keep first success small, then add production pieces after the local token-gated flow works."
+description: "Deploy html2rss-web with Docker Compose, real secrets and optional HTTPS."
 sidebar:
   order: 3
 ---
@@ -9,104 +9,81 @@ import { Code } from "@astrojs/starlight/components";
 
 import DockerComposeSnippet from "../../../components/docs/DockerComposeSnippet.astro";
 
-html2rss-web ships on Docker Hub. Start with the [Getting Started guide](/web-application/getting-started/), which uses [`docker-compose.quickstart.yml`](https://github.com/html2rss/html2rss-web/blob/main/docker-compose.quickstart.yml). Make sure the one-file demo works first, then add the production pieces below.
+Moving past the demo? Switch to the production compose file with your own secrets. Run it in a new folder, or after `docker compose down` of the demo, so it does not overwrite files.
 
-The examples use `html2rss/web:1`, the recommended major-version tag. Pin an exact release if your deployment process requires it.
+## Production compose
 
-## Choose Your Production Scope First
+1. Download the compose file and env template:
 
-There are two materially different deployment modes:
+<Code
+  code={`
+  curl -O https://raw.githubusercontent.com/html2rss/html2rss-web/main/docker-compose.yml
+  curl -o .env https://raw.githubusercontent.com/html2rss/html2rss-web/main/.env.example
+`}
+  lang="bash"
+/>
 
-- **Automatic generation enabled:** primary self-hosted workflow, requires `AUTO_SOURCE_ENABLED=true` and `HTML2RSS_ACCESS_TOKEN`
-- **Feed Directory only:** lower-maintenance path when the Feed Directory already covers your needs
+2. Fill in the two secrets already listed in `.env`:
 
-If you do not need page-URL generation yet, keep `AUTO_SOURCE_ENABLED` off and ship the fallback mode only.
+<Code
+  code={`
+  sed -i.bak "s|^HTML2RSS_SECRET_KEY=.*|HTML2RSS_SECRET_KEY=$(openssl rand -hex 32)|" .env
+  sed -i.bak "s|^HTML2RSS_ACCESS_TOKEN=.*|HTML2RSS_ACCESS_TOKEN=$(openssl rand -hex 32)|" .env && rm .env.bak
+`}
+  lang="bash"
+/>
 
-## Prepare for Production
+| Variable                | Notes                                                           |
+| ----------------------- | --------------------------------------------------------------- |
+| `HTML2RSS_SECRET_KEY`   | At least 32 characters. Signs sessions.                         |
+| `HTML2RSS_ACCESS_TOKEN` | At least 16 characters. Enter it in the web UI to create feeds. |
 
-Before exposing html2rss-web, ensure:
+All other settings are optional. See [Environment variables](/web-application/reference/env-variables/).
 
-- Your domain (for example `yourdomain.com`) resolves to the host running Docker
-- Inbound TCP ports 80 and 443 reach the host (check firewalls and cloud security groups)
-- You are ready to watch the first deployment logs for certificate issuance
-- You have a value ready for `HTML2RSS_SECRET_KEY`
-- You have a value ready for `HTML2RSS_ACCESS_TOKEN`
+3. Start:
 
-If you plan to enable automatic feed generation, also prepare:
+<Code code={`docker compose up -d`} lang="bash" />
 
-- a clear way to give users the same `HTML2RSS_ACCESS_TOKEN` your instance expects
-- optional advanced-rendering infrastructure only if harder sites later prove they need it
+Open `http://localhost:4000/` (or your server's IP on port 4000) and enter your access token. The token locks feed creation. Your local feeds and the Feed Directory (`/<name>.rss`) open without it. Do not use the demo token on a shared network.
 
-### Why a Reverse Proxy?
+Plain HTTP works on a LAN or tailnet. For public hosting, put a TLS proxy such as Caddy in front; the app sends HSTS only on HTTPS requests.
 
-A reverse proxy terminates public HTTPS traffic and forwards requests to html2rss-web on your private Docker network.
+To pin the version, edit the `image:` line in `docker-compose.yml` to `html2rss/web:1`. See [Versioning and releases](/web-application/reference/versioning-and-releases/).
 
-### Option A: Caddy (Automatic HTTPS)
+## Public HTTPS (Caddy example)
 
-Caddy handles certificates and redirects.
+Terminate TLS in front of the app and forward to port 4000:
 
 <DockerComposeSnippet variant="productionCaddy" />
 
-Create a `.env` file beside your compose file:
+Example `.env` beside Compose:
 
 <Code
   code={`
   CADDY_HOST=yourdomain.com
   HTML2RSS_SECRET_KEY=<openssl rand -hex 32>
-  HTML2RSS_ACCESS_TOKEN=<strong access token>
-  # Optional only if you want authenticated GET /api/v1/health
-  # HEALTH_CHECK_TOKEN=<strong health token>
+  HTML2RSS_ACCESS_TOKEN=<openssl rand -hex 32>
 `}
   lang="dotenv"
 />
 
-Before starting the stack:
+After `docker compose up -d`, check `docker compose logs caddy --tail 20` for certificate issuance.
 
-- Set `CADDY_HOST` for your domain.
-- Generate `HTML2RSS_SECRET_KEY` with `openssl rand -hex 32`.
-- Set a strong `HTML2RSS_ACCESS_TOKEN`. This is the token users paste into the web UI.
-- Leave `HEALTH_CHECK_TOKEN` unset unless you intentionally use authenticated `GET /api/v1/health`.
-- Leave `BUILD_TAG` and `GIT_SHA` unset unless you intentionally override image metadata in logs.
-- Adjust optional knobs such as `AUTO_SOURCE_ENABLED` and `SENTRY_DSN` as needed; refer to the [environment reference](/web-application/reference/env-variables/) for details.
+## Custom feeds
 
-After `docker compose up -d`, run `docker compose logs caddy --tail 20`; look for `certificate obtained`.
+Add your own YAML feeds to the instance's local registry. The `registry-data` volume keeps them across restarts.
 
-Re-test after DNS changes with [SSL Labs](https://www.ssllabs.com/ssltest/).
+<Code
+  code={`docker compose exec html2rss-web bin/html2rss-web registry add /path/in/container/feed.yml`}
+  lang="bash"
+/>
 
-## Secure Your Instance
+See [Advanced Feeds](/creating-custom-feeds/#add-feeds-to-html2rss-web) for the file format. To pull signed bundles from a publisher, see [Custom Feed Registry](/web-application/guides/custom-feed-registry/).
 
-Harden the application before inviting other users:
+Health checks and error reporting: [Monitoring](/web-application/reference/monitoring/).
 
-- Set a strong `HTML2RSS_ACCESS_TOKEN` and rotate it when needed
-- Prefer environment files (`.env`) stored outside version control for secrets
-- Keep token sharing/distribution outside public docs and outside version control
-- Give trusted users the same current `HTML2RSS_ACCESS_TOKEN` through your normal operator channel
-- If you use authenticated `GET /api/v1/health`, set a strong `HEALTH_CHECK_TOKEN`; do not leave `CHANGE_ME_HEALTH_CHECK_TOKEN` anywhere in production
+## Next
 
-<DockerComposeSnippet variant="secure" />
-
-Store these variables in a `.env` file and reference it with `env_file:` as demonstrated in the Caddy example.
-
-## Operate & Monitor
-
-Keep the instance healthy once it is in production:
-
-- Review `docker compose logs` regularly for feed errors or certificate renewals
-- Pull newer images for the Docker tag you selected on your update cadence
-- Right-size CPU and memory to avoid starvation when parsing large feeds
-- Use `GET /api/v1/health/ready` for standard readiness checks
-- Add authenticated `GET /api/v1/health` only when your operator tooling needs it
-
-### Resource Guardrails
-
-<DockerComposeSnippet variant="resourceGuardrails" />
-
-Adjust limits to match host capacity. Increase memory for large feeds.
-
-## Share & Support
-
-- Test different feed sources before inviting external users
-- Publish `/openapi.yaml` from the running instance if you expect agents or integrations to call the API directly
-- Add your instance to the [community wiki](https://github.com/html2rss/html2rss-web/wiki/Instances) if you want it listed publicly
-- Visit the [troubleshooting guide](/troubleshooting/troubleshooting/) or join the [community discussions](https://github.com/orgs/html2rss/discussions) when you need help
-- Ready to contribute fixes or docs? See the [contributing guide](/get-involved/contributing/)
+- [Feed Directory](/web-application/guides/use-the-feed-directory/)
+- [How It Works](/web-application/concepts/)
+- [Troubleshooting](/troubleshooting/troubleshooting/)

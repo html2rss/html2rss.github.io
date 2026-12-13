@@ -67,6 +67,14 @@ is converted to this XML structure:
 
 You would use `array > object` as your `items` selector.
 
+## Selector Rules
+
+The converted document is parsed as XML, so every key is an element you can select, including keys named like HTML tags such as `title`, `script` or `style`.
+
+- **Lowercase key names.** Tags are downcased: select `authorName` as `authorname`.
+- **No `:scope`.** `:scope` does not work on JSON items. Write `> child` instead of `:scope > child`.
+- **Unusual keys.** A key that is not a plain ASCII XML name, such as `@id`, `0`, `a:b`, `é`, or one starting with `-` or `.`, becomes an `object` element. Its children stay selectable.
+
 ## Configuration Examples
 
 ### Ruby

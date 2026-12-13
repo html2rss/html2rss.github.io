@@ -1,44 +1,36 @@
 ---
 title: "Getting Started"
-description: "Start html2rss-web locally, paste your own URL, enter one token, and open the generated feed."
+description: "Run html2rss-web with Docker, paste a page URL, and copy the feed URL into your reader."
 sidebar:
   order: 1
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-This page points to the main onboarding flow.
+Needs Docker. Takes about two minutes.
 
-## Start Here
+## Step 1: Download and start
 
-If you want the recommended path, go to [Run html2rss-web with Docker](/web-application/getting-started/).
+<Code
+  code={`
+  mkdir html2rss-web && cd html2rss-web && \\
+  curl -o docker-compose.yml https://raw.githubusercontent.com/html2rss/html2rss-web/main/docker-compose.quickstart.yml && \\
+  docker compose up -d
+`}
+  lang="bash"
+/>
 
-That guide is the canonical setup flow for:
+This starts `html2rss-web` on port 4000 and a browser service (Botasaurus) for JavaScript-rendered pages.
 
-- running `html2rss-web` locally
-- creating a feed from your own page URL
-- using the demo token first
-- moving to production setup only after first success
-- choosing fallback or custom-config paths only when needed
+## Step 2: Create a feed
 
-## Quick Shortcuts
+1. Open `http://localhost:4000`. Nothing there? Run `docker compose logs`.
+2. Paste a listing URL, such as `https://github.com/html2rss/html2rss/releases`. A listing page shows many items, such as a blog index, changelog or category. A homepage rarely works.
+3. Enter the demo token `CHANGE_ME_ADMIN_TOKEN` (local use only; [Deployment](/web-application/deployment/) sets a real one).
+4. Copy the feed URL (`.rss` or `.json`) into your reader.
 
-- **[Run html2rss-web with Docker](/web-application/getting-started/)**: recommended first step
-- **[Use automatic feed generation](/web-application/guides/use-automatic-feed-generation/)**: understand the normal direct page-URL workflow
-- **[Use the Feed Directory](/web-application/guides/use-the-feed-directory/)**: fallback when the Feed Directory already covers your site
-- **[Create Custom Feeds](/creating-custom-feeds/)**: write configs when you need more control
-- **[Troubleshooting Guide](/troubleshooting/troubleshooting/)**: fix startup or extraction problems
+## Next
 
-## Using the Ruby CLI
-
-If you are working directly with the gem instead of `html2rss-web`, start with:
-
-<Code code={`html2rss auto https://example.com/blog`} lang="bash" />
-
-For strategy behavior and manual overrides, see the [Strategy reference](/ruby-gem/reference/strategy/).
-
-If the target site is unusually redirect-heavy or needs extra follow-up requests, the CLI also supports:
-
-<Code code={`html2rss auto https://example.com/blog --max-redirects 10 --max-requests 5`} lang="bash" />
-
-For config-driven runs, the same flags are available on `html2rss feed`.
+1. **[Feed Directory](/feed-directory/)** — ready-made feeds. Point it at your instance with **Change instance**.
+2. **[Deployment](/web-application/deployment/)** — real tokens and public hosting.
+3. **[Advanced Feeds](/creating-custom-feeds/)** — custom YAML when auto-detection misses.

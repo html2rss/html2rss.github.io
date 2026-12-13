@@ -30,7 +30,7 @@ Before substantial edits, state cross-repo context in your notes:
 Common contracts:
 
 - Feed Directory browse data comes from `{instance}/api/v1/configs` on a running `html2rss-web` instance (see OpenAPI in `html2rss-web`).
-- Catalog wire rows include `id`, `path`, `directory`, `channel`, `parameters`, plus `source` (`registry` | `local`). Bundle entries also include `registry` (registry id); local rows omit `registry`. The browse UI ignores `source`/`registry` today — wire parsing stays in `adapters/catalog-api.ts`.
+- Served catalog rows are `html2rss-web`'s catalog entries: `id`, `path`, `source`, `directory`, `channel`, `parameters`, plus required `last_result`. `source` is `registry` (bundle rows, which also carry `registry`, the registry id) or `local` (the instance's local registry; no `registry`, and not in the catalog unless configured). The browse UI ignores `source`/`registry` today. Wire parsing stays in `adapters/catalog-api.ts`.
 - Instance URL persistence: default public instance, `#!url=` hash deep link from the web app, browser localStorage, and filter state in URL query params (`q`, `topic`, `lang`, `sort`, `page`).
 - Deep link from `html2rss-web`: `https://html2rss.github.io/feed-directory/#!url={encodedInstanceUrl}` must keep working.
 - Catalog metadata in YAML (`directory.*`, `registry.id`) is authored in `html2rss-configs` only; instances load verified bundles via registry sync.
@@ -43,7 +43,7 @@ If a cross-repo behavior changed but upstream is not updated yet, document the g
 
 - The browse UI is a **thin client**: fetch catalog JSON from the active instance, render rows client-side, build RSS links from each entry's `path`.
 - Do not reintroduce `bin/data-update`, `src/data/configs.json`, or a `html2rss-configs` gem dependency in this repo.
-- Wire shape v1 is defined in `html2rss-web` request specs and OpenAPI (`catalog_version`, `parameters.schema`, `parameters.defaults`).
+- Wire shape v2 is defined in `html2rss-web` request specs and OpenAPI (`catalog_version: 2`, required `last_result`, `meta.starters`). The browse client supports **`[2]` only** and fails closed on v1.
 - When the instance is unreachable or returns `404` with `catalog_disabled`, show an error state — no static fallback list.
 - **Wire parsing only in** `src/components/feed-directory/adapters/catalog-api.ts`. Domain modules must not parse API envelopes or wire rows.
 - See `CONTEXT.md` for glossary (`FeedDirectoryEntry`, catalog seam, instance persistence contract).
@@ -86,18 +86,18 @@ Preferred verification flow for docs/content changes:
 
 ### User Journey Funnel
 
-Maintain a directed "funnel" for documentation to maximize user success and conversion:
+Keep docs pointed along one success path:
 
-1.  **Phase 1: Quickstart (Local Demo)** — The primary entry point. Run `html2rss-web` with Docker and generate a feed from a page URL in minutes.
-2.  **Phase 2: Production (Deployment)** — The goal for invested users. Move to a stable, production-ready instance.
-3.  **Phase 3: Refinement (Custom Configs)** — Secondary optimization. Author custom YAML configs only when automatic generation needs precise control.
+1. **Getting Started** — Run `html2rss-web` with Docker; paste a page URL; open the generated feed.
+2. **Deployment** — Production compose, tokens, LAN HTTP vs HTTPS reverse proxy.
+3. **Advanced Feeds** — Custom YAML only when auto-source needs precise control (escape hatch).
 
-**Rules for Funnel Maintenance:**
+**Rules:**
 
-- Avoid branching paths in introductory pages; always point toward the next phase in the funnel.
-- Define "html2rss-web" as the primary interface and "page-to-RSS" as the primary workflow.
-- Use "Feed Directory" consistently to refer to the pre-built feed catalog; avoid terms like "catalog", "included feeds", or "packaged configs" in user-facing docs.
-- Do not introduce new terminology (e.g., "toolkit") or unrelated infrastructure concepts (e.g., "custom domains") unless they are essential to a specific guide.
+- Introductory pages hand off to the next step; do not fork the reader into parallel “primary” paths.
+- `html2rss-web` is the primary interface; page-URL auto-source is the primary workflow.
+- Say **Feed Directory** for the curated feed list; avoid “catalog”, “included feeds”, or “packaged configs” in user-facing copy.
+- Do not invent product terms or infrastructure side quests unless a specific operator guide needs them.
 
 ### Code Snippets
 

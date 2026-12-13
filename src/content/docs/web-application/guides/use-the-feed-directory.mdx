@@ -1,43 +1,26 @@
 ---
 title: "Use the Feed Directory"
-description: "Use the built-in Feed Directory from your own html2rss-web instance."
+description: "Subscribe to a ready-made feed from your own html2rss-web instance."
 ---
 
-`html2rss-web` can serve the Feed Directory directly from your own instance. Use this when the Feed Directory already covers your site, when you want a fast demo from a known sample source, or when you want to inspect output shape before authoring custom configs.
+Use the Feed Directory when it already covers your site. It is the lowest-maintenance path.
 
-## How to Use Them
+## How to Use It
 
-1. **Find a feed** in the [Feed Directory](/feed-directory/) (loaded from your active `html2rss-web` instance)
-2. **Set the Instance URL** to your own `html2rss-web` address when it differs from the default
-3. **Open the feed path** from your instance (for example `/anthropic.com/news.rss`)
-4. **Add it to your feed reader**
+1. Find a feed in the [Feed Directory](/feed-directory/).
+2. Set **Change instance** to your own html2rss-web address if it differs from the default.
+3. Copy the feed URL, for example `http://localhost:4000/anthropic.com/news.rss`.
+4. Add it to your feed reader.
 
-## What Success Looks Like
+A config named `phys.org/weekly.yml` is served at `/phys.org/weekly.rss` on your instance.
 
-You are successful when:
+## Last-scrape badge
 
-- the feed URL opens from your own `html2rss-web` instance
-- your feed reader accepts the URL
-- new items appear without you editing any YAML
-
-If that works, keep using Feed Directory for that site. It is the lowest-maintenance path.
-
-## Example
-
-If you see a config file named `phys.org/weekly.yml`, you can access it at:
-`http://localhost:4000/phys.org/weekly.rss`
-
-Just replace `localhost:4000` with your own `html2rss-web` address.
+Each feed may show the outcome of its last known scrape on the selected instance. It is not a live health check. A fresh instance shows no badge. Feeds with empty or failed last scrapes sort lower and ask for confirmation before you subscribe.
 
 ## When to Move On
 
-Use a custom config when:
+If your site is not listed, or the feed misses fields you want:
 
-- the site you want is not in the Feed Directory
-- the Feed Directory feed misses fields you care about
-- you need a more specific page, section, or output format
-
-Next steps:
-
-- [Use automatic feed generation](/web-application/guides/use-automatic-feed-generation/) for the main page-URL workflow on your own instance
-- [Create Custom Feeds](/creating-custom-feeds/) when you need a reviewable config
+- [Create a feed from a page URL](/web-application/guides/use-automatic-feed-generation/)
+- [Write a custom config](/creating-custom-feeds/)

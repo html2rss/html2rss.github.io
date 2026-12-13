@@ -1,60 +1,48 @@
 ---
 title: MCP Server Reference
-description: Complete protocol reference for the html2rss Model Context Protocol (MCP) server, tools, resources, prompts, and transports.
+description: Model Context Protocol tools, resources, prompts, and transports for the html2rss gem.
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-`html2rss` includes a built-in [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that exposes gem capabilities directly to AI agents, clients, and IDEs (such as Cursor, Claude Desktop, and GitHub Copilot).
+`html2rss` ships a built-in [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server for AI agents and IDEs (Cursor, Claude Desktop, Copilot).
 
-## Overview
-
-The MCP server allows AI agents to inspect pages, capture reusable feed configurations, validate configs, and generate feeds without executing ad-hoc shell scripts or parsing CLI output.
+## Start
 
 <Code
   code={`
-  # Start with standard I/O transport (default for AI desktop clients)
+  # stdio (default for desktop clients)
   html2rss mcp
-  # Start with local HTTP transport (loopback only)
+  # HTTP on loopback only
   html2rss mcp --transport http --port 8080
 `}
   lang="bash"
 />
 
-## Transports & Security
+| Transport | Command                                     | Notes                                                        |
+| --------- | ------------------------------------------- | ------------------------------------------------------------ |
+| `stdio`   | `html2rss mcp`                              | Recommended for Cursor / Claude Desktop                      |
+| `http`    | `html2rss mcp --transport http --port 8080` | Bound to `127.0.0.1` only; needs `rack`, `rackup`, `webrick` |
 
-The MCP server supports two transport mechanisms:
+Daemon logs go to **stderr** (stdout is JSON-RPC). Default `LOG_LEVEL` for the MCP process is `info` unless you set it.
 
-| Transport   | Command                                     | Default Port | Description                                                                     |
-| :---------- | :------------------------------------------ | :----------- | :------------------------------------------------------------------------------ |
-| **`stdio`** | `html2rss mcp --transport stdio`            | N/A          | Standard input/output communication. Recommended for Cursor and Claude Desktop. |
-| **`http`**  | `html2rss mcp --transport http --port 8080` | `8080`       | Streamable HTTP transport bound strictly to `127.0.0.1` (loopback only).        |
+## Strategy
 
-### Security & Dependencies for HTTP
+`scrape` and `capture` use `strategy: "auto"` by default so html2rss can choose an available fetch path from the scrape result. Prefer native RSS/Atom when present; weak homepage URLs may be rewritten via entry resolution.
 
-- **Loopback binding:** The HTTP transport only binds to `127.0.0.1`. Never expose it to public interfaces without authentication and reverse proxy origin controls.
-- **Dependencies:** The HTTP transport requires the `rack`, `rackup`, and `webrick` gems. If they are not present, starting the server raises a descriptive `LoadError`.
-- **Logging:** stdio JSON-RPC uses stdout. The daemon logs to stderr and defaults to `LOG_LEVEL=info` unless `LOG_LEVEL` is set (`debug` for more, `warn` to quiet).
+The published `strategy` values are `auto`, `default`, `httpx` and `botasaurus`. Keep `auto` for normal use. For `inspect` and `recon`, `auto` stays on the cheap default fetch; pin `botasaurus` when you need browser rendering there. Pin `strategy: "botasaurus"` only when a diagnostic requires browser rendering or browser-specific controls.
 
-## Strategy Resolution in MCP
-
-`scrape_url` and `capture_config` with `strategy: "auto"` (the default) run Faraday → Botasaurus AutoFallback in one call.
-
-`inspect_url` with `auto` uses Faraday for a cheap diagnostic. Pin `strategy: "botasaurus"` when you need browser rendering for inspect.
-
-Read `html2rss://runtime` for `botasaurus_configured` (boolean only). Set `BOTASAURUS_SCRAPER_URL` on the **MCP process** env (see [AI agent workflows](/ruby-gem/guides/ai-agent-workflows/)).
-
-**Tool-call budget:** `scrape_url` = 1 call. Durable config = `capture_config` → `validate_config` → `apply_config`. Call `inspect_url` only when scrape/capture is weak or you need recon. Follow envelope `next_step` / `guidance` rather than guessing the next tool.
+Read `html2rss://runtime` for `botasaurus_configured` (boolean only). Set `BOTASAURUS_SCRAPER_URL` on the **MCP process** env.
 
 ## Result envelope
 
-Every tool returns the same JSON object in both the text content and `structuredContent`:
+Every tool returns one JSON object in text content and `structuredContent`:
 
 <Code
   code={`
   {
     "ok": true,
-    "next_step": "validate_config",
+    "next_step": "test",
     "guidance": "...",
     "payload": {}
   }
@@ -62,110 +50,110 @@ Every tool returns the same JSON object in both the text content and `structured
   lang="json"
 />
 
-`isError` matches `ok: false`. Scrape results expose articles in `payload.items`.
+`isError` matches `ok: false`. Articles live in `payload.items`; YAML in `payload.yaml`; RSS in `payload.rss`.
 
-`next_step` is one of: `done`, `inspect_url`, `validate_config`, `apply_config`, `scrape_url`, `capture_config`, `read_runtime`.
+When a result was built from cached pages, the envelope also carries `cache: { hits, max_age_seconds }`. See [Response cache](#response-cache).
 
-## Tools Reference
+When `test` renders zero items from an HTML page, or `scrape` or `capture` fails with an empty extraction, `payload.dom_outline` lists the page's repeated containers. Each entry has `selector`, `count`, `sample` and, when present, `href`, best candidates first (at most 20). Pick an items selector from it instead of fetching the page again. Results with items carry no outline.
 
-The server registers 5 primary tools for AI agent orchestration.
+`next_step` is one of: `done`, `inspect`, `recon`, `validate`, `apply`, `scrape`, `capture`, `read_runtime`, `test`, `stop`. On `stop`, do not call another tool.
 
-### `scrape_url`
+## Tools (7 bare verbs + batch trio)
 
-One-shot article extraction as JSON Feed items. Use when you need articles immediately without authoring or saving a YAML feed config.
+Golden path for durable YAML: `inspect` (optional) → `recon` → `capture` → `test` → `apply`. One-shot articles: `scrape`. Schema-only side door: `validate`.
 
-- **Parameters:**
-  - `url` _(string, required)_: Source page URL to scrape.
-  - `strategy` _(string, optional)_: Request strategy (`auto`, `faraday`, `botasaurus`). Default: `auto`.
-  - `limit` _(integer, optional)_: Maximum articles to keep. Default: `25`.
-  - `items_selector` _(string, optional)_: CSS selector hint for items.
-- **Return value:** Envelope with `payload.items` (JSON Feed article objects: `title`, `url`, `description`, `published_at`, `author`, `image`, `categories`). Also `payload.total`, `requested_strategy`, `channel_title`, and `admission_drops` when present.
-- **Error handling:** Unhandled exceptions return `isError: true` with `payload.class` / `payload.message`. An empty item list is still success (`ok: true`; follow `next_step`, which may be `inspect_url` or `read_runtime`).
+### `scrape`
 
-### `inspect_url`
+One-shot article extraction as JSON Feed items (no saved config).
 
-Diagnostic page analysis plus recon from the same fetch. `auto` uses Faraday; pin `botasaurus` when you need browser rendering.
+- **Parameters:** `url` (required); `strategy` (`auto` / `default` / `botasaurus`, default `auto`); `limit` (default `50`); `max_pages` (default `1`), the pages read by following `rel=next` links, first included; optional `items_selector`; optional `resolution_scope` (`section` by default, or `site`), which sets how far entry resolution may leave the requested URL
+- **Payload:** `items`, plus totals / strategy fields when present. With `max_pages`, `pages_read` reports how many pages were read; fewer than requested means the listing ended or the request budget ran out
+- Empty items can still be `ok: true` — follow `next_step` / `guidance`
 
-- **Parameters:**
-  - `url` _(string, required)_: Source page URL.
-  - `strategy` _(string, optional)_: Request strategy (`auto`, `faraday`, `botasaurus`). Default: `auto`.
-- **Return value:** Envelope whose `payload` is the diagnostic object:
-  - `requested_url` / `final_url`: requested URL vs `Response#url` after redirects.
-  - `status`: HTTP status when the strategy reports one.
-  - `scheme_downgrade`: `true` when the fetch went https → http.
-  - `alternate_feeds`: `rel=alternate` RSS/Atom links from the document head (no `/feed` path guessing).
-  - `content_type` / `html_response` / `scraper_eligibility` / `sst_stats` / `sst.segment_stats`.
-  - `articles_count` and `admission_drops` when the response is HTML (Cleanup drop-reason counts).
-  - `blocked_surface` when an interstitial signature is detected.
-  - `xhr_capture` when the inspect strategy is `botasaurus` (`count`, redacted `sample_endpoints`, `candidate_articles`).
-- **next_step:** `done` when native alternate feeds exist, `capture_config` when articles were found, otherwise `scrape_url`.
+### `inspect`
 
-### `capture_config`
+Diagnostics: final URL, status, scheme downgrade, `rel=alternate` feeds, surface category, admission drops.
 
-Analyzes a target URL and derives a reusable YAML draft (`items` selector + `enhance: true`). Same serializer as CLI `html2rss capture`. Full schema options live in resource `html2rss://schema`.
+- **Parameters:** `url` (required); `strategy` (default `auto`)
+- Follow `next_step` — often `recon` when alternates warrant it, or `scrape` / `capture`
 
-- **Parameters:**
-  - `url` _(string, required)_: Source page URL.
-  - `strategy` _(string, optional)_: Request strategy (`auto`, `faraday`, `botasaurus`). Default: `auto`.
-  - `items_selector` _(string, optional)_: Optional CSS selector hint for items.
-- **Return value:** Envelope with `payload.yaml` (string keys; same serializer as CLI `html2rss capture`). Treat as a draft: catalog feeds still need `directory.topics` and explicit channel `title`/`url`. Strive to keep `enhance: true`.
-- **payload:** Also `articles_count`, `channel_title`, `has_selectors`, `requested_strategy`, and when present `segment_strategy`, `selected_strategy`, `admission_drops`. Follow `next_step` (`validate_config` or `inspect_url`).
+### `recon`
 
-### `validate_config`
+Curation verdict and `native_feed` preference (`BUILD` / `DEFER` / `DROP`).
 
-Validates a feed configuration against the official `html2rss` JSON schema (`html2rss://schema`) and runtime constraints.
+- **Parameters:** `url` (required); `strategy` (default `auto`)
 
-- **Parameters** (exactly one of `config` or `yaml`):
-  - `config` _(object, optional)_: Feed configuration object.
-  - `yaml` _(string, optional)_: Feed configuration YAML (same form as CLI capture / catalog files).
-- **Return value:** Envelope with empty `payload` on success (`next_step`: `apply_config`).
-- **Error handling:** Returns `isError: true` with `payload.errors` if schema validation fails, or `next_step: validate_config` if both/neither argument is provided.
+### `capture`
 
-### `apply_config`
+Derive a reusable YAML draft (`payload.yaml`). Same serializer as CLI `html2rss capture`. Catalog feeds still need `registry.id`, `directory.topics` and explicit channel `title` / `url`.
 
-Executes a validated feed configuration against a page and returns RSS 2.0 XML. This is the ship gate: `isError` when the feed has zero items.
+- **Parameters:** `url` (required); `strategy`; `items_selector`; `force` (skip native feed detection); `topics` (array of directory topics); `title`; `summary`; `enhance` (force on or off); `limit`; `max_pages`; `max_redirects`; `max_requests`
+- Typical `next_step`: `test` (selectors found), `scrape` (no selectors), `done` (native feed) or `stop` (no articles)
 
-- **Parameters:**
-  - `url` _(string, required)_: Source page URL (populates `channel.url` if omitted from config).
-  - `config` _(object, optional)_: Feed configuration object (XOR `yaml`).
-  - `yaml` _(string, optional)_: Feed configuration YAML (XOR `config`).
-- **Return value:** Envelope with `payload.rss` (RSS 2.0 XML) and `payload.item_count` from the rendered RSS `items` (not a regex over the XML).
-- **Error handling:** `isError: true` when the scrape produced no items (`payload.item_count: 0`, `next_step: inspect_url`), or on unhandled exceptions.
+### `validate`
 
-## Resources Reference
+Schema-only check against `html2rss://schema`. Exactly one of `config` or `yaml`.
 
-The MCP server exposes reference data under the `html2rss://` URI scheme:
+- Success `next_step` is usually `test`
+- Failure returns `isError` with `payload.issues`, an array of `{ path, code, message, expected, actual }`. `path` is an array of keys. `code` is one of `missing_key`, `type_mismatch`, `unknown_value`, `invalid_value`, `constraint`, `parse`.
 
-| URI                         | MIME Type          | Description                                                                                                              |
-| :-------------------------- | :----------------- | :----------------------------------------------------------------------------------------------------------------------- |
-| **`html2rss://schema`**     | `application/json` | The complete JSON Schema for `html2rss` feed configurations, including selector rules, extractors, and request controls. |
-| **`html2rss://extractors`** | `application/json` | Alphabetical list of all registered extractor names (`attribute`, `html`, `href`, `text`, `static`, etc.).               |
-| **`html2rss://strategies`** | `application/json` | Published MCP request strategies (`auto`, `faraday`, `botasaurus`). Does not list `local_file`.                          |
-| **`html2rss://runtime`**    | `application/json` | Boolean `botasaurus_configured` from process env. Never includes the scraper URL.                                        |
+### `test`
 
-`validate_config` / `apply_config` reject `strategy: local_file` and `request.local_file_path`. Use CLI `--input` for fixtures.
+Schema validation plus live extraction.
 
-## Prompts Reference
+- **Parameters:** exactly one of `config` or `yaml`; `min_items` (default `1`); `strict_quality` (default `false`); `compare_enhance` (default `false`); `strategy`
+- Success `next_step` is `apply`
+- A schema failure returns the same issue shape as `validate`, under `payload.validation_issues`, and `next_step` is `validate`. Any other failure points back to `capture`
+- Payload includes `sample_items`, `items`, timing, `failure_kind` and `quality_report` when present
+- The MCP tool does not expose the Ruby `sample_limit` option; it uses the default of 3
 
-The server publishes guided prompt workflows for AI assistants:
+### `apply`
 
-### `scrape-webpage`
+Ship gate: build RSS from a config. Required `url` plus exactly one of `config` or `yaml`.
 
-One `scrape_url` call with `strategy: auto` (AutoFallback already hops). Call `inspect_url` only if the result is weak or you need recon.
+- **Payload:** `rss`, `item_count`, `quality_report`
+- `isError` when zero items; `next_step` is then `stop`
+- A missing `channel.url` is filled from `url`
 
-- **Arguments:**
-  - `url` _(string, required)_: Target URL to scrape.
+### Batch trio
 
-### `capture-feed-config`
+| Tool            | Job                                    |
+| --------------- | -------------------------------------- |
+| `batch_scrape`  | Parallel scrape with per-URL isolation |
+| `batch_inspect` | Parallel inspect                       |
+| `batch_recon`   | Parallel recon                         |
 
-Four-step workflow for a durable feed config:
+All three take `urls` (1 to 25), `strategy` and `concurrency` (worker threads, `1..10`, default `5`). `batch_scrape` also takes `limit` (default `10` per URL) and `resolution_scope`.
 
-1. Call `capture_config` — YAML is `payload.yaml`. Check `payload.articles_count` and `has_selectors`. Strive `enhance: true`.
-2. If weak or you need recon, call `inspect_url` (`auto` uses Faraday; pin `botasaurus` for browser rendering).
-3. Call `validate_config` with `yaml` (or `config`) — must not be `isError`.
-4. Call `apply_config` — `isError` if zero items. Confirm `payload.item_count` before shipping.
+## Resources
 
-If the destination is html2rss-configs, rewrite the draft with `registry.id`, `directory.topics` (non-empty), `directory.title`, and mirror `channel.title` (required for Feed Directory configs). Optional `directory.summary` (max 160 characters). Set explicit channel `url`.
+| URI                     | Description                                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `html2rss://schema`     | Feed config JSON Schema                                                                                                                                                                                |
+| `html2rss://extractors` | Extractor names                                                                                                                                                                                        |
+| `html2rss://strategies` | Published strategy names: `auto`, `default`, `httpx`, `botasaurus`; prefer `auto`                                                                                                                      |
+| `html2rss://runtime`    | `version`, `mcp_contract_version` (currently `6`), `catalog_fingerprint`, `tools`, `botasaurus_configured`, `private_networks_allowed`, `response_cache_ttl` (`null` when off) — never the scraper URL |
 
-- **Arguments:**
-  - `url` _(string, required)_: Target URL to analyze.
+`validate` / `apply` reject `strategy: local_file` and `request.local_file_path`. Use CLI `--input` for fixtures.
+
+## Prompts
+
+| Name                  | Flow                                                                           |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `scrape-webpage`      | One `scrape` call; `inspect` only if weak                                      |
+| `capture-feed-config` | `capture` → `test` → `apply` (catalog rewrite when targeting html2rss-configs) |
+
+## Response cache
+
+The MCP process is long-lived, so an agent that runs `inspect`, `capture`, `validate` and `test` on one URL should not refetch it. The server caches initial page fetches in memory.
+
+- **On by default, 300 seconds.** Set `HTML2RSS_RESPONSE_CACHE_TTL=<seconds>` on the MCP process to change it.
+- **Disable it** with `0`, `off` or `false`. An unusable value logs a warning and falls back to 300.
+- Only initial 2xx fetches are cached. Follow-up requests and block pages always hit the network.
+- Memory is bounded to 32 entries and 32 MiB of bodies; the oldest entry goes first.
+- To force a refetch, wait out the TTL or restart with the cache off.
+- The cache is an MCP server setting. The Ruby library and the CLI do not cache by default.
+
+## Client setup
+
+See [AI Agent Workflows](/ruby-gem/guides/ai-agent-workflows/) for Cursor / Claude Desktop `mcp.json` examples and the `html2rss-config` skill.

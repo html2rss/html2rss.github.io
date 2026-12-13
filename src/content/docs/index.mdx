@@ -1,46 +1,22 @@
 ---
-title: "Turn Any Website Into an RSS Feed"
-description: "Run html2rss-web with Docker, paste your own page URL, enter one token, and open the generated feed."
+title: "Turn any website into an RSS feed"
+description: "Paste a page URL, get an RSS or JSON Feed for your reader. Works on sites without a feed. Self-hosted with Docker."
 ---
 
-`html2rss` turns any website into a stable RSS feed. Run the 10-minute quickstart to see it in action, then move to a production setup when you are ready to stay updated.
+Paste a page URL, get a feed URL for your reader. html2rss works on sites that publish no feed, including JavaScript-rendered pages, and reads pages in [29 languages](/ruby-gem/reference/language-support/). You run it yourself with Docker.
 
-## Start Here
+## Start here
 
-**Quickstart:** [Run html2rss-web with Docker](/web-application/getting-started/)
+1. **[Getting Started](/getting-started/)** — your first feed in about two minutes.
+2. **[Feed Directory](/feed-directory/)** — ready-made feeds for popular sites.
 
-The canonical path to your first feed:
+## Typical uses
 
-1.  **Phase 1: Local Demo** — Run the stack and generate a feed from any page URL in minutes.
-2.  **Phase 2: Production** — Move to [Deployment](/web-application/deployment/) for a stable, production-ready instance.
-3.  **Phase 3: Refinement** — Create [Custom Feeds](/creating-custom-feeds/) only when you need absolute control over extraction.
+- Follow a company blog or newsroom that has no RSS link.
+- Get a feed of a product's changelog or release notes.
+- Watch a job board or forum category.
+- Read news in your own reader instead of an algorithmic timeline.
 
-## Deep Dives
+Developers: [Ruby gem](/ruby-gem/) · [AI agents (MCP)](/ruby-gem/guides/ai-agent-workflows/)
 
-### Features & Operations
-
-- **[Use the Feed Directory](/web-application/guides/use-the-feed-directory/)**: Use the Feed Directory for popular sites.
-- **[Monitoring](/web-application/reference/monitoring/)**: Keep your instance healthy with probes and Sentry.
-- **[Reference](/web-application/reference/)**: Environment variables and versioning strategy.
-
-### Engine & Customization
-
-- **[Creating Custom Feeds](/creating-custom-feeds/)**: Write and test your own scraping rules.
-- **[Selectors Reference](/ruby-gem/reference/selectors/)**: Learn the CSS/XPath matching rules.
-- **[Strategy Reference](/ruby-gem/reference/strategy/)**: Handle static vs. JavaScript-heavy pages.
-- **[Ruby Gem Reference](/ruby-gem/)**: Full engine API documentation and CLI usage.
-
-## What People Use It For
-
-- Follow blogs and news sites without social media algorithms.
-- Track product updates, changelogs, and release notes.
-- Monitor job postings and community forums.
-- Subscribe to any site that does not publish its own feed.
-
-## Practical Notes
-
-- **Start with Docker**: It is the recommended way to run `html2rss-web`.
-- **Start with a Page URL**: Automatic generation is the primary workflow.
-- **Feed Directory**: Check the [Feed Directory](/feed-directory/) first; the site you want might already be covered.
-
-**Need help?** Continue to the [troubleshooting guide](/troubleshooting/troubleshooting/) or join [GitHub Discussions](https://github.com/orgs/html2rss/discussions).
+**Need help?** [Troubleshooting](/troubleshooting/troubleshooting/) or [GitHub Discussions](https://github.com/orgs/html2rss/discussions).
