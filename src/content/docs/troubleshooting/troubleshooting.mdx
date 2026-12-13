@@ -5,15 +5,51 @@ description: "Fixes for common html2rss problems in the gem, the CLI and html2rs
 
 import { Code } from "@astrojs/starlight/components";
 
-Fixes for common problems with the gem, the CLI and `html2rss-web`.
+Fixes for common problems with `html2rss-web` first, then the Ruby gem and CLI.
 
-## Browser developer tools
+## Web Application Issues
 
-Inspect the page HTML to find CSS selectors. Right-click an element and choose "Inspect".
+### Instance Won’t Start
+
+- Verify Docker is installed and running:
+  <Code code={`docker --version`} lang="bash" />
+- Check logs for errors:
+  <Code code={`docker compose logs`} lang="bash" />
+- Ensure the app port (default compose binding: 4000) isn’t already in use:
+  <Code code={`lsof -i :4000`} lang="bash" />
+- If the app exits immediately in production, check that `HTML2RSS_SECRET_KEY` is set.
+
+### Can’t Access the Web Interface
+
+- Confirm your firewall allows traffic on port 4000 or your reverse-proxy ports
+- Try accessing via the server’s IP instead of a domain name
+- Double-check that containers are running:
+  <Code code={`docker compose ps`} lang="bash" />
+
+### Authentication Errors
+
+- **401 Unauthorized when creating feeds:** Re-enter the same access token you set as `HTML2RSS_ACCESS_TOKEN` for your instance.
+- **403 Forbidden when creating feeds:** Automatic feed generation may be disabled (`AUTO_SOURCE_ENABLED=false`) or the requested URL may not be allowed for the authenticated account.
+- **500 Internal Server Error:** Check the application logs for detailed error information.
+- **Health endpoint failures:** Start with `GET /api/v1/health/ready` for standard readiness checks. Use `GET /api/v1/health/live` for process-alive checks, and use authenticated `GET /api/v1/health` only when you intentionally configured `HEALTH_CHECK_TOKEN`.
+
+### Rate Limiting & Timeouts
+
+- **429 Too Many Requests:** The client IP has exceeded the rate limit. Check the `RATE_LIMIT_MAX_REQUESTS` and `RATE_LIMIT_WINDOW_SECONDS` settings. The response includes a `Retry-After` header indicating how many seconds to wait before retrying.
+- **503 Service Unavailable:** The server is busy or the request timed out at the server layer (e.g. `REQUEST_TIMEOUT_SECONDS`). Returns a `Retry-After` header matching `RETRY_AFTER_TIMEOUT_SECONDS`.
+- **504 Gateway Timeout:** The target website or scraper took too long to respond (exceeding `HTML2RSS_TOTAL_TIMEOUT_SECONDS`).
+
+### Feed Problems
+
+- Use a listing page (blog index, changelog, category), not a homepage
+- If your first-run stack includes Botasaurus, ensure the `botasaurus` service is running
+- Check the feed configuration in `feeds.yml` for typos or invalid selectors
+- Look for parsing errors in the logs:
+  <Code code={`docker compose logs html2rss-web`} lang="bash" />
 
 ---
 
-## Common Issues (Ruby Gem / CLI)
+## Ruby Gem / CLI Issues
 
 ### `auto` Picks The Wrong Surface Or Finds No Items
 
@@ -42,7 +78,7 @@ If your feed is empty, check the following:
 
 ### `No scrapers found` Failure Taxonomy (`auto`)
 
-`auto` classifies no-scraper failures with actionable hints:
+Fixes by cause:
 
 - **Blocked surface likely (anti-bot or interstitial):**
   - try a more specific public listing URL
@@ -135,45 +171,9 @@ If you are getting a "command not found" error, try the following:
 
 ---
 
-## Web Application Issues (html2rss-web)
+## Finding selectors
 
-### Instance Won’t Start
-
-- Verify Docker is installed and running:
-  <Code code={`docker --version`} lang="bash" />
-- Check logs for errors:
-  <Code code={`docker compose logs`} lang="bash" />
-- Ensure the app port (default compose binding: 4000) isn’t already in use:
-  <Code code={`lsof -i :4000`} lang="bash" />
-- If the app exits immediately in production, check that `HTML2RSS_SECRET_KEY` is set.
-
-### Can’t Access the Web Interface
-
-- Confirm your firewall allows traffic on port 4000 or your reverse-proxy ports
-- Try accessing via the server’s IP instead of a domain name
-- Double-check that containers are running:
-  <Code code={`docker compose ps`} lang="bash" />
-
-### Authentication Errors
-
-- **401 Unauthorized when creating feeds:** Re-enter the same access token you set as `HTML2RSS_ACCESS_TOKEN` for your instance.
-- **403 Forbidden when creating feeds:** Automatic feed generation may be disabled (`AUTO_SOURCE_ENABLED=false`) or the requested URL may not be allowed for the authenticated account.
-- **500 Internal Server Error:** Check the application logs for detailed error information.
-- **Health endpoint failures:** Start with `GET /api/v1/health/ready` for standard readiness checks. Use `GET /api/v1/health/live` for process-alive checks, and use authenticated `GET /api/v1/health` only when you intentionally configured `HEALTH_CHECK_TOKEN`.
-
-### Rate Limiting & Timeouts
-
-- **429 Too Many Requests:** The client IP has exceeded the rate limit. Check the `RATE_LIMIT_MAX_REQUESTS` and `RATE_LIMIT_WINDOW_SECONDS` settings. The response includes a `Retry-After` header indicating how many seconds to wait before retrying.
-- **503 Service Unavailable:** The server is busy or the request timed out at the server layer (e.g. `REQUEST_TIMEOUT_SECONDS`). Returns a `Retry-After` header matching `RETRY_AFTER_TIMEOUT_SECONDS`.
-- **504 Gateway Timeout:** The target website or scraper took too long to respond (exceeding `HTML2RSS_TOTAL_TIMEOUT_SECONDS`).
-
-### Feed Problems
-
-- Try a more specific listing, newsroom, changelog, or updates URL before changing infrastructure
-- If your first-run stack includes Botasaurus, ensure the `botasaurus` service is running
-- Check the feed configuration in `feeds.yml` for typos or invalid selectors
-- Look for parsing errors in the logs:
-  <Code code={`docker compose logs html2rss-web`} lang="bash" />
+Inspect the page HTML to find CSS selectors. Right-click an element and choose "Inspect".
 
 ---
 
