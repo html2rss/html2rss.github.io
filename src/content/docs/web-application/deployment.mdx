@@ -7,8 +7,6 @@ sidebar:
 
 import { Code } from "@astrojs/starlight/components";
 
-import DockerComposeSnippet from "../../../components/docs/DockerComposeSnippet.astro";
-
 Moving past the demo? Switch to the production compose file with your own secrets. Run it in a new folder, or after `docker compose down` of the demo, so it does not overwrite files.
 
 ## Production compose
@@ -44,30 +42,24 @@ All other settings are optional. See [Environment variables](/web-application/re
 
 <Code code={`docker compose up -d`} lang="bash" />
 
-Open `http://localhost:4000/` (or your server's IP on port 4000) and enter your access token. The token locks feed creation. Feeds from your `feeds.yml` and the Feed Directory (`/<name>.rss`) open without it. Do not use the demo token on a shared network.
-
-Plain HTTP works on a LAN or tailnet. For public hosting, put a TLS proxy such as Caddy in front; the app sends HSTS only on HTTPS requests.
+Caddy is the built-in entry point; `html2rss-web` is not published on port 4000. Open `https://localhost/` (self-signed certificate) and enter your access token. The token locks feed creation. Feeds from your `feeds.yml` and the Feed Directory (`/<name>.rss`) open without it. Do not use the demo token on a shared network.
 
 To pin the version, edit the `image:` line in `docker-compose.yml` to `html2rss/web:1`. See [Versioning and releases](/web-application/reference/versioning-and-releases/).
 
-## Public HTTPS (Caddy example)
+## Public HTTPS
 
-Terminate TLS in front of the app and forward to port 4000:
-
-<DockerComposeSnippet variant="productionCaddy" />
-
-Example `.env` beside Compose:
+Caddy listens on ports 80 and 443, obtains a Let's Encrypt certificate for `CADDY_HOST`, and sets `X-Forwarded-For` and `X-Real-IP` to the client address. Point your domain's DNS at the host, then add to `.env`:
 
 <Code
   code={`
   CADDY_HOST=yourdomain.com
-  HTML2RSS_SECRET_KEY=<openssl rand -hex 32>
-  HTML2RSS_ACCESS_TOKEN=<openssl rand -hex 32>
+  # Behind a CDN or load balancer, trust its address range:
+  # CADDY_GLOBAL_OPTIONS="servers { trusted_proxies static 172.16.0.0/12 }"
 `}
   lang="dotenv"
 />
 
-After `docker compose up -d`, check `docker compose logs caddy --tail 20` for certificate issuance.
+After `docker compose up -d`, check `docker compose logs caddy --tail 20` for certificate issuance. Without `CADDY_HOST`, Caddy serves `localhost` with a self-signed certificate.
 
 ## Custom feeds mount
 
