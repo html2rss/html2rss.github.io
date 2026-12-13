@@ -184,7 +184,6 @@ Listing pages often lack a date, author or image. With `enrich` on, html2rss fet
 
 - **Match rule.** `field` is `title` or `url`. `contains` is a case-insensitive substring, not a regex.
 - **Every path.** Rules apply to items from selectors, auto-source and native feeds, before deduplication and the `limit` cap.
-- **Raw values.** The URL is matched before tracking parameters are removed, and the title before enrichment.
 - **Reported.** `html2rss test` and `apply` count dropped items as `excluded_items` in the quality report.
 
 To drop items by their markup instead, use [`selectors.items.exclude`](/ruby-gem/reference/selectors/#excluding-items).
