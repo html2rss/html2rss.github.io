@@ -54,6 +54,8 @@ Every tool returns one JSON object in text content and `structuredContent`:
 
 When a result was built from cached pages, the envelope also carries `cache: { hits, max_age_seconds }`. See [Response cache](#response-cache).
 
+When `test` renders zero items from an HTML page, or `scrape` or `capture` fails with an empty extraction, `payload.dom_outline` lists the page's repeated containers. Each entry has `selector`, `count`, `sample` and, when present, `href`, best candidates first (at most 20). Pick an items selector from it instead of fetching the page again. Results with items carry no outline.
+
 `next_step` is one of: `done`, `inspect`, `recon`, `validate`, `apply`, `scrape`, `capture`, `read_runtime`, `test`, `stop`. On `stop`, do not call another tool.
 
 ## Tools (7 bare verbs + batch trio)
@@ -64,8 +66,8 @@ Golden path for durable YAML: `inspect` (optional) → `recon` → `capture` →
 
 One-shot article extraction as JSON Feed items (no saved config).
 
-- **Parameters:** `url` (required); `strategy` (`auto` / `default` / `botasaurus`, default `auto`); `limit` (default `25`); optional `items_selector`; optional `resolution_scope` (`section` by default, or `site`), which sets how far entry resolution may leave the requested URL
-- **Payload:** `items`, plus totals / strategy fields when present
+- **Parameters:** `url` (required); `strategy` (`auto` / `default` / `botasaurus`, default `auto`); `limit` (default `50`); `max_pages` (default `1`), the pages read by following `rel=next` links, first included; optional `items_selector`; optional `resolution_scope` (`section` by default, or `site`), which sets how far entry resolution may leave the requested URL
+- **Payload:** `items`, plus totals / strategy fields when present. With `max_pages`, `pages_read` reports how many pages were read; fewer than requested means the listing ended or the request budget ran out
 - Empty items can still be `ok: true` — follow `next_step` / `guidance`
 
 ### `inspect`
@@ -85,7 +87,7 @@ Curation verdict and `native_feed` preference (`BUILD` / `DEFER` / `DROP`).
 
 Derive a reusable YAML draft (`payload.yaml`). Same serializer as CLI `html2rss capture`. Catalog feeds still need `directory.topics` and explicit channel `title` / `url`.
 
-- **Parameters:** `url` (required); `strategy`; `items_selector`; `force` (skip native feed detection); `topics` (array of directory topics); `title`; `summary`; `enhance` (force on or off); `limit`; `max_redirects`; `max_requests`
+- **Parameters:** `url` (required); `strategy`; `items_selector`; `force` (skip native feed detection); `topics` (array of directory topics); `title`; `summary`; `enhance` (force on or off); `limit`; `max_pages`; `max_redirects`; `max_requests`
 - Typical `next_step`: `test` (selectors found), `scrape` (no selectors), `done` (native feed) or `stop` (no articles)
 
 ### `validate`
@@ -125,12 +127,12 @@ All three take `urls` (1 to 25), `strategy` and `concurrency` (worker threads, `
 
 ## Resources
 
-| URI                     | Description                                                                                                                                                                |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `html2rss://schema`     | Feed config JSON Schema                                                                                                                                                    |
-| `html2rss://extractors` | Extractor names                                                                                                                                                            |
-| `html2rss://strategies` | Published strategy names: `auto`, `default`, `httpx`, `botasaurus`; prefer `auto`                                                                                          |
-| `html2rss://runtime`    | `version`, `mcp_contract_version` (currently `6`), `catalog_fingerprint`, `tools`, `botasaurus_configured`, `response_cache_ttl` (`null` when off) — never the scraper URL |
+| URI                     | Description                                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `html2rss://schema`     | Feed config JSON Schema                                                                                                                                                                                |
+| `html2rss://extractors` | Extractor names                                                                                                                                                                                        |
+| `html2rss://strategies` | Published strategy names: `auto`, `default`, `httpx`, `botasaurus`; prefer `auto`                                                                                                                      |
+| `html2rss://runtime`    | `version`, `mcp_contract_version` (currently `6`), `catalog_fingerprint`, `tools`, `botasaurus_configured`, `private_networks_allowed`, `response_cache_ttl` (`null` when off) — never the scraper URL |
 
 `validate` / `apply` reject `strategy: local_file` and `request.local_file_path`. Use CLI `--input` for fixtures.
 
