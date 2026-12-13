@@ -7,6 +7,19 @@ import { Code } from "@astrojs/starlight/components";
 
 This page outlines breaking changes, purged legacy aliases, and migration steps when upgrading the gem.
 
+## 0.37.0
+
+1. **JSON responses are parsed as XML** — Check selectors in JSON configs. Key names stay lowercase (`authorName` is selected as `authorname`). `:scope` no longer works on JSON items: write `> child`, not `:scope > child`. Keys that are not plain ASCII XML names (`@id`, `0`, `a:b`, `é`, or a leading `-` or `.`) become `object` elements, and their children stay selectable. See [Scraping JSON](/ruby-gem/guides/scraping-json/).
+2. **Botasaurus proxies must be `http://`** — `request.botasaurus.proxy` accepts `http://` URLs, credentials included. `https://` and `socks` proxies fail validation.
+3. **Private-network targets stay blocked** — To fetch LAN, localhost or tailnet pages, the operator sets `HTML2RSS_ALLOW_PRIVATE_NETWORKS=1` in the environment. No config key, CLI flag or MCP argument turns it on. See [Network safeguards](/ruby-gem/reference/strategy/#network-safeguards).
+
+## 0.36.1
+
+1. **Auto-source returns up to 50 items** — The default `limit` is `50` in Ruby, the CLI, MCP and the config schema. Set `limit: 25` to keep the old size.
+2. **Logs go to stderr** — The default logger writes to stderr, so `html2rss scrape URL > feed.xml` saves only the feed. Scripts that read log lines from stdout must read stderr. A logger set with `Html2rss.configure` is unaffected.
+3. **`Html2rss.scrape` derives its request budget** — Ruby and MCP `scrape` may make up to 10 requests per call, as the CLI does. Pass `max_requests:` to keep a lower limit.
+4. **`Html2rss::Config.auto_source_config` is removed** — Use `Html2rss.scrape`, or `Html2rss::Config::AutoSourceRequest#to_config` when you need the config hash.
+
 ## 0.36.0
 
 Breaking Ruby API removals, with no deprecation period:
@@ -15,6 +28,18 @@ Breaking Ruby API removals, with no deprecation period:
 2. **`Html2rss.json_feed`** — Use `Html2rss.feed_result(config).to_json_feed(feed_url:)`.
 3. **`default_strategy` and `min_ttl`** — Removed from `Html2rss.configure`, with no replacement. The default strategy is always `auto`; pin one with `strategy:` in the feed config. TTL comes from `channel.ttl`, else `Cache-Control`, else the default, with no minimum clamp.
 4. **`html2rss apply` on an empty feed** — The CLI now exits `1` with empty stdout and the message on stderr when the feed has zero items, so `apply cfg.yml > feed.xml` cannot overwrite a good feed. `Html2rss.apply` in Ruby still returns the empty result without raising.
+
+## 0.34.0
+
+1. **Sponsored items are dropped** — Auto-source removes items the page marks as sponsored. Set `auto_source.cleanup.keep_sponsored: true`, or pass `--keep-sponsored`, to keep them.
+2. **Unknown `auto_source.scraper.*` keys fail validation** — The message names the key. `fallback_anchorless` is removed.
+3. **Items need their own link** — Selector items without a URL are left out of the feed, and `enhance` no longer invents a `page#id` link. `Html2rss.test` reports them as `items_without_url`. Add a `url` selector when the items are not anchors and contain none.
+4. **Errors are `Html2rss::Error` subclasses** — `Html2rss.configure` setters raise `Html2rss::InvalidOption` and loading a YAML config raises `Html2rss::Config::InvalidConfig`; both raised `ArgumentError` before. Rescue `Html2rss::Error`, or branch on `#kind`. See [Ruby API: Error handling](/ruby-gem/reference/ruby-api/#error-handling).
+
+## 0.31.0
+
+1. **Validation returns a report** — `Html2rss.validate` and `Config.validate` return a `ValidationReport` of `ValidationIssue`s. The MCP `validate` payload carries `issues` only.
+2. **`gsub` patterns are bounded** — Patterns over 256 characters, or with nested quantifiers, fail validation.
 
 ## 0.27.0
 
