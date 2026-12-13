@@ -116,6 +116,8 @@ You opt in to every file you add: configs are data that make your instance fetch
 
 `config/feeds.yml` still works: it is read when `config/config.yml` is absent, and boot logs a warning. To move over and keep every feed URL (old keys stay as aliases), go in this order.
 
+First make sure `/app/data/feeds` is a volume (see [above](#add-it-to-html2rss-web)) and recreate the container. Without it, imported feeds are lost on the next recreate; `--apply` refuses until the directory is a volume.
+
 1. Preview the import. Nothing is written:
 
 <Code
@@ -156,7 +158,7 @@ You opt in to every file you add: configs are data that make your instance fetch
 
 Renaming the host file before changing the mount breaks the next recreate, because the old source path no longer exists.
 
-Feeds whose `feeds:` key has characters outside letters, digits, `.`, `_` and `-`, or that use ERB tags like `<%= ENV[...] %>`, are not imported. They stay in `feeds:` and keep working; the preview names them.
+Feeds whose `feeds:` key does not start with a letter or digit, has characters outside letters, digits, `.`, `_` and `-`, or is longer than 128 characters, or that use ERB tags like `<%= ENV[...] %>`, are not imported. They stay in `feeds:` and keep working; the preview names them. The bundled `example` feed is no longer shipped, so `/example.rss` returns 404.
 
 A later 1.x release, at least three months after the one that introduces this, imports remaining `feeds:` entries once at boot and then ignores the key. The release notes will announce it.
 
