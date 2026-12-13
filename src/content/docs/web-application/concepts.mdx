@@ -1,6 +1,6 @@
 ---
 title: "How It Works"
-description: "How html2rss-web turns a page URL into a feed, and what the access token and companion scraper do."
+description: "How html2rss-web turns a page URL into a feed, and what the access token and browser service do."
 sidebar:
   order: 2
 ---
@@ -13,9 +13,9 @@ With `AUTO_SOURCE_ENABLED=true`, the web UI accepts a page URL and builds a feed
 
 It reads each page in the page's own language. See [language support](/ruby-gem/reference/language-support/).
 
-## Botasaurus companion
+## Browser service (Botasaurus)
 
-`html2rss-web` calls a companion scraper at `BOTASAURUS_SCRAPER_URL` (compose sets `http://botasaurus:4010`). It renders JavaScript-heavy pages in a browser when plain fetching finds no items.
+`html2rss-web` calls the browser service at `BOTASAURUS_SCRAPER_URL` (compose sets `http://botasaurus:4010`). It renders JavaScript-heavy pages in a browser when plain fetching finds no items.
 
 ## Tokens
 
@@ -26,18 +26,3 @@ It reads each page in the page's own language. See [language support](/ruby-gem/
 | `HEALTH_CHECK_TOKEN`    | Optional. Gates the authenticated `GET /api/v1/health` probe.                                                    |
 
 Generate each with `openssl rand -hex 32`. The quickstart uses the demo token `CHANGE_ME_ADMIN_TOKEN`; replace it before any shared or public host.
-
-## The pieces
-
-| Piece                | Job                                                        |
-| -------------------- | ---------------------------------------------------------- |
-| **html2rss-web**     | Web UI, API and feed URLs                                  |
-| **html2rss** (gem)   | Extraction engine, CLI and MCP server                      |
-| **html2rss-configs** | Curated YAML feeds                                         |
-| **Feed Directory**   | Browse UI that lists the feeds of an html2rss-web instance |
-
-## Where next
-
-- [Getting Started](/getting-started/)
-- [Deployment](/web-application/deployment/)
-- [Advanced Feeds](/creating-custom-feeds/)
