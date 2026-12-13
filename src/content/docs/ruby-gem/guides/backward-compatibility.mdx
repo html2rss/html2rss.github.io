@@ -11,7 +11,7 @@ This page outlines breaking changes, purged legacy aliases, and migration steps 
 
 1. **JSON responses are parsed as XML** — Check selectors in JSON configs. Key names stay lowercase (`authorName` is selected as `authorname`). `:scope` no longer works on JSON items: write `> child`, not `:scope > child`. Keys that are not plain ASCII XML names (`@id`, `0`, `a:b`, `é`, or a leading `-` or `.`) become `object` elements, and their children stay selectable. See [Scraping JSON](/ruby-gem/guides/scraping-json/).
 2. **Botasaurus proxies must be `http://`** — `request.botasaurus.proxy` accepts `http://` URLs, credentials included. `https://` and `socks` proxies fail validation.
-3. **Private-network targets stay blocked** — To fetch LAN, localhost or tailnet pages, the operator sets `HTML2RSS_ALLOW_PRIVATE_NETWORKS=1` in the environment. No config key, CLI flag or MCP argument turns it on. See [Network safeguards](/ruby-gem/reference/strategy/#network-safeguards).
+3. **Private-network targets stay blocked** — To fetch LAN or localhost pages, the operator sets `HTML2RSS_ALLOW_PRIVATE_NETWORKS=1` in the environment. No config key, CLI flag or MCP argument turns it on. See [Network safeguards](/ruby-gem/reference/strategy/#network-safeguards).
 
 ## 0.36.1
 
