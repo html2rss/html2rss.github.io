@@ -69,19 +69,15 @@ Example `.env` beside Compose:
 
 After `docker compose up -d`, check `docker compose logs caddy --tail 20` for certificate issuance.
 
-## Custom feeds mount
+## Custom feeds
 
-To serve your own YAML feeds, bind-mount `feeds.yml`. Your file replaces the shipped one, including its `auth.accounts` block. Restart after edits. See [Advanced Feeds](/creating-custom-feeds/).
+Add YAML feeds with `registry add`; they live in the `feeds` volume and need no restart. Settings (accounts, headers, stylesheets) stay in `config/config.yml`, which you can bind-mount at `/app/config/config.yml`. This arrives with the next `html2rss-web` release; see [Advanced Feeds](/creating-custom-feeds/#add-it-to-html2rss-web) and [Migrate from feeds.yml](/creating-custom-feeds/#migrate-from-feedsyml).
 
 <Code
   code={`
-  volumes:
-    - type: bind
-      source: ./config/feeds.yml
-      target: /app/config/feeds.yml
-      read_only: true
+  docker compose exec -T web bin/html2rss-web registry add - < your-config.yml
 `}
-  lang="yaml"
+  lang="bash"
 />
 
 Health checks and error reporting: [Monitoring](/web-application/reference/monitoring/).

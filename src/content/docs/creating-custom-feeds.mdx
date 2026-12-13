@@ -1,6 +1,6 @@
 ---
 title: "Advanced Feeds (Escape Hatch)"
-description: "Write YAML configs when auto-source is not enough; mount feeds.yml; contribute to html2rss-configs."
+description: "Write YAML configs when auto-source is not enough; add feeds to html2rss-web; contribute to html2rss-configs."
 sidebar:
   order: 2
 ---
@@ -12,7 +12,7 @@ Prefer [Getting Started](/getting-started/) (URL paste) and the [Feed Directory]
 <Aside type="tip" title="Escape hatch">
   Agents can draft configs via MCP (`capture` → `test` → `apply`) or the
   [`html2rss-config`](https://github.com/html2rss/html2rss-configs/tree/master/.agents/skills/html2rss-config)
-  skill. You still mount or publish the YAML yourself.
+  skill. You still add or publish the YAML yourself.
 </Aside>
 
 ## Recommended workflow
@@ -21,7 +21,7 @@ Prefer [Getting Started](/getting-started/) (URL paste) and the [Feed Directory]
 2. Optionally draft: `html2rss capture https://example.com/articles > your-config.yml`
 3. Validate: `html2rss validate your-config.yml`
 4. Live-check: `html2rss test your-config.yml`, then ship with `html2rss apply your-config.yml`
-5. Mount into `html2rss-web` or contribute to html2rss-configs
+5. Add to `html2rss-web` with `registry add` or contribute to html2rss-configs
 6. Keep `strategy: auto`; if results are incomplete, confirm the companion scraper is configured before adding site-specific controls
 
 `html2rss feed` is a Thor alias for `apply`. `html2rss auto` aliases `scrape` (one-shot, no YAML).
@@ -60,45 +60,64 @@ Details: [Selectors](/ruby-gem/reference/selectors/), [Strategy](/ruby-gem/refer
 
 Raise `--max-redirects` / `--max-requests` only when the site needs more budget.
 
-## Mount on html2rss-web
+## Add it to html2rss-web
 
-Bind-mount a feeds file (see production Compose comments):
+<Aside type="note" title="Next html2rss-web release">
+  The feeds directory and `registry` commands arrive with the next `html2rss-web` release. Earlier releases
+  mount `config/feeds.yml` instead.
+</Aside>
 
-<Code
-  code={`
-  volumes:
-    - type: bind
-      source: ./config/feeds.yml
-      target: /app/config/feeds.yml
-      read_only: true
-`}
-  lang="yaml"
-/>
-
-The file lists each feed under `feeds:`, keyed by name:
+A custom feed is one YAML file in the instance's feeds directory (`HTML2RSS_FEEDS_DIR`, a `feeds` volume in the shipped Compose file). Once you have a config that passes `html2rss test`, add it from the host:
 
 <Code
   code={`
-  feeds:
-    example:
-      channel:
-        url: https://example.com/blog
-        title: My Blog
-      selectors:
-        items:
-          selector: "article.post"
-        title:
-          selector: "h2 a"
-        url:
-          selector: "h2 a"
-          extractor: "href"
+  docker compose exec -T web bin/html2rss-web registry add - < your-config.yml && \
+  docker compose exec web bin/html2rss-web registry status
 `}
-  lang="yaml"
+  lang="bash"
 />
 
-- The instance serves the feed `example` at `/example.rss`.
-- Your file replaces the shipped `config/feeds.yml`, including its `auth.accounts` block. Start from the shipped file and keep what you need.
-- The instance reads the file at startup. Restart the container after each edit: `docker compose restart`.
+- The feed is served at `/<registry.id>.rss` without a restart. Without `registry.id`, the id is derived from the channel URL and printed.
+- `registry add` validates first. An invalid feed is rejected and nothing is written.
+- An id that already exists is refused; pass `--force` to replace it.
+- Add `directory.title` to list the feed in your instance's catalog (`GET /api/v1/configs`). Without it the feed is still served, only unlisted.
+- Feeds survive upgrades because they live in the `feeds` volume.
+- Accounts, headers, and stylesheets stay in `config/config.yml`. A `feeds:` entry there wins over a directory feed with the same name; `registry status` lists shadowed names.
+
+Already use `feeds.yml`? See [Migrate from feeds.yml](#migrate-from-feedsyml).
+
+### Use a third-party configs repository
+
+Clone any configs fork and add its files:
+
+<Code
+  code={`
+  git clone https://github.com/example/my-configs.git && \
+  for f in my-configs/lib/html2rss/configs/*/*.yml; do
+    docker compose exec -T web bin/html2rss-web registry add - < "$f"
+  done
+`}
+  lang="bash"
+/>
+
+You opt in to every file you add: configs are data that make your instance fetch URLs, so read them first.
+
+### Migrate from feeds.yml
+
+`config/feeds.yml` still works: it is read when `config/config.yml` is absent, and boot logs a warning. To move over and keep every feed URL (old keys stay as aliases):
+
+<Code
+  code={`
+  mv config/feeds.yml config/config.yml
+  docker compose exec web bin/html2rss-web registry import-feeds-yml
+  docker compose exec web bin/html2rss-web registry import-feeds-yml --apply
+`}
+  lang="bash"
+/>
+
+The first import command previews; `--apply` writes (`--force` replaces existing ids). Then delete the `feeds:` key from `config.yml`. If you bind-mount the file, mount it at `/app/config/config.yml`.
+
+A later 1.x release, at least three months after the one that introduces this, imports remaining `feeds:` entries once at boot and then ignores the key. The release notes will announce it.
 
 ## Contribute to the Feed Directory
 
