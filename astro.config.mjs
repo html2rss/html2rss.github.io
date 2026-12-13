@@ -289,7 +289,7 @@ export default defineConfig({
         },
         {
           label: "AI Agent Workflows & MCP",
-          collapsed: false,
+          collapsed: true,
           items: ["ruby-gem/guides/ai-agent-workflows", "ruby-gem/reference/mcp-server"],
         },
         {
@@ -322,7 +322,7 @@ export default defineConfig({
         },
         {
           label: "Get Involved",
-          collapsed: false,
+          collapsed: true,
           items: [{ autogenerate: { directory: "get-involved" } }],
         },
       ],
