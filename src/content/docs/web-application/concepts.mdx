@@ -1,48 +1,43 @@
 ---
 title: "How It Works"
-description: "Auto-source, Botasaurus, access tokens, and how html2rss-web relates to the gem and Feed Directory."
+description: "How html2rss-web turns a page URL into a feed, and what the access token and companion scraper do."
 sidebar:
   order: 2
 ---
 
+Optional reading. You can use html2rss without it.
+
 ## Auto-source (URL to RSS)
 
-With `AUTO_SOURCE_ENABLED=true`, the web UI accepts a page URL and builds a feed without a hand-written YAML config. The engine prefers listing-like pages (newsrooms, changelogs, releases, category archives). Homepages and search pages are weaker inputs.
+With `AUTO_SOURCE_ENABLED=true`, the web UI accepts a page URL and builds a feed without a YAML config. It works best on listing pages: newsrooms, changelogs, releases and category archives. Homepages and search pages are weaker inputs. The production compose file enables it by default.
 
-Production Docker Compose defaults `AUTO_SOURCE_ENABLED` to `true`. Non-compose hosts still follow the Ruby flag: enabled in development/test unless overridden, off in production unless you set the env var.
+It reads each page in the page's own language. See [language support](/ruby-gem/reference/language-support/).
 
 ## Botasaurus companion
 
-`html2rss-web` talks to the companion scraper at `BOTASAURUS_SCRAPER_URL` (Compose sets `http://botasaurus:4010`). With that service configured, auto-source can choose browser rendering for JavaScript-heavy pages when the scrape result requires it.
+`html2rss-web` calls a companion scraper at `BOTASAURUS_SCRAPER_URL` (compose sets `http://botasaurus:4010`). It renders JavaScript-heavy pages in a browser when plain fetching finds no items.
 
-## Three tokens (plain English)
+## Tokens
 
-| Variable                | Role                                                                                                                                                            |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HTML2RSS_SECRET_KEY`   | Encrypts session cookies and signed state (≥ 32 characters). Required in production.                                                                            |
-| `HTML2RSS_ACCESS_TOKEN` | Gates feed creation and the API; paste it into the UI (≥ 16 characters). It does not gate `/<name>.rss` feeds from `feeds.yml`. Required by production Compose. |
-| `HEALTH_CHECK_TOKEN`    | Optional. Gates authenticated `GET /api/v1/health` when you want a private probe.                                                                               |
+| Variable                | Role                                                                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `HTML2RSS_SECRET_KEY`   | Signs session cookies and state (at least 32 characters).                                                        |
+| `HTML2RSS_ACCESS_TOKEN` | Gates feed creation and the API (at least 16 characters). It does not gate `/<name>.rss` feeds from `feeds.yml`. |
+| `HEALTH_CHECK_TOKEN`    | Optional. Gates the authenticated `GET /api/v1/health` probe.                                                    |
 
-Generate secrets with `openssl rand -hex 32`. Demo quickstart hard-codes `CHANGE_ME_ADMIN_TOKEN` as the access token — replace it before any shared or public host.
+Generate each with `openssl rand -hex 32`. The quickstart uses the demo token `CHANGE_ME_ADMIN_TOKEN`; replace it before any shared or public host.
 
-Optional: `SENTRY_DSN` (web) and `BOTASAURUS_SENTRY_DSN` (scraper) for error reporting. They are separate projects; leave both unset until you want monitoring.
+## The pieces
 
-## HTTP vs HTTPS
-
-Plain HTTP works on localhost and LAN. The app sets HSTS and CSP `upgrade-insecure-requests` only when the request is HTTPS (including when a reverse proxy sends `X-Forwarded-Proto: https`). For public TLS, put Caddy, Nginx, or Traefik in front.
-
-## Ecosystem map
-
-| Piece                | Job                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------- |
-| **html2rss-web**     | Web UI, API, feed URLs, Feed Directory catalog API                                 |
-| **html2rss** (gem)   | Extraction engine, CLI (`scrape` / `apply`), MCP server                            |
-| **html2rss-configs** | Curated YAML under `lib/html2rss/configs/`                                         |
-| **Feed Directory**   | Browse UI on the docs site; loads entries from your instance `GET /api/v1/configs` |
+| Piece                | Job                                                        |
+| -------------------- | ---------------------------------------------------------- |
+| **html2rss-web**     | Web UI, API and feed URLs                                  |
+| **html2rss** (gem)   | Extraction engine, CLI and MCP server                      |
+| **html2rss-configs** | Curated YAML feeds                                         |
+| **Feed Directory**   | Browse UI that lists the feeds of an html2rss-web instance |
 
 ## Where next
 
-- [Getting Started](/getting-started/) — first feed
-- [Deployment](/web-application/deployment/) — production
-- [MCP Server](/ruby-gem/reference/mcp-server/) — agent tools
-- [Advanced Feeds](/creating-custom-feeds/) — custom YAML
+- [Getting Started](/getting-started/)
+- [Deployment](/web-application/deployment/)
+- [Advanced Feeds](/creating-custom-feeds/)
