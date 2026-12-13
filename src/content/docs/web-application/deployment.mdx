@@ -42,7 +42,7 @@ All other settings are optional. See [Environment variables](/web-application/re
 
 <Code code={`docker compose up -d`} lang="bash" />
 
-Caddy is the built-in entry point; `html2rss-web` is not published on port 4000. Open `https://localhost/` (self-signed certificate) and enter your access token. The token locks feed creation. Feeds from your `feeds.yml` and the Feed Directory (`/<name>.rss`) open without it. Do not use the demo token on a shared network.
+Open `https://localhost/` (or `https://<server-IP>/` on a LAN or tailnet) and enter your access token. Without `CADDY_HOST`, Caddy serves a self-signed certificate, so the browser shows a warning to accept once; the app sends HSTS only on HTTPS requests. The token locks feed creation. Feeds from your `feeds.yml` and the Feed Directory (`/<name>.rss`) open without it. Do not use the demo token on a shared network.
 
 To pin the version, edit the `image:` line in `docker-compose.yml` to `html2rss/web:1`. See [Versioning and releases](/web-application/reference/versioning-and-releases/).
 

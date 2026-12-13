@@ -13,12 +13,12 @@ import { Code } from "@astrojs/starlight/components";
 | `GET /api/v1/health/ready` | none   | Config readiness           |
 | `GET /api/v1/health`       | bearer | Operator and uptime checks |
 
-Set `HEALTH_CHECK_TOKEN`, then call the authenticated endpoint:
+Set `HEALTH_CHECK_TOKEN`, then call the authenticated endpoint (quickstart stack; `-k` accepts Caddy's local CA. On production use `https://<CADDY_HOST>/`):
 
 <Code
   code={`
-  curl -H "Authorization: Bearer $HEALTH_CHECK_TOKEN" \
-  http://localhost:4000/api/v1/health
+  curl -k -H "Authorization: Bearer $HEALTH_CHECK_TOKEN" \
+  https://localhost:4000/api/v1/health
 `}
   lang="bash"
 />
