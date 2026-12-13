@@ -1,9 +1,7 @@
-default: setup clean lintfix dev
+default: setup lint dev
 
 setup:
 	npm ci
-	bundle check || bundle
-	make update
 
 dev:
 	npm run dev
@@ -20,13 +18,14 @@ build-full:
 lint:
 	npm run lint
 
+test:
+	npm run test
+
+check: lint test
+
 lintfix:
 	npm run lintfix
 
 clean:
 	find . -type d -empty -delete
 	find . -type f -empty -delete
-
-update:
-	bundle update html2rss-configs
-	bin/data-update

@@ -1,6 +1,7 @@
 ---
 title: "Feed Directory"
-description: "Browse pre-built configurations to create RSS feeds for various websites."
+description: "Ready-made feeds for popular sites. Search, filter by topic or language, and export OPML."
+tableOfContents: false
 head:
   - tag: meta
     attrs:
@@ -8,22 +9,20 @@ head:
       content: noindex
 ---
 
-import FeedDirectory from "../../../components/FeedDirectory.astro";
+import FeedDirectory from "../../../components/feed-directory/FeedDirectory.astro";
 
 <FeedDirectory />
 
 ---
 
-Need the main onboarding path first? Start with [Getting Started](/web-application/getting-started/) and create a feed from your own page URL. The directory below is the packaged fallback/catalog path for fast demos, known sample sources, or cases where the catalog already covers your site.
+Search, filter by topic or language, and export OPML to subscribe to several feeds at once. The list comes from an html2rss-web instance, so use your own or a public one. Switch with **Change instance** in the header, or see the [community instance list](https://github.com/html2rss/html2rss-web/wiki/Instances).
 
-Need a different instance? You can use the built-in default, self-host your own, or find more options on the [community-run wiki](https://github.com/html2rss/html2rss-web/wiki/Instances).
-
-[🚀 Host Your Own Instance (and share it!)](/web-application/deployment/)
+Your site is not listed? Paste its URL in the web app: [Getting Started](/getting-started/). No instance yet? [Host your own](/web-application/deployment/).
 
 ---
 
 ## Contribute to the Directory
 
-The feed configurations in this directory are community-driven. If you've created a new feed configuration, we encourage you to share it with the community.
+Contributors write the configs in this directory. To add yours, open a pull request.
 
 [Contribute on GitHub](https://github.com/html2rss/html2rss-configs/tree/master/lib/html2rss/configs)
