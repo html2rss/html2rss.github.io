@@ -1,29 +1,49 @@
 ---
-title: "Refine a generated feed"
-description: "Recover a generated feed when it finds the wrong list, misses fields, or starts from the wrong page."
+title: "Customize a generated feed"
+description: "Adjust an automatic feed with Refine: hide unwanted items, set language and fetch method, or pick items yourself."
 ---
 
-Use **Refine selectors** after automatic feed generation when the result is empty, follows the wrong list of links, or misses the title, link, or published date. Refinement is a recovery step for one generated feed, not a YAML authoring workflow.
+Most feeds need nothing more than a pasted URL. Use **Customize feed** (Refine) only when the automatic result is almost right: it includes items you do not want, uses the wrong language, or finds the wrong list. Refine is an advanced escape hatch for one feed, not a required step and not a YAML authoring workflow.
 
 ## Before You Start
 
-Your `html2rss-web` instance must have `STUDIO_ENABLED=true`, and you must have entered a valid access token. Live suggestions and previews also require `AUTO_SOURCE_ENABLED=true`.
+Refine is available only when both of these hold:
 
-If refinement is unavailable, the result page does not show the action. Opening an old refinement link on an instance where the studio is disabled returns you to feed creation.
+- You entered a valid access token. Guests never see Refine.
+- The instance runs with `REFINE_ENABLED=true`. It defaults to on outside production and off in production unless an operator sets it. See [Environment variables](/web-application/reference/env-variables/).
 
-## Refine the Result
+Preview and page reading also need `AUTO_SOURCE_ENABLED=true`. When Refine is unavailable, the result page does not show **Customize feed**.
 
-1. Generate a feed from a listing page and open **Refine selectors** from the result.
-2. Check the page URL at the top. If you started from the wrong listing, edit it first; the studio requests a new suggestion for that page.
-3. Check **Items selector**. It should identify the repeated article or entry container, such as `article` or `.post`.
-4. Use the suggested selector when it identifies the correct list. Enable enhanced extraction only when the page needs additional semantic field detection.
-5. Open a missing field to set a selector for its title, link, or published date.
-6. Check the sample items, then choose **Save and generate**.
+## Customize a Feed
 
-The result is successful when the sample contains the intended entries and the generated feed preserves their useful title and link.
+1. Generate a feed from a page URL. On the result, choose **Customize feed**. The action also appears when the automatic extraction found no items.
+2. Wait for the preview. It starts from the automatic feed, so you see what you already have before changing anything. Reading the page can take up to a minute when a browser fetch is needed.
+3. Hide items you do not want. Enter words, separated by commas, in **Hide items whose title contains** or **Hide items whose link contains**. The preview updates as you type. When sponsored items were dropped automatically, the preview says how many; turn on **Keep sponsored items** to bring them back.
+4. Open **More options** to set **Language** (for example `en` or `de-DE`) and **Time zone** (for dates without a zone). Empty values use what the page declares. **Fetch method** (**Default** or **Browser**) appears only when the instance has a Botasaurus scraper configured.
+5. Choose **Create feed**.
 
-## Keep the Recovery Focused
+A feed you do not change keeps the automatic behavior and signs no fetch method, so it keeps following the instance default.
 
-Prefer changing the listing URL before adding more selectors. A category, newsroom, changelog, or archive page usually gives better results than a generic homepage.
+## Pick Items Yourself
 
-**View as YAML** shows the current selectors fragment for inspection. It is not a complete custom-feed config and does not publish a Feed Directory entry. For a reviewable, version-controlled scraping rule, use [Creating Custom Feeds](/creating-custom-feeds/).
+If the automatic list is wrong, open **Pick items yourself**. Your selectors replace automatic extraction.
+
+- **Item**: the repeated entry on the page, such as `article` or `.post`. Choose one of the suggestions or enter your own.
+- **Title**, **Link**, **Date (optional)**: selectors relative to each item.
+- **Skip items matching (optional)**: exclude items by selector.
+- **Fill in missing details**: adds the description, image, date and categories found in each item.
+- **Pages to read**: how many pages of a paginated listing to read.
+
+The preview checks your selectors against the live page. A field that cannot work is highlighted; fix it and the preview updates.
+
+When the preview warns that items look incomplete, for example links missing, every item pointing to the same page, or titles that look like "Read more", use **Fix** next to the warning. On severe warnings the **Create feed** button reads **Create anyway**; choose it only if you accept the feed as it is.
+
+Prefer a better page URL over more selectors: a category, newsroom, changelog, or archive page usually extracts better than a homepage.
+
+## What Refine Does Not Do
+
+The customization is signed into the feed link. It does not change the Feed Directory and is not a complete custom-feed config. For a reviewable, version-controlled scraping rule, use [Creating Custom Feeds](/creating-custom-feeds/).
+
+If an operator turns `REFINE_ENABLED` off, links that carry selectors or options stop rendering and return `403`. Links with only a fetch method still render. Recreate the feed without customizing it to get a link that does not depend on Refine.
+
+If preview fails, see [Troubleshooting](/troubleshooting/troubleshooting/).
