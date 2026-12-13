@@ -34,6 +34,7 @@ description: "Configuration reference for html2rss-web environment variables."
 | `SCRAPE_WORK_TIMEOUT_SECONDS`            | optional on botasaurus-scrape-api; post-boot navigate, selector wait, and scroll budget in seconds; default `30`; set on the scraper service in compose                                        |
 | `SCRAPE_DEFAULT_TIMEZONE`                | optional on botasaurus-scrape-api; IANA timezone (for example `Europe/Berlin`) the browser reports when a feed sets no `timezone`; unset means UTC; an invalid id stops the service at startup |
 | `HTML2RSS_TOTAL_TIMEOUT_SECONDS`         | optional; internal gem feed-build timeout in seconds; default `50`                                                                                                                             |
+| `HTML2RSS_ALLOW_PRIVATE_NETWORKS`        | optional; `1` or `true` lets feeds fetch private, loopback and link-local targets such as LAN hosts; default deny; cloud metadata endpoints stay denied                                        |
 
 ## Timeout Chain
 
