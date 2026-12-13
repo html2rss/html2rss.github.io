@@ -19,10 +19,10 @@ It reads each page in the page's own language. See [language support](/ruby-gem/
 
 ## Tokens
 
-| Variable                | Role                                                                                                             |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `HTML2RSS_SECRET_KEY`   | Signs session cookies and state (at least 32 characters).                                                        |
-| `HTML2RSS_ACCESS_TOKEN` | Gates feed creation and the API (at least 16 characters). It does not gate `/<name>.rss` feeds from `feeds.yml`. |
-| `HEALTH_CHECK_TOKEN`    | Optional. Gates the authenticated `GET /api/v1/health` probe.                                                    |
+| Variable                | Role                                                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `HTML2RSS_SECRET_KEY`   | Signs session cookies and state (at least 32 characters).                                                            |
+| `HTML2RSS_ACCESS_TOKEN` | Gates feed creation and the API (at least 16 characters). It does not gate `/<name>.rss` feeds from your registries. |
+| `HEALTH_CHECK_TOKEN`    | Optional. Gates the authenticated `GET /api/v1/health` probe.                                                        |
 
 Generate each with `openssl rand -hex 32`. The quickstart uses the demo token `CHANGE_ME_ADMIN_TOKEN`; replace it before any shared or public host.
