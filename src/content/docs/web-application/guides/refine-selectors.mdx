@@ -18,7 +18,7 @@ Preview and page reading also need `AUTO_SOURCE_ENABLED=true`. When Refine is un
 
 1. Generate a feed from a page URL. On the result, choose **Customize feed**. The action also appears when the automatic extraction found no items.
 2. Wait for the preview. It starts from the automatic feed, so you see what you already have before changing anything. Reading the page can take up to a minute when a browser fetch is needed.
-3. Hide items you do not want. Enter words, separated by commas, in **Hide items whose title contains** or **Hide items whose link contains**. The preview updates as you type. When sponsored items were dropped automatically, the preview says how many; turn on **Keep sponsored items** to bring them back.
+3. Hide items you do not want. Enter words, separated by commas, in **Hide items whose title contains** or **Hide items whose link contains**. The preview updates as you type. When sponsored items were dropped automatically, the preview says how many; turn on **Keep sponsored items** to bring them back. That option is hidden once you pick items yourself, because sponsored cleanup applies only to automatic extraction.
 4. Open **More options** to set **Language** (for example `en` or `de-DE`) and **Time zone** (for dates without a zone). Empty values use what the page declares. **Fetch method** (**Default** or **Browser**) appears only when the instance has a Botasaurus scraper configured.
 5. Choose **Create feed**.
 
@@ -32,7 +32,7 @@ If the automatic list is wrong, open **Pick items yourself**. Your selectors rep
 - **Title**, **Link**, **Date (optional)**: selectors relative to each item.
 - **Skip items matching (optional)**: exclude items by selector.
 - **Fill in missing details**: adds the description, image, date and categories found in each item.
-- **Pages to read**: how many pages of a paginated listing to read.
+- **Pages to read**: 1 to 10 pages of a paginated listing (default 1).
 
 The preview checks your selectors against the live page. A field that cannot work is highlighted; fix it and the preview updates.
 
