@@ -152,7 +152,7 @@ Builds the feed from a config Hash and returns an `Apply::Result`. This is the s
 
 Auto-source scrape from a URL, with no selectors. Returns a `FeedResult`.
 
-Options: `strategy`, `items_selector`, `max_redirects`, `max_requests` (default `4`), `local_file_path`, `limit` (default `25`), `keep_different_domain` and `keep_sponsored`. The last two override `auto_source.cleanup.*` when set.
+Options: `strategy`, `items_selector`, `max_redirects`, `max_requests` (derived, at most `10`), `local_file_path`, `limit` (default `50`), `max_pages`, `keep_different_domain` and `keep_sponsored`. The last two override `auto_source.cleanup.*` when set.
 
 <Code
   code={`
