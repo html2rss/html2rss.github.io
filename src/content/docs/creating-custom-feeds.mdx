@@ -71,8 +71,8 @@ A custom feed is one YAML file in the instance's feeds directory (`HTML2RSS_FEED
 
 <Code
   code={`
-  docker compose exec -T web bin/html2rss-web registry add - < your-config.yml && \
-  docker compose exec web bin/html2rss-web registry status
+  docker compose exec -T html2rss-web bin/html2rss-web registry add - < your-config.yml && \
+  docker compose exec html2rss-web bin/html2rss-web registry status
 `}
   lang="bash"
 />
@@ -81,7 +81,17 @@ A custom feed is one YAML file in the instance's feeds directory (`HTML2RSS_FEED
 - `registry add` validates first. An invalid feed is rejected and nothing is written.
 - An id that already exists is refused; pass `--force` to replace it.
 - Add `directory.title` to list the feed in your instance's catalog (`GET /api/v1/configs`). Without it the feed is still served, only unlisted.
-- Feeds survive upgrades because they live in the `feeds` volume.
+- Feeds survive image pulls only when `/app/data/feeds` is a volume. The current quickstart Compose file declares it; if you use your own or an older Compose file, add it before running `registry add`:
+
+  ```yaml
+  services:
+    html2rss-web:
+      volumes:
+        - feeds:/app/data/feeds
+  volumes:
+    feeds:
+  ```
+
 - Accounts, headers, and stylesheets stay in `config/config.yml`. A `feeds:` entry there wins over a directory feed with the same name; `registry status` lists shadowed names.
 
 Already use `feeds.yml`? See [Migrate from feeds.yml](#migrate-from-feedsyml).
@@ -94,7 +104,7 @@ Clone any configs fork and add its files:
   code={`
   git clone https://github.com/example/my-configs.git && \
   for f in my-configs/lib/html2rss/configs/*/*.yml; do
-    docker compose exec -T web bin/html2rss-web registry add - < "$f"
+    docker compose exec -T html2rss-web bin/html2rss-web registry add - < "$f"
   done
 `}
   lang="bash"
@@ -104,18 +114,49 @@ You opt in to every file you add: configs are data that make your instance fetch
 
 ### Migrate from feeds.yml
 
-`config/feeds.yml` still works: it is read when `config/config.yml` is absent, and boot logs a warning. To move over and keep every feed URL (old keys stay as aliases):
+`config/feeds.yml` still works: it is read when `config/config.yml` is absent, and boot logs a warning. To move over and keep every feed URL (old keys stay as aliases), go in this order.
+
+1. Preview the import. Nothing is written:
 
 <Code
   code={`
-  mv config/feeds.yml config/config.yml
-  docker compose exec web bin/html2rss-web registry import-feeds-yml
-  docker compose exec web bin/html2rss-web registry import-feeds-yml --apply
+  docker compose exec html2rss-web bin/html2rss-web registry import-feeds-yml
 `}
   lang="bash"
 />
 
-The first import command previews; `--apply` writes (`--force` replaces existing ids). Then delete the `feeds:` key from `config.yml`. If you bind-mount the file, mount it at `/app/config/config.yml`.
+2. Write the feeds (`--force` replaces existing ids):
+
+<Code
+  code={`
+  docker compose exec html2rss-web bin/html2rss-web registry import-feeds-yml --apply
+`}
+  lang="bash"
+/>
+
+3. Point the mount at the new name and rename the host file. If you bind-mount the file, set both source and target to `config/config.yml` (target `/app/config/config.yml`) in `docker-compose.yml`, then:
+
+<Code
+  code={`
+  mv config/feeds.yml config/config.yml
+`}
+  lang="bash"
+/>
+
+4. Recreate the container so it picks up the new mount:
+
+<Code
+  code={`
+  docker compose up -d
+`}
+  lang="bash"
+/>
+
+5. Delete the `feeds:` key from `config/config.yml`.
+
+Renaming the host file before changing the mount breaks the next recreate, because the old source path no longer exists.
+
+Feeds whose `feeds:` key has characters outside letters, digits, `.`, `_` and `-`, or that use ERB tags like `<%= ENV[...] %>`, are not imported. They stay in `feeds:` and keep working; the preview names them.
 
 A later 1.x release, at least three months after the one that introduces this, imports remaining `feeds:` entries once at boot and then ignores the key. The release notes will announce it.
 
