@@ -54,28 +54,34 @@ The instance checks the signature and every digest before activating a bundle. A
 
 ## Sync it into an instance
 
-Add the registry to `config/registries.yml` and mount the file into the container:
+Add the registry to `config/registries.yml`:
 
-<Code
-  code={`
-  precedence:
-    - local
-    - corp
-    - official
+```yaml
+precedence:
+  - local
+  - corp
+  - official
 
 registries:
-corp:
-sync:
-url: https://github.com/my-org/my-feeds/releases/latest/download/registry-bundle.tar.gz
-catalog: true
-public_key_id: corp:registry:2026
-public_key: |
------BEGIN PUBLIC KEY-----
-(contents of registry-signing.pub)
------END PUBLIC KEY-----
-`}
-lang="yaml"
-/>
+  corp:
+    sync:
+      url: https://github.com/my-org/my-feeds/releases/latest/download/registry-bundle.tar.gz
+    catalog: true
+    public_key_id: corp:registry:2026
+    public_key: |
+      -----BEGIN PUBLIC KEY-----
+      (contents of registry-signing.pub)
+      -----END PUBLIC KEY-----
+```
+
+Mount the file over the default `/app/config/registries.yml`, or mount it elsewhere and set `REGISTRIES_CONFIG` to that path:
+
+```yaml
+services:
+  html2rss-web:
+    volumes:
+      - ./config/registries.yml:/app/config/registries.yml:ro
+```
 
 Keep the shipped `local` and `official` entries from the default file. `precedence` decides which registry wins when ids overlap.
 

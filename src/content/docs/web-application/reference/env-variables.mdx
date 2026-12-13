@@ -35,6 +35,12 @@ description: "Configuration reference for html2rss-web environment variables."
 | `SCRAPE_DEFAULT_TIMEZONE`                | optional on botasaurus-scrape-api; IANA timezone (for example `Europe/Berlin`) the browser reports when a feed sets no `timezone`; unset means UTC; an invalid id stops the service at startup |
 | `HTML2RSS_TOTAL_TIMEOUT_SECONDS`         | optional; internal gem feed-build timeout in seconds; default `50`                                                                                                                             |
 | `HTML2RSS_ALLOW_PRIVATE_NETWORKS`        | optional; `1` or `true` lets feeds fetch private, loopback and link-local targets such as LAN hosts; default deny; cloud metadata endpoints stay denied                                        |
+| `REGISTRIES_CONFIG`                      | optional; path to the registries file; default `config/registries.yml`                                                                                                                         |
+| `REGISTRY_DATA_ROOT`                     | optional; where synced and local registry bundles are stored; compose uses `/app/data/registries`                                                                                              |
+| `REGISTRY_SYNC_ON_BOOT`                  | optional boolean; default `false`; sync registries in the background at boot                                                                                                                   |
+| `REGISTRY_SYNC_INTERVAL_HOURS`           | optional integer; default `24`; background sync period in hours; `0` disables it                                                                                                               |
+| `REGISTRY_SYNC_INTERVAL_SECONDS`         | optional; default `86400`; sleep between syncs in the compose `registry-sync` service                                                                                                          |
+| `REGISTRY_SYNC_ALLOWED_HOSTS`            | optional; comma-separated extra hostnames bundles may be downloaded from; GitHub hosts are allowed by default                                                                                  |
 
 ## Timeout Chain
 

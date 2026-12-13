@@ -94,6 +94,7 @@ Add the file, or a directory of files, to the instance's local registry:
 - `add` validates each file and replaces an existing feed with the same `registry.id`. A file without `registry.id` is rejected.
 - The `registry-data` volume keeps local feeds across restarts.
 - A mounted `config/feeds.yml` no longer works. Migrate an old file with `registry import-feeds-yml PATH`.
+- Run one writer per instance. `registry add` and `import-feeds-yml` swap the local bundle in place, so a concurrent save by an agent (MCP or CLI `apply save:true`) can be lost.
 - To share feeds across instances, publish a [custom feed registry](/web-application/guides/custom-feed-registry/).
 
 ## Contribute to the Feed Directory
