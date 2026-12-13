@@ -18,10 +18,10 @@ export default defineConfig({
     "/web-application/how-to/automatic-updates": "/web-application/deployment/",
     "/web-application/how-to/use-automatic-feed-generation":
       "/web-application/guides/use-the-feed-directory/",
-    "/web-application/how-to": "/web-application/guides/",
+    "/web-application/how-to": "/web-application/",
     "/ruby-gem/how-to/dynamic-parameters": "/ruby-gem/guides/dynamic-parameters/",
-    "/ruby-gem/how-to": "/ruby-gem/guides/",
-    "/ruby-gem/tutorials": "/ruby-gem/guides/",
+    "/ruby-gem/how-to": "/ruby-gem/",
+    "/ruby-gem/tutorials": "/ruby-gem/",
     "/web-application/guides/use-included-configs": "/web-application/guides/use-the-feed-directory/",
   },
   build: {
@@ -58,6 +58,7 @@ export default defineConfig({
     }),
     starlight({
       title: "html2rss",
+      favicon: "/assets/favicon-32x32.png",
       description:
         "html2rss brings back RSS. It's an open source project with decentralised instances. These instances generate RSS feeds for websites which do not offer them.",
       logo: {
@@ -149,7 +150,7 @@ export default defineConfig({
           attrs: {
             rel: "apple-touch-icon",
             sizes: "180x180",
-            href: "/assets/images/apple-touch-icon.png",
+            href: "/assets/apple-touch-icon.png",
           },
         },
         {
@@ -158,7 +159,7 @@ export default defineConfig({
             rel: "icon",
             type: "image/png",
             sizes: "32x32",
-            href: "/assets/images/favicon-32x32.png",
+            href: "/assets/favicon-32x32.png",
           },
         },
         {
@@ -167,21 +168,21 @@ export default defineConfig({
             rel: "icon",
             type: "image/png",
             sizes: "16x16",
-            href: "/assets/images/favicon-16x16.png",
+            href: "/assets/favicon-16x16.png",
           },
         },
         {
           tag: "link",
           attrs: {
             rel: "manifest",
-            href: "/assets/images/site.webmanifest",
+            href: "/assets/site.webmanifest",
           },
         },
         {
           tag: "link",
           attrs: {
             rel: "mask-icon",
-            href: "/assets/images/safari-pinned-tab.svg",
+            href: "/assets/safari-pinned-tab.svg",
             color: "#111111",
           },
         },
@@ -189,14 +190,14 @@ export default defineConfig({
           tag: "link",
           attrs: {
             rel: "shortcut icon",
-            href: "/assets/images/favicon.ico",
+            href: "/assets/favicon.ico",
           },
         },
         {
           tag: "link",
           attrs: {
             rel: "preload",
-            href: "/assets/images/logo.png",
+            href: "/assets/logo.png",
             as: "image",
             type: "image/png",
           },
