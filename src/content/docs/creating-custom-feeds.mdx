@@ -62,11 +62,6 @@ Raise `--max-redirects` / `--max-requests` only when the site needs more budget.
 
 ## Add it to html2rss-web
 
-<Aside type="note" title="Next html2rss-web release">
-  The feeds directory and `registry` commands arrive with the next `html2rss-web` release. Earlier releases
-  mount `config/feeds.yml` instead.
-</Aside>
-
 A custom feed is one YAML file in the instance's feeds directory (`HTML2RSS_FEEDS_DIR`, a `feeds` volume in the shipped Compose file). Once you have a config that passes `html2rss test`, add it from the host:
 
 <Code
