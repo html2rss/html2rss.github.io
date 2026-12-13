@@ -1,31 +1,22 @@
 ---
 title: "Turn any website into an RSS feed"
-description: "Paste a page URL into html2rss-web and get an RSS or JSON Feed. Auto-source, Feed Directory and MCP for agents."
+description: "Paste a page URL, get an RSS or JSON Feed for your reader. Works on sites without a feed. Self-hosted with Docker."
 ---
 
-`html2rss` turns web pages into RSS or JSON Feed. The recommended path is `html2rss-web`: paste a page URL, enter an access token and subscribe to the feed. Auto-source extracts the items without hand-written selectors. The Botasaurus companion renders JavaScript-heavy pages.
+Paste a page URL, get a feed URL for your reader. html2rss works on sites that publish no feed, including JavaScript-rendered pages, and reads pages in [29 languages](/ruby-gem/reference/language-support/). You run it yourself with Docker.
 
 ## Start here
 
-**[Getting Started](/getting-started/)** — Docker quickstart in about two minutes.
-
-Then:
-
-1. **[Deployment](/web-application/deployment/)** — production tokens and hosting.
-2. **[Feed Directory](/feed-directory/)** — curated feeds from your instance.
-3. **[Advanced Feeds](/creating-custom-feeds/)** — YAML escape hatch when you need exact selectors.
-
-## Also useful
-
-- **[How It Works](/web-application/concepts/)** — auto-source, tokens, Botasaurus, ecosystem map.
-- **[AI Agent Workflows & MCP](/ruby-gem/guides/ai-agent-workflows/)** — native MCP tools and the `html2rss-config` curation skill.
-- **[Monitoring](/web-application/reference/monitoring/)** — health checks and Sentry.
+1. **[Getting Started](/getting-started/)** — your first feed in about two minutes.
+2. **[Feed Directory](/feed-directory/)** — ready-made feeds for popular sites.
 
 ## Typical uses
 
-- Follow blogs and news without social algorithms.
-- Track product changelogs and release notes.
-- Monitor job boards and community forums.
-- Subscribe when a site does not publish its own feed.
+- Follow a company blog or newsroom that has no RSS link.
+- Get a feed of a product's changelog or release notes.
+- Watch a job board or forum category.
+- Read news in your own reader instead of an algorithmic timeline.
+
+Developers: see the [Ruby gem](/ruby-gem/) and [MCP server](/ruby-gem/reference/mcp-server/).
 
 **Need help?** [Troubleshooting](/troubleshooting/troubleshooting/) or [GitHub Discussions](https://github.com/orgs/html2rss/discussions).
