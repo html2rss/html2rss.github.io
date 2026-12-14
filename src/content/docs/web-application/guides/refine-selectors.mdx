@@ -9,8 +9,10 @@ Most feeds need nothing more than a pasted URL. Use the controls in the feed wor
 
 The controls appear only when both of these hold:
 
-- You entered a valid access token. Guests see the feed URL and the preview, without controls.
+- You entered a valid access token.
 - The instance runs with `REFINE_ENABLED=true`. It defaults to on outside production and off in production unless an operator sets it. See [Environment variables](/web-application/reference/env-variables/).
+
+When Refine is off on the instance, the workspace still shows the feed URL and all items, without controls.
 
 Preview and page reading also need `AUTO_SOURCE_ENABLED=true`.
 
