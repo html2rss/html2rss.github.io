@@ -1,0 +1,77 @@
+---
+title: "Migrate from gilcreator/html2rss-web"
+description: "Move a self-hosted instance from the retired gilcreator/html2rss-web image to html2rss/web."
+---
+
+The `gilcreator/html2rss-web` Docker image has reached end of life and gets no more updates. Its successor is `html2rss/web`. Switch your instance with the steps below.
+
+## What changes
+
+| Legacy `gilcreator/html2rss-web`                  | `html2rss/web`                                                                 |
+| ------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Image `gilcreator/html2rss-web:latest`            | Image `html2rss/web:1` (pinned to major version 1)                             |
+| Port `3000`                                       | Port `4000`                                                                    |
+| `AUTO_SOURCE_USERNAME` / `AUTO_SOURCE_PASSWORD`   | `HTML2RSS_ACCESS_TOKEN` (at least 16 characters), entered in the web UI        |
+| `AUTO_SOURCE_ALLOWED_ORIGINS`                     | No equivalent. Remove it; the access token gates feed creation.                |
+| —                                                 | `HTML2RSS_SECRET_KEY` (at least 32 characters), required in production         |
+| `AUTO_SOURCE_ENABLED`                             | `AUTO_SOURCE_ENABLED` (unchanged)                                              |
+| `HEALTH_CHECK_USERNAME` / `HEALTH_CHECK_PASSWORD` | `HEALTH_CHECK_TOKEN`, see [Monitoring](/web-application/reference/monitoring/) |
+| `GET /health_check.txt`                           | `GET /api/v1/health` (authenticated), `GET /api/v1/health/live` (open)         |
+| `feeds.yml` mounted at `/app/config/feeds.yml`    | Same mount still works. New name: `/app/config/config.yml`                     |
+
+## Do your feed URLs keep working?
+
+- **Your own feeds from `feeds.yml`** (`/<name>.rss`): yes, as long as you keep mounting the file.
+- **Included configs** (`/<domain>/<name>.rss`): yes, same paths.
+- **Automatic-source feeds** (`/auto_source/<encoded-url>`): **no**. These URLs return `404` on `html2rss/web`. Create each feed again in the web UI and update your subscriptions. See [Automatic feed generation](/web-application/guides/use-automatic-feed-generation/).
+
+## Switch
+
+1. Download the production compose file and env template into a new folder, then fill in the secrets as in [Deployment & Production](/web-application/deployment/#production-compose).
+2. Mount your existing `feeds.yml` in the `html2rss-web` service, as in the diff below.
+3. Stop the old container and start the new stack:
+
+```bash
+docker compose up -d
+```
+
+Before and after, for the web service only:
+
+```diff
+ services:
+   html2rss-web:
+-    image: gilcreator/html2rss-web
++    image: html2rss/web:1
+     ports:
+-      - "3000:3000"
++      - "4000:4000"
+     environment:
+-      AUTO_SOURCE_ENABLED: "true"
+-      AUTO_SOURCE_USERNAME: admin
+-      AUTO_SOURCE_PASSWORD: changeme
+-      AUTO_SOURCE_ALLOWED_ORIGINS: localhost:3000
++      AUTO_SOURCE_ENABLED: "true"
++      HTML2RSS_SECRET_KEY: ${HTML2RSS_SECRET_KEY}
++      HTML2RSS_ACCESS_TOKEN: ${HTML2RSS_ACCESS_TOKEN}
+     volumes:
+       - ./feeds.yml:/app/config/feeds.yml:ro
++      - feeds:/app/data/feeds
++
++volumes:
++  feeds:
+```
+
+The downloaded `docker-compose.yml` already sets port, secrets, and the `feeds` volume, and adds the `botasaurus` service for JavaScript-heavy sites. Port `4000` changes your feed URLs' port too; keep `3000:4000` as the port mapping if you would rather not update subscriptions.
+
+## Optional: move `feeds.yml` into the feeds directory
+
+Your `feeds.yml` keeps working; boot logs a warning for it. To move its feeds into the feeds directory while keeping every URL, follow [Migrating `feeds:` and `feeds.yml`](https://github.com/html2rss/html2rss-web#migrating-feeds-and-feedsyml) in the html2rss-web README.
+
+## Verify
+
+```bash
+curl -fsS http://localhost:4000/api/v1/health/live
+curl -fsSI http://localhost:4000/<your-feed-name>.rss
+```
+
+Both return `200`. Then open `http://localhost:4000/`, enter your `HTML2RSS_ACCESS_TOKEN`, and create a test feed. If something fails, check `docker compose logs html2rss-web --tail 50` and [Troubleshooting](/troubleshooting/troubleshooting/).
