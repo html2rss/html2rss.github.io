@@ -1,9 +1,15 @@
 ---
 title: "Customize a generated feed"
-description: "Adjust an automatic feed with Refine: hide unwanted items, set language and fetch method, or pick items yourself."
+description: "Adjust an automatic feed in the feed workspace: hide unwanted items, set language and fetch method, or choose items yourself."
 ---
 
-Most feeds need nothing more than a pasted URL. Use **Customize feed** (Refine) only when the automatic result is almost right: it includes items you do not want, uses the wrong language, or finds the wrong list. Refine is an advanced escape hatch for one feed, not a required step and not a YAML authoring workflow.
+Most feeds need nothing more than a pasted URL. Use the Refine controls only when the automatic result is almost right: it includes items you do not want, uses the wrong language, or finds the wrong list. Refine is an advanced escape hatch for one feed, not a required step and not a YAML authoring workflow.
+
+## The Feed Workspace
+
+Creating a feed opens the feed workspace. One side shows the feed URL with **Copy**, plus **Open feed**, **Open JSON Feed** and **Open in feed reader**. The other side lists the feed's items.
+
+Without Refine, that is the whole workspace. With Refine, the controls sit below the feed URL and the preview beside them updates as you change things.
 
 ## Before You Start
 
@@ -12,21 +18,24 @@ Refine is available only when both of these hold:
 - You entered a valid access token. Guests never see Refine.
 - The instance runs with `REFINE_ENABLED=true`. It defaults to on outside production and off in production unless an operator sets it. See [Environment variables](/web-application/reference/env-variables/).
 
-Preview and page reading also need `AUTO_SOURCE_ENABLED=true`. When Refine is unavailable, the result page does not show **Customize feed**.
+Preview and page reading also need `AUTO_SOURCE_ENABLED=true`.
 
 ## Customize a Feed
 
-1. Generate a feed from a page URL. On the result, choose **Customize feed**. The action also appears when the automatic extraction found no items.
-2. Wait for the preview. It starts from the automatic feed, so you see what you already have before changing anything. Reading the page can take up to a minute when a browser fetch is needed.
-3. Hide items you do not want. Enter words, separated by commas, in **Hide items whose title contains** or **Hide items whose link contains**. The preview updates as you type. When sponsored items were dropped automatically, the preview says how many; turn on **Keep sponsored items** to bring them back. That option is hidden once you pick items yourself, because sponsored cleanup applies only to automatic extraction.
-4. Open **More options** to set **Language** (for example `en` or `de-DE`) and **Time zone** (for dates without a zone). Empty values use what the page declares. **Fetch method** (**Default** or **Browser**) appears only when the instance has a Botasaurus scraper configured.
-5. Choose **Create feed**.
+1. Generate a feed from a page URL. The workspace starts from the automatic feed, so the preview shows what you already have before you change anything. Reading the page can take up to a minute when a browser fetch is needed.
+2. Hide items you do not want. Under **Filter**, add words to **Hide items whose title contains** or **Hide items whose link contains**; Enter or a comma adds a word. When sponsored items were dropped automatically, the filter says how many; turn on **Keep sponsored items** to bring them back. That option is hidden once you choose items yourself, because sponsored cleanup applies only to automatic extraction.
+3. Open **Reading the page** to set **Language** (for example `en` or `de-DE`) and **Time zone** (for dates without a zone). **Auto** uses what the page declares. **Fetch method** (**Default** or **Browser**) appears only when the instance has a Botasaurus scraper configured.
+4. Once you change a control, the feed URL dims and **Unsaved changes** appears. Choose **Update feed URL** to sign a new URL with your changes, then copy it into your reader. The previous link still works and keeps serving the feed without your changes.
 
 A feed you do not change keeps the automatic behavior and signs no fetch method, so it keeps following the instance default.
 
-## Pick Items Yourself
+### When the Automatic Feed Is Empty
 
-If the automatic list is wrong, open **Pick items yourself**. Your selectors replace automatic extraction.
+If the automatic extraction finds no items, the error offers **Customize feed**. It opens the same workspace without a feed URL. Choose items yourself (see below), then choose **Create feed**, or **Back** to return.
+
+## Choose Items Yourself
+
+If the automatic list is wrong, open **Choose items** and turn on **Use my own item selectors**. Your selectors replace automatic extraction. Opening the group also looks for repeating lists on the page to suggest.
 
 - **Item**: the repeated entry on the page, such as `article` or `.post`. Choose one of the suggestions or enter your own.
 - **Title**, **Link**, **Date (optional)**: selectors relative to each item.
@@ -36,7 +45,7 @@ If the automatic list is wrong, open **Pick items yourself**. Your selectors rep
 
 The preview checks your selectors against the live page. A field that cannot work is highlighted; fix it and the preview updates.
 
-When the preview warns that items look incomplete, for example links missing, every item pointing to the same page, or titles that look like "Read more", use **Fix** next to the warning. On severe warnings the **Create feed** button reads **Create anyway**; choose it only if you accept the feed as it is.
+Warnings appear above the items, for example missing links, every item pointing to the same page, or titles that look like "Read more". **Fix** next to a warning applies the one change that clears it; **Show** brings the control that causes it into view. On severe warnings the button reads **Update anyway** (or **Create anyway** for an empty automatic feed); choose it only if you accept the feed as it is.
 
 Prefer a better page URL over more selectors: a category, newsroom, changelog, or archive page usually extracts better than a homepage.
 

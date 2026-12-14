@@ -39,9 +39,9 @@ Fixes for common problems with `html2rss-web` first, then the Ruby gem and CLI.
 - **503 Service Unavailable:** The server is busy or the request timed out at the server layer (e.g. `REQUEST_TIMEOUT_SECONDS`). Returns a `Retry-After` header matching `RETRY_AFTER_TIMEOUT_SECONDS`.
 - **504 Gateway Timeout:** The target website or scraper took too long to respond (exceeding `HTML2RSS_TOTAL_TIMEOUT_SECONDS`).
 
-### Customize Feed (Refine) Problems
+### Refine Problems
 
-- **No "Customize feed" action:** You must be signed in with the access token, and the instance needs `REFINE_ENABLED=true` (default off in production) and `AUTO_SOURCE_ENABLED=true`.
+- **No Refine controls in the feed workspace:** You must be signed in with the access token, and the instance needs `REFINE_ENABLED=true` (default off in production) and `AUTO_SOURCE_ENABLED=true`. Without them the workspace shows only the feed URL and its items.
 - **403 Forbidden after it worked before:** An operator turned `REFINE_ENABLED` off. Feeds whose links carry selectors or options stop rendering; strategy-only links still render. Re-enable the flag or recreate the feed without customizing it.
 - **429 Too many requests:** Wait for the number of seconds in `Retry-After`, then try again.
 - **502 Bad Gateway (`UPSTREAM_ERROR`, `UPSTREAM_UNREACHABLE`):** The site returned a response that cannot be used, or could not be reached. Check the URL; an unreachable site can be retried later.
@@ -49,7 +49,7 @@ Fixes for common problems with `html2rss-web` first, then the Ruby gem and CLI.
 - **503 `SCRAPER_UNCONFIGURED`:** The instance has no Botasaurus scraper and retrying will not help. Recreate the feed with the default fetch method (the picker is hidden when no scraper is configured).
 - **504 Gateway Timeout:** The site took too long. Try again; a second attempt is often faster. If it repeats, try a lighter page.
 - **422 `BLOCKED_SURFACE` or `FETCH_LIMIT_EXCEEDED`:** The site blocks automated access, or the page is too large, or needs too many redirects or requests. Try another URL.
-- **Preview shows no items:** The extraction is empty. Use a more specific listing URL, or open **Pick items yourself** and choose an item selector.
+- **Preview shows no items:** The extraction is empty. Use a more specific listing URL, or open **Choose items**, turn on **Use my own item selectors**, and choose an item selector.
 
 ### Feed Problems
 
