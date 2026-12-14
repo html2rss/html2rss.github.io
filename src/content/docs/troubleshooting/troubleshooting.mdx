@@ -41,7 +41,7 @@ Fixes for common problems with `html2rss-web` first, then the Ruby gem and CLI.
 
 ### Refine Problems
 
-- **No Refine controls in the feed workspace:** You must be signed in with the access token, and the instance needs `REFINE_ENABLED=true` (default off in production) and `AUTO_SOURCE_ENABLED=true`. Without them the workspace shows only the feed URL and its items.
+- **No Refine controls in the feed workspace:** The instance needs `REFINE_ENABLED=true` (default off in production). With it off, the workspace shows only the feed URL and its items. Without the access token or with `AUTO_SOURCE_ENABLED=false`, no feed is created at all, so no workspace opens.
 - **403 Forbidden after it worked before:** An operator turned `REFINE_ENABLED` off. Feeds whose links carry selectors or options stop rendering; strategy-only links still render. Re-enable the flag or recreate the feed without customizing it.
 - **429 Too many requests:** Wait for the number of seconds in `Retry-After`, then try again.
 - **502 Bad Gateway (`UPSTREAM_ERROR`, `UPSTREAM_UNREACHABLE`):** The site returned a response that cannot be used, or could not be reached. Check the URL; an unreachable site can be retried later.

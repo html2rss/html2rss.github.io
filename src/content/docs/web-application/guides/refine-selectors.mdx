@@ -7,7 +7,7 @@ Most feeds need nothing more than a pasted URL. Use the Refine controls only whe
 
 ## The Feed Workspace
 
-Creating a feed opens the feed workspace. One side shows the feed URL with **Copy**, plus **Open feed**, **Open JSON Feed** and **Open in feed reader**. The other side lists the feed's items.
+Creating a feed opens the feed workspace. One side shows the feed URL with **Copy**, plus **Open feed**, **Open JSON Feed** and **Open in feed reader**. The other side lists the feed's items. **Create another feed** starts over with a new URL.
 
 Without Refine, that is the whole workspace. With Refine, the controls sit below the feed URL and the preview beside them updates as you change things.
 
@@ -23,9 +23,9 @@ Preview and page reading also need `AUTO_SOURCE_ENABLED=true`.
 ## Customize a Feed
 
 1. Generate a feed from a page URL. The workspace starts from the automatic feed, so the preview shows what you already have before you change anything. Reading the page can take up to a minute when a browser fetch is needed.
-2. Hide items you do not want. Under **Filter**, add words to **Hide items whose title contains** or **Hide items whose link contains**; Enter or a comma adds a word. When sponsored items were dropped automatically, the filter says how many; turn on **Keep sponsored items** to bring them back. That option is hidden once you choose items yourself, because sponsored cleanup applies only to automatic extraction.
-3. Open **Reading the page** to set **Language** (for example `en` or `de-DE`) and **Time zone** (for dates without a zone). **Auto** uses what the page declares. **Fetch method** (**Default** or **Browser**) appears only when the instance has a Botasaurus scraper configured.
-4. Once you change a control, the feed URL dims and **Unsaved changes** appears. Choose **Update feed URL** to sign a new URL with your changes, then copy it into your reader. The previous link still works and keeps serving the feed without your changes.
+2. Hide items you do not want. Under **Filter**, add words to **Hide items whose title contains** or **Hide items whose link contains**; Enter or a comma adds a word. The automatic feed drops sponsored items; **Keep sponsored items** brings them back. The option does not apply once you choose items yourself, because sponsored cleanup is part of automatic extraction.
+3. Open **Reading the page** to set **Language** (for example `en` or `de-DE`) and **Time zone** (for dates without a zone). **Auto** uses what the page declares; for the time zone it falls back to UTC. **Fetch method** (**Default** or **Browser**) appears only when the instance has a Botasaurus scraper configured.
+4. Once you change a control, the feed URL dims and **Unsaved changes** appears. Once the preview has updated for your changes and shows at least one item, choose **Update feed URL** to sign a new URL with them, then copy it into your reader. The previous link still works and keeps serving the feed without your changes.
 
 A feed you do not change keeps the automatic behavior and signs no fetch method, so it keeps following the instance default.
 
@@ -45,7 +45,7 @@ If the automatic list is wrong, open **Choose items** and turn on **Use my own i
 
 The preview checks your selectors against the live page. A field that cannot work is highlighted; fix it and the preview updates.
 
-Warnings appear above the items, for example missing links, every item pointing to the same page, or titles that look like "Read more". **Fix** next to a warning applies the one change that clears it; **Show** brings the control that causes it into view. On severe warnings the button reads **Update anyway** (or **Create anyway** for an empty automatic feed); choose it only if you accept the feed as it is.
+Warnings appear above the items, for example missing links, every item pointing to the same page, or titles that look like "Read more". Most warnings offer **Show**, which brings the control that causes them into view. When you use your own selectors, a few offer **Fix**, which applies the change that clears them. Several warnings fold behind one summary line. On severe warnings the button reads **Update anyway** (or **Create anyway** for an empty automatic feed); choose it only if you accept the feed as it is.
 
 Prefer a better page URL over more selectors: a category, newsroom, changelog, or archive page usually extracts better than a homepage.
 
