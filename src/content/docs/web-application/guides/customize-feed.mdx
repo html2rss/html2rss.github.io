@@ -3,20 +3,20 @@ title: "Customize a generated feed"
 description: "Adjust an automatic feed in the feed workspace: hide unwanted items, set language and fetch method, or choose items yourself."
 ---
 
-Most feeds need nothing more than a pasted URL. Use the Refine controls only when the automatic result is almost right: it includes items you do not want, uses the wrong language, or finds the wrong list. Refine is an advanced escape hatch for one feed, not a required step and not a YAML authoring workflow.
+Most feeds need nothing more than a pasted URL. Use the Customize controls only when the automatic result is almost right: it includes items you do not want, uses the wrong language, or finds the wrong list. Customize is an advanced escape hatch for one feed, not a required step and not a YAML authoring workflow.
 
 ## The Feed Workspace
 
 Creating a feed opens the feed workspace. One side shows the feed URL with **Copy**, plus **Open feed**, **Open JSON Feed** and **Open in feed reader**. The other side lists the feed's items. **Create another feed** starts over with a new URL.
 
-Without Refine, that is the whole workspace. With Refine, the controls sit below the feed URL and the preview beside them updates as you change things.
+Without Customize, that is the whole workspace. With Customize, the controls sit below the feed URL and the preview beside them updates as you change things.
 
 ## Before You Start
 
-Refine is available only when both of these hold:
+Customize is available only when both of these hold:
 
-- You entered a valid access token. Guests never see Refine.
-- The instance runs with `REFINE_ENABLED=true`. It defaults to on outside production and off in production unless an operator sets it. See [Environment variables](/web-application/reference/env-variables/).
+- You entered a valid access token. Guests never see Customize.
+- The instance runs with `CUSTOMIZE_ENABLED=true`. It defaults to on outside production and off in production unless an operator sets it. See [Environment variables](/web-application/reference/env-variables/).
 
 Preview and page reading also need `AUTO_SOURCE_ENABLED=true`.
 
@@ -49,10 +49,10 @@ Warnings appear above the items, for example missing links, every item pointing 
 
 Prefer a better page URL over more selectors: a category, newsroom, changelog, or archive page usually extracts better than a homepage.
 
-## What Refine Does Not Do
+## What Customize Does Not Do
 
 The customization is signed into the feed link. It does not change the Feed Directory and is not a complete custom-feed config. For a reviewable, version-controlled scraping rule, use [Creating Custom Feeds](/creating-custom-feeds/).
 
-If an operator turns `REFINE_ENABLED` off, links that carry selectors or options stop rendering and return `403`. Links with only a fetch method still render. Recreate the feed without customizing it to get a link that does not depend on Refine.
+If an operator turns `CUSTOMIZE_ENABLED` off, links that carry selectors or options stop rendering and return `403`. Links with only a fetch method still render. Recreate the feed without customizing it to get a link that does not depend on Customize.
 
 If preview fails, see [Troubleshooting](/troubleshooting/troubleshooting/).

@@ -1,6 +1,6 @@
 ---
 title: Capturing Feed Configs
-description: Derive a reusable YAML feed config from a URL with html2rss capture, then validate and refine selectors.
+description: Derive a reusable YAML feed config from a URL with html2rss capture, then validate and adjust selectors.
 ---
 
 import { Aside, Code } from "@astrojs/starlight/components";
@@ -80,7 +80,7 @@ All options and result types: [Ruby API Reference](/ruby-gem/reference/ruby-api/
 4. **Gate** — emit an items selector only when enough articles match
 5. **Assemble** — `{ items: { selector:, enhance: true } }` plus channel. Capture records the concrete strategy that produced the draft so `html2rss apply` / `Html2rss.feed` can reproduce that fetch path.
 
-When the quality gate fails, selectors are omitted (`has_selectors: false`) rather than inventing attribute selectors. Hint with `--items-selector` or refine by hand.
+When the quality gate fails, selectors are omitted (`has_selectors: false`) rather than inventing attribute selectors. Hint with `--items-selector` or adjust them by hand.
 
 ## What Capture Derives
 

@@ -39,10 +39,10 @@ Fixes for common problems with `html2rss-web` first, then the Ruby gem and CLI.
 - **503 Service Unavailable:** The server is busy or the request timed out at the server layer (e.g. `REQUEST_TIMEOUT_SECONDS`). Returns a `Retry-After` header matching `RETRY_AFTER_TIMEOUT_SECONDS`.
 - **504 Gateway Timeout:** The target website or scraper took too long to respond (exceeding `HTML2RSS_TOTAL_TIMEOUT_SECONDS`).
 
-### Refine Problems
+### Customize Problems
 
-- **No Refine controls in the feed workspace:** The instance needs `REFINE_ENABLED=true` (default off in production). With it off, the workspace shows only the feed URL and its items. Without the access token or with `AUTO_SOURCE_ENABLED=false`, no feed is created at all, so no workspace opens.
-- **403 Forbidden after it worked before:** An operator turned `REFINE_ENABLED` off. Feeds whose links carry selectors or options stop rendering; strategy-only links still render. Re-enable the flag or recreate the feed without customizing it.
+- **No Customize controls in the feed workspace:** The instance needs `CUSTOMIZE_ENABLED=true` (default off in production). With it off, the workspace shows only the feed URL and its items. Without the access token or with `AUTO_SOURCE_ENABLED=false`, no feed is created at all, so no workspace opens.
+- **403 Forbidden after it worked before:** An operator turned `CUSTOMIZE_ENABLED` off. Feeds whose links carry selectors or options stop rendering; strategy-only links still render. Re-enable the flag or recreate the feed without customizing it.
 - **429 Too many requests:** Wait for the number of seconds in `Retry-After`, then try again.
 - **502 Bad Gateway (`UPSTREAM_ERROR`, `UPSTREAM_UNREACHABLE`):** The site returned a response that cannot be used, or could not be reached. Check the URL; an unreachable site can be retried later.
 - **503 Service Unavailable (`SERVICE_UNAVAILABLE`, `SCRAPER_UNAVAILABLE`):** The server or the browser scraper is busy. Wait for `Retry-After` and try again.
