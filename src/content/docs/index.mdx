@@ -12,32 +12,12 @@ Paste a page URL, get a feed URL for your reader. html2rss works on sites that p
 
 ## What it handles
 
-Each point is an outcome. The example under it comes from a test fixture in the [html2rss repository](https://github.com/html2rss/html2rss).
-
-- **No selectors to write.** Paste a page address; no CSS needed. [How auto-source works](/ruby-gem/reference/auto-source/).
-  - Input: a news page with 16 headline cards plus menu, account and privacy links.
-  - Output: 16 feed items; the menu, account and privacy links are left out.
-  - _Fixture: `spec/fixtures/auto_source/corpus/language_chrome_ar.html`._
+- **No selectors to write.** Paste a page address; menus, account links and privacy links are left out of the feed, and no CSS is needed. [How auto-source works](/ruby-gem/reference/auto-source/).
 - **29 languages.** It recognises navigation, ads and "read more" labels in 29 languages. It does not translate. [Language support](/ruby-gem/reference/language-support/).
-  - Input: the same page in Arabic, Hebrew, Thai or Korean.
-  - Output: the same 16 headlines as items.
-  - _Fixture:_ `spec/fixtures/auto_source/corpus/language_chrome_<code>.html`, one per page-only language.
-- **Legacy encodings.** Old pages come out readable, not as garbled text. It decodes the encodings browsers support, such as Shift_JIS, GBK, Big5, Windows-1250 to Windows-1258 and KOI8-R. A few rare ones (such as HZ and ISO-2022-KR) are not decoded.
-  - Input: a Vietnamese page sent as Windows-1258.
-  - Output: the heading reads "Tiếng Việt Đă €".
-  - _Fixture: `spec/fixtures/windows_1258_vietnamese.html`._
-- **Podcasts and media.** Episode pages become feed items with the audio or video file attached, so podcast apps can play them.
-  - Input: an episode page with a podcast feed, `/news/episodes/41-winter-ferry-timetable`.
-  - Output: an item with an `audio/mpeg` enclosure, `/news/audio/harbor-hour-41.mp3`.
-  - _Fixture: `spec/fixtures/auto_source/corpus/t4_podcast_feed_enclosures.yml`._
+- **Legacy encodings.** Old pages come out readable, not garbled: a Windows-1258 Vietnamese page shows "Tiếng Việt Đă €". It decodes the encodings browsers support, such as Shift_JIS, GBK, Big5, Windows-1250 to Windows-1258 and KOI8-R. A few rare ones (such as HZ and ISO-2022-KR) are not decoded.
+- **Podcasts and media.** Episode pages become feed items with the audio or video file attached, such as an `audio/mpeg` enclosure pointing to `harbor-hour-41.mp3`, so podcast apps can play them.
 - **A real browser when needed.** html2rss retries in a real browser when a plain fetch is blocked, times out or finds nothing. The browser service is part of the [Getting Started](/getting-started/) setup. [Fetch strategies](/ruby-gem/reference/strategy/).
-  - Input: a page whose plain fetch returns zero items.
-  - Output: the second attempt runs in the browser and returns the items.
-  - _Test: `spec/lib/html2rss/feed_pipeline_spec.rb`, lines 383-390 (mocked transport, no HTML fixture)._
 - **RSS or JSON Feed.** Subscribe with whichever link your reader prefers: `.rss` or `.json`.
-  - Input: one feed address.
-  - Output: RSS, or JSON Feed 1.1 with the `application/feed+json` content type.
-  - _Test: `spec/lib/html2rss/feed_builder/json_feed_spec.rb`._
 - **Self-hosted.** It runs on your own machine with Docker. [Getting Started](/getting-started/), [Deployment](/web-application/deployment/).
 
 **It also handles the boring parts.** Items get a publish date from the link when the page shows none (`/2026/11/20/slug` becomes 2026-11-20). Sponsored items are dropped. A site that answers 503 or 429 is retried before the feed fails. In Customize you can hide items whose title or link contains a word.
