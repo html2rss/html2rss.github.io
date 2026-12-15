@@ -9,6 +9,7 @@ export default defineConfig({
   base: "/",
   redirects: {
     "/configs": "/feed-directory/",
+    "/web-application/guides/refine-selectors": "/web-application/guides/customize-feed/",
     "/components/html2rss-web": "/web-application/",
     "/components/html2rss": "/ruby-gem/",
     "/components/html2rss-configs": "/creating-custom-feeds/",
