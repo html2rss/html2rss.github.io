@@ -54,7 +54,7 @@ function normalizeId(id: string): string {
 
 function matches(id: string, prefix: string): boolean {
   const norm = normalizeId(id);
-  return prefix.endsWith('/') ? norm.startsWith(prefix) : norm === prefix;
+  return prefix.endsWith('/') ? norm === prefix.slice(0, -1) || norm.startsWith(prefix) : norm === prefix;
 }
 
 /** Canonical page URL: trailing slash, absolute. */

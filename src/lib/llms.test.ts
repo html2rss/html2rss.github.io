@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   generateLlmsFullTxt,
@@ -78,5 +79,22 @@ describe('helpers', () => {
   });
   it('strips component tags but keeps their text', () => {
     expect(mdxToMarkdown('<Aside>\n  Careful.\n</Aside>')).toBe('Careful.');
+  });
+});
+
+describe('real docs collection', () => {
+  const root = new URL('../content/docs/', import.meta.url);
+  const ids = (readdirSync(root, { recursive: true }) as string[])
+    .filter((f) => /\.mdx?$/.test(f))
+    .map((f) => f.replace(/\.mdx?$/, '').replace(/\/index$/, ''));
+
+  it('maps every non-excluded page to a section', () => {
+    const real = ids.filter((id) => id !== 'index' && !id.startsWith('feed-directory'));
+    const out = generateLlmsTxt(
+      real.map((id) => doc(id, id)),
+      { siteUrl: 'https://example.org' }
+    );
+    const missing = real.filter((id) => !out.includes(`https://example.org/${id}/)`));
+    expect(missing).toEqual([]);
   });
 });
