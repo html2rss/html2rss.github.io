@@ -1,5 +1,8 @@
 /* Brand tokens: values are owned by public/brand/TOKENS.md. */
 :root {
+  /* Brand fonts (BRAND.md), self-hosted via fontsource; same families as html2rss-web. */
+  --sl-font: "Manrope Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sl-font-mono: "IBM Plex Mono", ui-monospace, consolas, "Liberation Mono", monospace;
   /* Dark: #FF8800 is 7.41:1 on #17181c; black text on it is 8.77:1. */
   --brand-accent: #ff8800;
   --brand-accent-hover: #ffa033;
