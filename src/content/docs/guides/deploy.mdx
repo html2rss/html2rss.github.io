@@ -121,7 +121,7 @@ Keep these properties when you adapt it:
 - The egress port is open to anyone who can reach it, with a per-request credential as the only gate. Make it reachable only on the internal network: set `EGRESS_BIND_HOST` to the scraper's fixed address there, never `0.0.0.0`.
 - `/v1/render` on the sidecar has no authentication by design. Never publish its port.
 
-A minimal pair, with the sidecar built from a checkout of `botasaurus-scrape-api` (no sidecar image is published):
+A minimal pair using the published sidecar image `html2rss/camoufox-sidecar` (multi-arch, tagged `latest` and the full commit SHA). Pin a commit tag plus digest, as in `html2rss/camoufox-sidecar:<commit-sha>@sha256:<digest>`, instead of `latest`:
 
 <Code
   code={`
@@ -145,9 +145,7 @@ A minimal pair, with the sidecar built from a checkout of `botasaurus-scrape-api
           ipv4_address: 172.29.0.10
         default: {}
     camoufox:
-      build:
-        context: ./botasaurus-scrape-api
-        dockerfile: engines/camoufox/Dockerfile
+      image: html2rss/camoufox-sidecar:latest
       init: true
       read_only: true
       cap_drop: [ALL]
@@ -171,6 +169,12 @@ A minimal pair, with the sidecar built from a checkout of `botasaurus-scrape-api
 />
 
 The sidecar has no `ports:` entry and its only network is `internal`. The scraper joins both networks. To keep `botasaurus` as the engine and only prepare the sidecar, leave `SCRAPE_ENGINE` unset.
+
+#### Canary
+
+To try Camoufox on a share of scrapes first, leave `SCRAPE_ENGINE` unset and set [`CAMOUFOX_CANARY_PERCENT`](/reference/web/env-variables/#camoufox_canary_percent) (0 to 100, default `0`, off). It needs `CAMOUFOX_URL` and a non-loopback `EGRESS_BIND_HOST`, or the service stops at startup. With `SCRAPE_ENGINE=camoufox` the canary setting is ignored and the service logs a `camoufox_canary_ignored` warning.
+
+Engine order: a scrape picked by the canary, or any scrape with `SCRAPE_ENGINE=camoufox`, tries Camoufox first and Botasaurus second. Selection hashes the request ID with a per-process random salt, so a client-supplied `X-Request-Id` cannot choose the engine. The fallback runs once when Camoufox ends in `challenge_block` or `navigation_error`, or crashes. Timeouts and rejected destinations do not fall back. A time gate applies: at least 8 seconds must remain on the total clock, or 15 seconds when Botasaurus has no ready warm spare. The caller gets the fallback's result. The per-engine fields are under [Scraper log events](/reference/web/monitoring/#camoufox-engine-signals). The flip decision and its queries are in the [canary runbook](https://github.com/html2rss/botasaurus-scrape-api/blob/main/docs/camoufox-canary.md).
 
 Tuning, set as environment variables on the sidecar:
 
