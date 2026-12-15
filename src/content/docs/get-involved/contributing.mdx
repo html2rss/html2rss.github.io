@@ -41,6 +41,10 @@ Steps on GitHub:
 
 <Code code={`html2rss apply your-config.yml`} lang="bash" />
 
+**Run the repo's tests.** Fetch tests hit the live sites. `make test-fetch-all-configs` runs all of them and skips Botasaurus-backed configs unless `BOTASAURUS_SCRAPER_URL` is set. `make test-fetch-botasaurus-configs` runs only the Botasaurus-backed subset and requires it.
+
+**Weekly fetch report.** Every Monday a workflow runs `bin/fetch_report` against all configs, with Botasaurus as a service, and posts the result to one issue labelled `fetch-report`. A config that fails for 13 weeks is listed as due for removal. A config with no item newer than 6 months is listed as stale and is due for removal after 12 months. Some low-frequency configs are exempt from the stale rule. Removal happens by pull request. Run the report locally with `bin/fetch_report --out report.md --status status.txt --progress`.
+
 ### 2. Host a Public Instance
 
 [`html2rss-web`](https://github.com/html2rss/html2rss-web) serves feeds at stable URLs. You can run a public instance for other people.
