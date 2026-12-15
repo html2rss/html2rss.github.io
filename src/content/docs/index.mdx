@@ -3,12 +3,46 @@ title: "Turn any website into an RSS feed"
 description: "Paste a page URL, get an RSS or JSON Feed for your reader. Works on sites without a feed. Self-hosted with Docker."
 ---
 
-Paste a page URL, get a feed URL for your reader. html2rss works on sites that publish no feed, including JavaScript-rendered pages, and reads pages in [29 languages](/ruby-gem/reference/language-support/). You run it yourself with Docker.
+Paste a page URL, get a feed URL for your reader. html2rss works on sites that publish no feed. You run it yourself with Docker.
 
 ## Start here
 
 1. **[Getting Started](/getting-started/)** — your first feed in about two minutes.
 2. **[Feed Directory](/feed-directory/)** — ready-made feeds for popular sites.
+
+## What it handles
+
+Each point is an outcome. The example under it comes from a test fixture in the [html2rss repository](https://github.com/html2rss/html2rss).
+
+- **No selectors to write.** Paste a page address; no CSS needed. [How auto-source works](/ruby-gem/reference/auto-source/).
+  - Input: a news page with 16 headline cards plus menu, account and privacy links.
+  - Output: 16 feed items; the menu, account and privacy links are left out.
+  - _Fixture: `spec/fixtures/auto_source/corpus/language_chrome_ar.html`._
+- **29 languages.** It recognises navigation, ads and "read more" labels in 29 languages. It does not translate. [Language support](/ruby-gem/reference/language-support/).
+  - Input: the same page in Arabic, Hebrew, Thai or Korean.
+  - Output: the same 16 headlines as items.
+  - _Fixture: `spec/fixtures/auto_source/corpus/language_chrome_<code>.html`, one per page-only language.\_
+- **Legacy encodings.** Old pages come out readable, not as garbled text. It decodes the encodings browsers support, such as Shift_JIS, GBK, Big5, Windows-1250 to Windows-1258 and KOI8-R. A few rare ones (such as HZ and ISO-2022-KR) are not decoded.
+  - Input: a Vietnamese page sent as Windows-1258.
+  - Output: the heading reads "Tiếng Việt Đă €".
+  - _Fixture: `spec/fixtures/windows_1258_vietnamese.html`._
+- **Podcasts and media.** Episode pages become feed items with the audio or video file attached, so podcast apps can play them.
+  - Input: an episode page, `/news/episodes/41-winter-ferry-timetable`.
+  - Output: an item with an `audio/mpeg` enclosure, `/news/audio/harbor-hour-41.mp3`.
+  - _Fixture: `spec/fixtures/auto_source/corpus/t4_podcast_feed_enclosures.yml`._
+- **A real browser when needed.** If a plain request is blocked or finds no items, html2rss retries in a real browser, so pages that build themselves in the browser still work. The browser service is part of the [Getting Started](/getting-started/) setup. [Fetch strategies](/ruby-gem/reference/strategy/).
+  - Input: a page whose plain fetch returns zero items.
+  - Output: the second attempt runs in the browser and returns the items.
+  - _Test: `spec/lib/html2rss/feed_pipeline_spec.rb`, lines 383-390 (mocked transport, no HTML fixture)._
+- **RSS or JSON Feed.** Subscribe with whichever link your reader prefers: `.rss` or `.json`.
+  - Input: one feed address.
+  - Output: RSS, or JSON Feed 1.1 with the `application/feed+json` content type.
+  - _Test: `spec/lib/html2rss/feed_builder/json_feed_spec.rb`._
+- **Self-hosted.** It runs on your own machine with Docker. [Getting Started](/getting-started/), [Deployment](/web-application/deployment/).
+
+**It also handles the boring parts.** Items get a publish date from the link when the page shows none (`/2026/11/20/slug` becomes 2026-11-20). Sponsored items are dropped. A site that answers 503 or 429 is retried before the feed fails. In Customize you can hide items whose title or link contains a word.
+
+**When auto-detection misses a page,** fix it in Customize first. [YAML configs](/creating-custom-feeds/) are the escape hatch for the rest.
 
 ## Typical uses
 
