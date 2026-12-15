@@ -121,6 +121,69 @@ Keep these properties when you adapt it:
 - The egress port is open to anyone who can reach it, with a per-request credential as the only gate. Make it reachable only on the internal network: set `EGRESS_BIND_HOST` to the scraper's fixed address there, never `0.0.0.0`.
 - `/v1/render` on the sidecar has no authentication by design. Never publish its port.
 
+A minimal pair, with the sidecar built from a checkout of `botasaurus-scrape-api` (no sidecar image is published):
+
+<Code
+  code={`
+services:
+  scraper:
+    image: html2rss/botasaurus-scrape-api:latest
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=512m
+      - /home/appuser:size=128m,uid=1000,gid=1000,mode=700
+    environment:
+      SCRAPE_ENGINE: camoufox
+      CAMOUFOX_URL: http://camoufox:8080
+      EGRESS_BIND_HOST: 172.29.0.10
+      EGRESS_ADVERTISE_HOST: scraper
+    networks:
+      internal:
+        ipv4_address: 172.29.0.10
+      default: {}
+
+camoufox:
+build:
+context: ./botasaurus-scrape-api
+dockerfile: engines/camoufox/Dockerfile
+init: true
+read_only: true
+cap_drop: [ALL]
+security_opt: ["no-new-privileges:true"]
+tmpfs: - /tmp:size=256m
+deploy:
+resources:
+limits:
+memory: 2G
+networks: [internal]
+
+networks:
+internal:
+internal: true
+ipam:
+config: - subnet: 172.29.0.0/24
+`}
+lang="yaml"
+/>
+
+The sidecar has no `ports:` entry and its only network is `internal`. The scraper joins both networks. To keep `botasaurus` as the engine and only prepare the sidecar, leave `SCRAPE_ENGINE` unset.
+
+Tuning, set as environment variables on the sidecar:
+
+| Variable                  | Default | Change it when                                                                                                                                           |
+| ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SIDECAR_MAX_CONCURRENCY` | `2`     | Renders run in parallel in one Firefox. Above the cap the sidecar answers `overloaded`. Raise it only with more memory; lower it to `1` on a small host. |
+| `SIDECAR_RESTART_AFTER`   | `100`   | Renders served before the browser restarts. The restart waits for in-flight renders. Lower it if memory grows between restarts.                          |
+| `SIDECAR_BYPASS_WAIT_S`   | `30`    | Seconds the Cloudflare bypass waits for clearance after the click. Raise it for slow challenges; it never exceeds the request's remaining time.          |
+| `SIDECAR_PORT`            | `8080`  | The control port. Keep `CAMOUFOX_URL` in step.                                                                                                           |
+
+Not configurable on the sidecar: each render's time budget comes from the scraper's request (30 seconds by default, 120 at most). The sidecar adds a fixed 5 seconds of grace for the whole render and 5 seconds to close a context. A context that will not close forces a browser restart.
+
+Memory: the sidecar runs one Firefox for all renders, so memory grows with `SIDECAR_MAX_CONCURRENCY` and falls at each restart. The repository states no measured figure. Set a container memory limit as in the example, watch real usage, and size from that. The reference smoke runs give the container `--shm-size=1g`; the reference compose file sets none.
+
 Limits:
 
 - On camoufox, the Cloudflare bypass clicks the Turnstile checkbox once. A challenge it cannot clear ends in `challenge_block`.
