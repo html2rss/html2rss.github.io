@@ -1,6 +1,6 @@
 ---
 title: "Monitoring"
-description: "Health endpoints, Sentry, and scraper log events for html2rss-web."
+description: "Health endpoints, logs, request IDs, Sentry, and scraper log events for html2rss-web."
 ---
 
 import { Code } from "@astrojs/starlight/components";
@@ -36,20 +36,49 @@ Use separate Sentry projects for html2rss-web and botasaurus-scrape-api. Never s
 | `SENTRY_DSN`            | html2rss-web          |
 | `BOTASAURUS_SENTRY_DSN` | botasaurus-scrape-api |
 
-In `docker-compose.yml`, the botasaurus service maps `BOTASAURUS_SENTRY_DSN` into its own `SENTRY_DSN`, requires it at startup, and does not fall back to the web project's DSN.
+In `docker-compose.yml`, the botasaurus service maps `BOTASAURUS_SENTRY_DSN` into its own `SENTRY_DSN`. It is optional: leave it unset and the scraper reports nothing to Sentry. It never falls back to the web project's DSN.
 
 For on-call triage, alert rules, and dashboard baselines, see the [Sentry runbook in the web repo](https://github.com/html2rss/html2rss-web/blob/main/docs/README.md#sentry-runbook).
 
+### What reaches Sentry
+
+Sentry is error tracking only. The scraper sends a grouped Issue for failures of the service itself:
+
+- queue and boot timeouts
+- failures before any navigation attempt, such as browser boot or storage
+
+Outcomes on target sites are log-only: `challenge_block`, `work` timeouts and navigation errors on the page. Query them from the `scrape_finished` log event.
+
+## Logs and request IDs
+
+html2rss-web, the html2rss gem and the scraper log separately. There is no OpenTelemetry in any of them.
+
+| Service               | Log output                                                                                                                                                                               |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| html2rss-web          | One JSON object per line on stdout, always on. Fields: `event_name`, `outcome`, `duration_ms`, `request_id`, `route_group`, and `details.*` such as `error_code`, `strategy` and `cache` |
+| html2rss (gem)        | Plain text on stderr; level from `LOG_LEVEL` (default `warn`). Structured events are JSON lines with an `event_name`. Inside html2rss-web the gem's lines use web's JSON format          |
+| botasaurus-scrape-api | Text by default. JSON, one object per line, only with `LOG_FORMAT=json`. Written to stderr                                                                                               |
+
+Request IDs are per service:
+
+- html2rss-web takes the inbound `X-Request-Id` header, or generates one, logs it as `request_id` and echoes it in the `X-Request-Id` response header. Join web logs to your proxy access logs with it.
+- html2rss-web does not pass that ID on. The scraper reads `X-Request-Id` from the html2rss gem's request, which sends its own generated ID, and returns it as `diagnostics.request_id`.
+- html2rss-web returns the scraper's ID to the client as the `X-Html2rss-Request-Id` response header. Use it to find the scraper's log lines for a feed request.
+
+So the two IDs differ. They meet only in the response headers.
+
 ## Scraper log events
 
-Sentry only receives the scraper's own failures. Outcomes on target sites go to the logs. Set `LOG_FORMAT=json` on botasaurus-scrape-api and ship its stdout to your log store, such as OpenObserve. Each line is one JSON object with an `event_name`, and events tied to a scrape carry its `request_id` and `host`.
+Sentry only receives the scraper's own failures. Outcomes on target sites go to the logs. Set `LOG_FORMAT=json` on botasaurus-scrape-api and ship its stderr to your log store, such as OpenObserve. Each line is one JSON object with an `event_name`, and events tied to a scrape carry its `request_id` and `host`.
 
-| Event             | Level                  | When                                                                                                                                                |
-| ----------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scrape_finished` | INFO, WARNING or ERROR | Once per admitted scrape (ERROR for the scraper's own failures), with tier, status, `error_category`, and the challenge `vendor`/`signal` on blocks |
-| `scrape_rejected` | WARNING or INFO        | A request refused before scraping (SSRF, invalid proxy, unresolvable host)                                                                          |
-| `egress_blocked`  | WARNING                | The page tried to reach a blocked address; logged once per host per attempt                                                                         |
-| `egress_summary`  | INFO or WARNING        | Once per scrape when egress had refusals or failures; WARNING when the upstream proxy refused a tunnel or DNS timed out                             |
+| Event               | Level                  | When                                                                                                                                                |
+| ------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scrape_finished`   | INFO, WARNING or ERROR | Once per admitted scrape (ERROR for the scraper's own failures), with tier, status, `error_category`, and the challenge `vendor`/`signal` on blocks |
+| `scrape_rejected`   | WARNING or INFO        | A request refused before scraping (SSRF, invalid proxy, unresolvable host)                                                                          |
+| `egress_blocked`    | WARNING                | The page tried to reach a blocked address; logged once per host per attempt                                                                         |
+| `egress_summary`    | INFO or WARNING        | Once per scrape when egress had refusals or failures; WARNING when the upstream proxy refused a tunnel or DNS timed out                             |
+| `runtime_preflight` | INFO or ERROR          | At startup: home and runtime root writable, Chromium present; INFO when all pass; a failure also goes to Sentry                                     |
+| `runtime_stats`     | INFO                   | Heartbeat: cgroup memory, Chromium process count, `/tmp` free bytes, runtime dirs, active requests, warm spare present                              |
 
 Useful alerts:
 
@@ -57,4 +86,17 @@ Useful alerts:
 - `egress_summary` with `dns_timeouts > 0`: resolver trouble on the scraper host.
 - `egress_blocked` grouped by `host`: sites whose pages try to reach internal addresses.
 
-The scrape API README lists every field.
+### Log fields
+
+- `scrape_finished`: `request_id`, `host`, modes, tier, status, `error_category`, `timeout_phase`, `attempts`, `warm_hit`, `cookies_sent`, `proxy_configured`, `render_ms`, `duration_ms`, `strategy_used`, and the optional client `caller` label (sanitized, at most 64 characters). Flat per-phase milliseconds `queue_ms`, `http_tier_ms`, `boot_ms`, `navigate_ms`, `wait_ms`, `bypass_ms` and `harvest_ms` are omitted when the phase did not run. On `challenge_block` only: `vendor` (`datadome`, `cloudflare`, `vercel`, `unknown`) and `signal` (`html`, `header`, `status`, `driver`, `surface`). `request_tier_escalating` and `scrape_challenge_detected` carry the same `marker`, `vendor` and `signal`.
+- `egress_blocked`: `dest_host`, `dest_port`, `reason`, plus `request_id` and `host`.
+- `egress_summary`: `lookups`, `blocked_connections`, `blocked_unrecorded`, `dns_timeouts`, `dns_failures`, `connect_failures`, `upstream_refused`, `upstream_status`, `upstream_configured`, plus `request_id` and `host`.
+
+### Timeouts and blocks
+
+| Signal                                      | Meaning                                                                                                  |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `timeout_phase=queue`                       | Capacity: the worker pool wait used the budget. Lower load, or raise `SCRAPE_MAX_WORKERS` if RAM allows. |
+| `timeout_phase=boot`                        | The browser failed to start in time. Check memory and `--shm-size`.                                      |
+| `timeout_phase=work`                        | The target is slow or hostile: navigate, wait or scroll exceeded the budget.                             |
+| `error_category=challenge_block` (HTTP 502) | Anti-bot surface on the target, not a timeout.                                                           |

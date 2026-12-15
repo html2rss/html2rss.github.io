@@ -72,11 +72,12 @@ A custom feed is one YAML file in the instance's feeds directory (`HTML2RSS_FEED
   lang="bash"
 />
 
-- The feed is served at `/<registry.id>.rss` without a restart. Without `registry.id`, the id is derived from the channel URL and printed.
+- The feed is served at `/<registry.id>.rss` without a restart. Without `registry.id`, the id is derived from the channel URL (or the file name) and printed.
 - `registry add` validates first. An invalid feed is rejected and nothing is written.
 - An id that already exists is refused; pass `--force` to replace it.
-- Add `directory.title` to list the feed in your instance's catalog (`GET /api/v1/configs`). Without it the feed is still served, only unlisted.
-- Feeds survive image pulls only when `/app/data/feeds` is a volume. The current quickstart Compose file declares it; if you use your own or an older Compose file, add it before running `registry add`:
+- Add `directory.title` to list the feed in your instance's catalog (`GET /api/v1/configs`). Without it the feed is still served at `/<id>.rss`, only unlisted. Set `CONFIG_CATALOG_ENABLED=false` to turn the catalog off.
+- Files you place in `<dir>/configs/*.yml` yourself are served too and need `registry.id`. One invalid file is logged and listed by `registry status`; every other feed keeps serving.
+- Feeds survive image pulls only when `/app/data/feeds` is a volume. The current quickstart Compose file declares it; if you use your own or an older Compose file, add it before running `registry add`, or bind-mount a host directory at `/app/data/feeds`:
 
   ```yaml
   services:
@@ -109,7 +110,7 @@ You opt in to every file you add: configs are data that make your instance fetch
 
 ### Migrate from feeds.yml
 
-`config/feeds.yml` still works: it is read when `config/config.yml` is absent, and boot logs a warning. To move over and keep every feed URL (old keys stay as aliases), go in this order.
+`config/feeds.yml` still works: it is read when `config/config.yml` is absent, and boot logs a warning for it and for a non-empty `feeds:` key. Nothing breaks if you do nothing. To move over and keep every feed URL (old keys stay as aliases), go in this order.
 
 First make sure `/app/data/feeds` is a volume (see [above](#add-it-to-html2rss-web)) and recreate the container. Without it, imported feeds are lost on the next recreate; `--apply` refuses until the directory is a volume.
 
@@ -122,7 +123,7 @@ First make sure `/app/data/feeds` is a volume (see [above](#add-it-to-html2rss-w
   lang="bash"
 />
 
-2. Write the feeds (`--force` replaces existing ids):
+2. Write the feeds (`--force` replaces existing ids). `--apply` writes all other feeds or none: an invalid feed, or an id that already exists without `--force`, aborts the import. `--ephemeral` overrides the volume check for tests and development:
 
 <Code
   code={`
@@ -153,7 +154,7 @@ First make sure `/app/data/feeds` is a volume (see [above](#add-it-to-html2rss-w
 
 Renaming the host file before changing the mount breaks the next recreate, because the old source path no longer exists.
 
-Feeds whose `feeds:` key does not start with a letter or digit, has characters outside letters, digits, `.`, `_` and `-`, or is longer than 128 characters, or that use ERB tags like `<%= ENV[...] %>`, are not imported. They stay in `feeds:` and keep working; the preview names them. The bundled `example` feed is no longer shipped, so `/example.rss` returns 404.
+Feeds whose `feeds:` key does not start with a letter or digit, has characters outside letters, digits, `.`, `_` and `-`, or is longer than 128 characters, or that use ERB tags like `<%= ENV[...] %>`, are not imported. The import reads the file as plain text and never evaluates ERB. They stay in `feeds:` and keep working; the preview names them. The bundled `example` feed is no longer shipped, so `/example.rss` returns 404.
 
 A later 1.x release, at least three months after the one that introduces this, imports remaining `feeds:` entries once at boot and then ignores the key. The release notes will announce it.
 
@@ -190,6 +191,16 @@ Example metadata:
 />
 
 Allowed topics: `sports`, `energy`, `tech`, `science`, `news`, `entertainment`, `jobs`, `finance`, `security`, `travel`, `environment`, `consumer`, `civic`, `product`, `research`, `health`, `culture`, `education`, `rights`, `transport`.
+
+Put the file in a folder named after the site's registrable domain, such as `example.com/` or `bbc.co.uk/`. Older configs sit in subdomain folders; new ones should not.
+
+### Validate before the pull request
+
+Run `make validate` in html2rss-configs. To validate one config, run `bundle exec html2rss validate lib/html2rss/configs/<domain>/<name>.yml`. The JSON Schema (`make schema`) gives editor hints only. Runtime validation is authoritative for merged defaults and cross-field rules.
+
+### Editor setup
+
+Every config starts with a `# yaml-language-server: $schema=...` line. Editors with yaml-language-server support (VS Code with the YAML extension, Neovim, Helix) then validate and autocomplete the config. `make schema` writes the schema locally for offline use.
 
 ## Next
 
