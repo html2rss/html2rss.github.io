@@ -45,7 +45,7 @@ Starts `html2rss-web` on port 4000 and a browser service. Open `http://localhost
 
 <div class="landing-input">
   <p>
-    <strong>Page:</strong> <code>https://example.com/news/episodes/</code>
+    <strong>Page:</strong> <code>https://example.com/podcast/</code>
   </p>
   <p>Episode cards, menus, account and privacy links.</p>
 </div>
@@ -58,10 +58,10 @@ Only the episodes become items, each with its audio file attached. Menus and acc
 <Code
   code={`
   <item>
-    <title>Harbor Hour 41: the winter ferry timetable</title>
-    <link>https://example.com/news/episodes/41-winter-ferry-timetable</link>
+    <title>The Homelab Hour 41: Backing up your NAS</title>
+    <link>https://example.com/podcast/41-backing-up-your-nas</link>
     <pubDate>Mon, 02 Nov 2026 08:00:00 GMT</pubDate>
-    <enclosure url="https://example.com/news/audio/harbor-hour-41.mp3" type="audio/mpeg"/>
+    <enclosure url="https://example.com/podcast/audio/homelab-hour-41.mp3" type="audio/mpeg"/>
   </item>
 `}
   lang="xml"
