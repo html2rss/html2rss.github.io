@@ -48,7 +48,9 @@ The token also unlocks the [Customize](/web-application/guides/customize-feed/) 
 
 Open `http://localhost:4000/` (or your server's IP on port 4000) and enter your access token. The token locks feed creation. Feeds from your `feeds.yml` and the Feed Directory (`/<name>.rss`) open without it. Do not use the demo token on a shared network.
 
-Plain HTTP works on a LAN or tailnet. For public hosting, put a TLS proxy such as Caddy in front; the app sends HSTS only on HTTPS requests.
+Plain HTTP works on a LAN or tailnet. For public hosting, put a TLS proxy such as Caddy in front. The app sets HSTS and the CSP `upgrade-insecure-requests` directive only when the request is HTTPS, including behind a reverse proxy that sends `X-Forwarded-Proto: https`.
+
+The Compose file publishes html2rss-web on `4000:4000` on all interfaces, so protect the instance with `HTML2RSS_ACCESS_TOKEN` (the demo token is for the quickstart only). The browser service stays on the Compose network in the quickstart and on `127.0.0.1:4010` in production, never on all interfaces. CI enforces this with `bin/compose-contract-verify`.
 
 To pin the version, edit the `image:` line in `docker-compose.yml` to `html2rss/web:1`. See [Versioning and releases](/web-application/reference/versioning-and-releases/).
 
@@ -83,6 +85,14 @@ Add YAML feeds with `registry add`; they live in the `feeds` volume and need no 
 />
 
 Health checks and error reporting: [Monitoring](/web-application/reference/monitoring/).
+
+## Scraper service (botasaurus-scrape-api)
+
+The browser service ships as the Docker Hub image `html2rss/botasaurus-scrape-api`. It is published after CI passes on `main`, with the tags `latest` and the full commit SHA. Pin the SHA tag for repeatable deploys.
+
+The supported container run is hardened: read-only root filesystem, all capabilities dropped, `no-new-privileges`, `--init`, `--shm-size=1gb`, tmpfs for `/tmp` (512m) and the home directory (uid/gid 1000), and `--memory 2g`. Mount `/tmp/scrape` on tmpfs in production. Keep the default single uvicorn worker.
+
+The service refuses non-http(s) URLs and private, loopback, link-local, multicast and reserved destinations. That includes redirects, sub-resources and websockets inside the browser. A request `proxy` must be `http://`. Host-level egress filtering of the container network is out of scope. Tuning variables are in [Environment variables](/web-application/reference/env-variables/#scraper-service-botasaurus-scrape-api).
 
 ## Next
 
