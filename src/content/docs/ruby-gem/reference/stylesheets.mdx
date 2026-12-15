@@ -47,8 +47,8 @@ You can add multiple stylesheets to a normal feed configuration:
 
 Stylesheets with `type: text/xsl` are deprecated. Browsers removed XSLT support, so these stylesheets no longer style a feed. See [Chrome's XSLT deprecation notice](https://developer.chrome.com/docs/web-platform/deprecating-xslt).
 
-- html2rss drops `text/xsl` entries from the feed output.
-- html2rss logs a deprecation warning for each dropped entry.
+- For each `text/xsl` entry, the `<?xml-stylesheet?>` line is omitted from the feed.
+- html2rss logs the structured warning event `stylesheet.deprecated` with `href` and `type`, for each entry on every feed build.
 - Configs that list `text/xsl` still validate.
 - The next major release will reject them.
 
