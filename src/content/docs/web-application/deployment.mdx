@@ -56,6 +56,10 @@ The Compose file publishes html2rss-web on `4000:4000` on all interfaces, so pro
 
 To pin the version, edit the `image:` line in `docker-compose.yml` to `html2rss/web:1`. See [Versioning and releases](/web-application/reference/versioning-and-releases/).
 
+### Caches and reverse proxies
+
+Browser navigations to a feed URL are redirected (`303`) to the [feed page](/web-application/guides/feed-page/), while feed readers and `curl` get the feed bytes from the same URL. Feed responses therefore send `Vary: Sec-Fetch-Dest, Sec-Fetch-Mode`. A cache or reverse proxy in front of html2rss-web must honor `Vary` or pass these request headers through, or a browser can receive cached feed bytes (or a reader the cached redirect). Caddy's `reverse_proxy` does both by default. html2rss-web no longer serves `/rss.xsl`, `/feed.css` or `/feed-page.js`, so proxy rules for them can go.
+
 ## Public HTTPS (Caddy example)
 
 Terminate TLS in front of the app and forward to port 4000:
@@ -77,7 +81,7 @@ After `docker compose up -d`, check `docker compose logs caddy --tail 20` for ce
 
 ## Custom feeds
 
-Add YAML feeds with `registry add`; they live in the `feeds` volume and need no restart. Settings (accounts, headers, stylesheets) stay in `config/config.yml`, which you can bind-mount at `/app/config/config.yml`. See [Advanced Feeds](/creating-custom-feeds/#add-it-to-html2rss-web) and [Migrate from feeds.yml](/creating-custom-feeds/#migrate-from-feedsyml).
+Add YAML feeds with `registry add`; they live in the `feeds` volume and need no restart. Settings (accounts, headers) stay in `config/config.yml`, which you can bind-mount at `/app/config/config.yml`. See [Advanced Feeds](/creating-custom-feeds/#add-it-to-html2rss-web) and [Migrate from feeds.yml](/creating-custom-feeds/#migrate-from-feedsyml).
 
 <Code
   code={`

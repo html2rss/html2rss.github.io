@@ -39,6 +39,13 @@ Fixes for common problems with `html2rss-web` first, then the Ruby gem and CLI.
 - **503 Service Unavailable:** The server is busy or the request timed out at the server layer (e.g. `REQUEST_TIMEOUT_SECONDS`). Returns a `Retry-After` header matching `RETRY_AFTER_TIMEOUT_SECONDS`.
 - **504 Gateway Timeout:** The target website or scraper took too long to respond (exceeding `HTML2RSS_TOTAL_TIMEOUT_SECONDS`).
 
+### Feed Page Problems
+
+- **A browser opens a feed URL and lands on the feed page instead of XML:** That is intended. Browser navigations to a feed URL redirect to `/#/feed/<path>`. Feed readers, `curl` and `fetch` get the feed unchanged, as does any request with a query string. Use **Copy feed URL** for the reader and **Copy JSON Feed URL** for JSON Feed.
+- **A browser downloads or shows raw XML, or a reader gets the page:** A cache or reverse proxy ignores `Vary: Sec-Fetch-Dest, Sec-Fetch-Mode`. See [Caches and reverse proxies](/web-application/deployment/#caches-and-reverse-proxies).
+- **"Feed not found" on the feed page:** The feed path does not exist on this instance. Check the path after `#/feed/`.
+- **`/rss.xsl` returns 404 or a boot warning names a `stylesheets` entry:** html2rss-web no longer ships or honors XSL stylesheets. An operator `stylesheets` entry with `type: text/xsl` or an `.xsl` href is ignored; remove it from `config/config.yml`.
+
 ### Customize Problems
 
 - **No Customize controls in the feed workspace:** The instance needs `CUSTOMIZE_ENABLED=true` (default off in production). With it off, the workspace shows only the feed URL and its items. Without the access token or with `AUTO_SOURCE_ENABLED=false`, no feed is created at all, so no workspace opens.
