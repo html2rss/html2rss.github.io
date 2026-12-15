@@ -1,0 +1,80 @@
+---
+title: "Send pages from your browser and phone"
+sidebar:
+  label: "OS integration"
+description: "Send the page you are reading to your html2rss instance with a bookmarklet, an iOS Shortcut or the Android share sheet, then subscribe."
+---
+
+import { Aside, Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+
+From the page you are reading, one click or tap opens your html2rss instance with the page URL filled in. If the browser holds your access token, the feed is created right away. Then you subscribe.
+
+<Aside type="note" title="Access token">
+  Creating a feed needs the access token you set in [Deployment](/web-application/deployment/). Enter it once
+  in each browser. The browser keeps it until you log out, or until the server rejects it. Without a saved
+  token, the page URL stays filled in and the app asks for the token first.
+</Aside>
+
+## Desktop browsers
+
+<Tabs>
+  <TabItem label="Bookmarklet">
+    <Steps>
+
+    1. Open your instance. Drag the **Bookmarklet** link from the top bar to your bookmarks bar.
+    2. On the page you want to follow, click it. Your instance opens with that URL prefilled.
+
+    </Steps>
+
+    The bookmarklet needs a visible bookmarks bar. If the bar is hidden, show it first.
+
+  </TabItem>
+  <TabItem label="Install as app">
+    Chrome and Edge can install it. Use the install icon in the address bar, or the browser menu entry for installing the site. The app opens in its own window.
+
+    Installing does not add a share action on desktop. Pair it with the bookmarklet.
+
+  </TabItem>
+</Tabs>
+
+Desktop Safari and Firefox have no install option for this. Use the bookmarklet.
+
+## iPhone and iPad
+
+Build the Shortcut once. After that it appears in the Share Sheet of apps that share a link.
+
+<Steps>
+
+1. Open your instance and choose **iOS Shortcut** in the top bar. Copy the **Prefix** field.
+2. Open **Shortcuts** and create a new shortcut.
+3. Add **Receive URLs from Share Sheet**.
+4. Add **URL-encode**.
+5. Add **Open URL**: paste the copied prefix, then append the encoded shared URL.
+6. In Safari, tap Share, then your shortcut.
+
+</Steps>
+
+Safari's Share menu also offers **Add to Home Screen**, which puts the app on your Home Screen.
+
+## Android
+
+<Steps>
+
+1. In Chrome, open your instance and choose **Install app** (or **Add to Home screen**) from the menu.
+2. In an app that shares links, tap Share and choose html2rss. The shared link is prefilled.
+
+</Steps>
+
+Chrome on Android lists html2rss in the share sheet after you install it. Other browsers may not.
+
+## How it works
+
+The bookmarklet and the Shortcut open your instance with the page URL attached:
+
+```text
+https://your-instance.example/#/create?url=<encoded page URL>
+```
+
+The bookmarklet, the Shortcut prefix and your own launcher use this form. The Android share target sends the shared link as `url`, `text` or `title` in the query string; the app takes `url`, else the first `http` or `https` link in `text` or `title`.
+
+You can build your own launcher with the same URL. In Raycast, Alfred or a launcher app: URL-encode the page URL, then open `https://your-instance.example/#/create?url=` followed by it.
