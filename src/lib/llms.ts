@@ -1,0 +1,202 @@
+/**
+ * Pure generator for /llms.txt and /llms-full.txt (llmstxt.org).
+ * Routes in src/pages load the `docs` collection and pass entries here.
+ * Section order is the curation: first matching prefix wins.
+ */
+
+export interface LlmsDoc {
+  id: string;
+  body?: string;
+  data: { title: string; description?: string; draft?: boolean; sidebar?: { order?: number } };
+}
+
+export interface LlmsOptions {
+  siteUrl?: string | URL;
+}
+
+interface Section {
+  title: string;
+  /** Exact doc id, or a directory prefix ending in "/". */
+  prefixes: string[];
+}
+
+const SITE_NAME = 'html2rss';
+const SUMMARY =
+  "html2rss brings back RSS. It's an open source project with decentralised instances. These instances generate RSS feeds for websites which do not offer them.";
+
+/** Keeps the Feed Directory (a client-side app, not prose) out of both files. */
+const EXCLUDED_PREFIXES = ['feed-directory', 'index'];
+
+const SECTIONS: Section[] = [
+  { title: 'Getting Started', prefixes: ['getting-started'] },
+  {
+    title: 'Web Application',
+    prefixes: ['web-application', 'web-application/concepts', 'web-application/guides/'],
+  },
+  {
+    title: 'Self-Hosting & Operations',
+    prefixes: ['web-application/deployment', 'web-application/reference/', 'troubleshooting/'],
+  },
+  { title: 'Ruby Gem & CLI', prefixes: ['ruby-gem/'] },
+  { title: 'More', prefixes: ['creating-custom-feeds', 'common-use-cases'] },
+  { title: 'Optional', prefixes: ['about', 'get-involved/'] },
+];
+
+const COMPONENTS = 'Aside|Steps|Tabs|TabItem|Card|CardGrid|LinkButton|DockerComposeSnippet|FeedDirectory';
+
+function resolveBaseUrl(siteUrl?: string | URL): string {
+  return (siteUrl ?? 'https://html2rss.github.io').toString().replace(/\/$/, '');
+}
+
+function normalizeId(id: string): string {
+  return id.replace(/\/index$/, '').replace(/^index$/, '');
+}
+
+function matches(id: string, prefix: string): boolean {
+  const norm = normalizeId(id);
+  return prefix.endsWith('/') ? norm.startsWith(prefix) : norm === prefix;
+}
+
+/** Canonical page URL: trailing slash, absolute. */
+export function absoluteUrl(baseUrl: string, path: string): string {
+  const bare = path.replace(/^\/+|\/+$/g, '');
+  return bare ? `${baseUrl}/${bare}/` : `${baseUrl}/`;
+}
+
+/** Root-relative links become absolute; relative images collapse to alt text. */
+export function rewriteMarkdownLinks(body: string, baseUrl: string): string {
+  let text = body.replace(/!\[([^\]]*)\]\((?:\.\.?\/)[^)]+\)/g, '$1');
+  text = text.replace(/\[([^\]]+)\]\((\/[^)\s]*)\)/g, (_m, label: string, path: string) => {
+    const cut = path.search(/[?#]/);
+    const pathname = cut === -1 ? path : path.slice(0, cut);
+    const suffix = cut === -1 ? '' : path.slice(cut);
+    return `[${label}](${absoluteUrl(baseUrl, pathname)}${suffix})`;
+  });
+  return text;
+}
+
+function dedent(code: string): string {
+  const lines = code.replace(/^\n/, '').replace(/\s+$/, '').split('\n');
+  const indents = lines.filter((l) => l.trim()).map((l) => l.match(/^ */)![0].length);
+  const min = indents.length ? Math.min(...indents) : 0;
+  return lines.map((l) => l.slice(min)).join('\n');
+}
+
+/** Template-literal escapes the author meant literally stay as written, except the three that quote. */
+function unescapeTemplate(raw: string): string {
+  return raw.replace(/\\([\\`$])/g, '$1');
+}
+
+/** `code={"a\n" + 'b'}` form: join the string literals. */
+function joinStringLiterals(expr: string): string {
+  const literal = /"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'/g;
+  return [...expr.matchAll(literal)]
+    .map((m) => (m[1] ?? m[2]).replace(/\\(.)/g, (_e, c: string) => (c === 'n' ? '\n' : c)))
+    .join('');
+}
+
+/** Replace `<Code code={...} lang="x" />` with a fenced block. */
+function renderCodeComponents(body: string): string {
+  let out = '';
+  let i = 0;
+  const open = /<Code\s+code=\{(\s*`)?/g;
+  for (let m = open.exec(body); m; m = open.exec(body)) {
+    let j = m.index + m[0].length;
+    const start = j;
+    let code: string;
+    if (m[1]) {
+      while (j < body.length && body[j] !== '`') j += body[j] === '\\' ? 2 : 1;
+      code = unescapeTemplate(body.slice(start, j));
+    } else {
+      j = body.indexOf('\n  }', j);
+      if (j === -1) break;
+      code = joinStringLiterals(body.slice(start, j));
+    }
+    const end = body.indexOf('/>', j);
+    if (end === -1) break;
+    const lang = body.slice(j, end).match(/lang="([^"]*)"/)?.[1] ?? '';
+    out += `${body.slice(i, m.index)}\`\`\`${lang}\n${dedent(code)}\n\`\`\``;
+    i = end + 2;
+    open.lastIndex = i;
+  }
+  return out + body.slice(i);
+}
+
+/** MDX to plain Markdown: drops imports/exports and unrenderable components, keeps their text. */
+export function mdxToMarkdown(body: string): string {
+  const text = renderCodeComponents(body)
+    .replace(/^(?:import|export)\s.*$/gm, '')
+    .replace(new RegExp(`<(${COMPONENTS})\\b[^>]*?(/?)>`, 'gs'), (_m, name: string, self: string) =>
+      self ? '' : `<${name}>`
+    );
+  const out: string[] = [];
+  let fenced = false;
+  let depth = 0;
+  for (const line of text.split('\n')) {
+    if (/^\s*```/.test(line)) fenced = !fenced;
+    const tag = line.match(new RegExp(`^\\s*<(/?)(${COMPONENTS})>\\s*$`));
+    if (tag && !fenced) {
+      depth += tag[1] ? -1 : 1;
+      depth = Math.max(depth, 0);
+      continue;
+    }
+    out.push(fenced || !depth ? line : line.replace(new RegExp(`^ {1,${depth * 2}}`), ''));
+  }
+  return out
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function curated(docs: LlmsDoc[]): { section: Section; docs: LlmsDoc[] }[] {
+  const visible = docs.filter(
+    (d) =>
+      !d.data.draft &&
+      !EXCLUDED_PREFIXES.some((p) => normalizeId(d.id) === p || normalizeId(d.id).startsWith(`${p}/`))
+  );
+  const claimed = new Set<string>();
+  return SECTIONS.map((section) => {
+    const picked: LlmsDoc[] = [];
+    for (const prefix of section.prefixes) {
+      const hits = visible
+        .filter((d) => !claimed.has(d.id) && matches(d.id, prefix))
+        .sort(
+          (a, b) =>
+            (a.data.sidebar?.order ?? 999) - (b.data.sidebar?.order ?? 999) || a.id.localeCompare(b.id)
+        );
+      hits.forEach((d) => claimed.add(d.id));
+      picked.push(...hits);
+    }
+    return { section, docs: picked };
+  }).filter((s) => s.docs.length);
+}
+
+function pageUrl(baseUrl: string, doc: LlmsDoc): string {
+  return absoluteUrl(baseUrl, normalizeId(doc.id));
+}
+
+export function generateLlmsTxt(docs: LlmsDoc[], options: LlmsOptions = {}): string {
+  const baseUrl = resolveBaseUrl(options.siteUrl);
+  const lines = [`# ${SITE_NAME}`, '', `> ${SUMMARY}`, ''];
+  for (const { section, docs: sectionDocs } of curated(docs)) {
+    lines.push(`## ${section.title}`, '');
+    for (const doc of sectionDocs) {
+      const desc = doc.data.description ? `: ${doc.data.description}` : '';
+      lines.push(`- [${doc.data.title}](${pageUrl(baseUrl, doc)})${desc}`);
+    }
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
+export function generateLlmsFullTxt(docs: LlmsDoc[], options: LlmsOptions = {}): string {
+  const baseUrl = resolveBaseUrl(options.siteUrl);
+  const lines = [`# ${SITE_NAME}`, '', `> ${SUMMARY}`, ''];
+  for (const { docs: sectionDocs } of curated(docs)) {
+    for (const doc of sectionDocs) {
+      const body = rewriteMarkdownLinks(mdxToMarkdown(doc.body ?? ''), baseUrl);
+      lines.push(`## ${doc.data.title}`, '', `Source: ${pageUrl(baseUrl, doc)}`, '', body, '');
+    }
+  }
+  return lines.join('\n');
+}

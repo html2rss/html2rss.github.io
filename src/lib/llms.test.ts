@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import {
+  generateLlmsFullTxt,
+  generateLlmsTxt,
+  mdxToMarkdown,
+  rewriteMarkdownLinks,
+  type LlmsDoc,
+} from './llms';
+
+const doc = (id: string, title: string, body = '', extra: Partial<LlmsDoc['data']> = {}): LlmsDoc => ({
+  id,
+  body,
+  data: { title, description: `${title} desc`, ...extra },
+});
+
+const docs: LlmsDoc[] = [
+  doc('about', 'About'),
+  doc('ruby-gem/installation', 'Install gem'),
+  doc('web-application/deployment', 'Deployment'),
+  doc('feed-directory', 'Feed Directory', 'SECRET-DIRECTORY'),
+  doc('web-application/guides/customize-feed', 'Customize'),
+  doc(
+    'getting-started',
+    'Getting Started',
+    'import { Code } from "x";\n\nSee [Deploy](/web-application/deployment/).\n\n<Code\n  code={`\n  docker compose up -d\n`}\n  lang="bash"\n/>'
+  ),
+  doc('web-application', 'Web App'),
+  doc('draft-page', 'Draft', '', { draft: true }),
+];
+
+describe('generateLlmsTxt', () => {
+  const out = generateLlmsTxt(docs, { siteUrl: 'https://example.org' });
+  it('starts with H1, then a blockquote summary, then H2 link lists with absolute URLs', () => {
+    const lines = out.split('\n');
+    expect(lines[0]).toBe('# html2rss');
+    expect(lines[2]).toMatch(/^> .+/);
+    expect(out).toContain(
+      '## Getting Started\n\n- [Getting Started](https://example.org/getting-started/): Getting Started desc'
+    );
+    expect(out).toContain('- [Web App](https://example.org/web-application/)');
+  });
+  it('excludes feed-directory and drafts', () => {
+    expect(out).not.toMatch(/feed-directory|Feed Directory|Draft/);
+  });
+  it('follows the curated order and ends with Optional', () => {
+    const heads = out.match(/^## .+$/gm);
+    expect(heads).toEqual([
+      '## Getting Started',
+      '## Web Application',
+      '## Self-Hosting & Operations',
+      '## Ruby Gem & CLI',
+      '## Optional',
+    ]);
+    expect(out.indexOf('Customize')).toBeGreaterThan(out.indexOf('Web App]'));
+  });
+});
+
+describe('generateLlmsFullTxt', () => {
+  const out = generateLlmsFullTxt(docs, { siteUrl: 'https://example.org' });
+  it('emits each page under an H2 with a source line, in curated order', () => {
+    expect(out).toContain('## Getting Started\n\nSource: https://example.org/getting-started/');
+    expect(out.indexOf('## Getting Started')).toBeLessThan(out.indexOf('## Deployment'));
+    expect(out.indexOf('## Deployment')).toBeLessThan(out.indexOf('## Install gem'));
+  });
+  it('renders code, drops imports, absolutizes links, omits feed-directory', () => {
+    expect(out).toContain('```bash\ndocker compose up -d\n```');
+    expect(out).not.toContain('import {');
+    expect(out).toContain('[Deploy](https://example.org/web-application/deployment/)');
+    expect(out).not.toContain('SECRET-DIRECTORY');
+  });
+});
+
+describe('helpers', () => {
+  it('rewrites links and drops relative images', () => {
+    expect(rewriteMarkdownLinks('[a](/x/#h) ![alt](./i.png)', 'https://e.org')).toBe(
+      '[a](https://e.org/x/#h) alt'
+    );
+  });
+  it('strips component tags but keeps their text', () => {
+    expect(mdxToMarkdown('<Aside>\n  Careful.\n</Aside>')).toBe('Careful.');
+  });
+});
