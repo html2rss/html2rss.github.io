@@ -31,16 +31,10 @@ export const EXCLUDED_PREFIXES = ['feed-directory', 'index'];
 
 const SECTIONS: Section[] = [
   { title: 'Getting Started', prefixes: ['getting-started'] },
-  {
-    title: 'Web Application',
-    prefixes: ['web-application', 'web-application/concepts', 'web-application/guides/'],
-  },
-  {
-    title: 'Self-Hosting & Operations',
-    prefixes: ['web-application/deployment', 'web-application/reference/', 'troubleshooting/'],
-  },
-  { title: 'Ruby Gem & CLI', prefixes: ['ruby-gem/'] },
-  { title: 'More', prefixes: ['creating-custom-feeds', 'common-use-cases'] },
+  { title: 'Guides', prefixes: ['guides/'] },
+  { title: 'How It Works', prefixes: ['how-it-works/'] },
+  { title: 'Reference', prefixes: ['reference/'] },
+  { title: 'Troubleshooting', prefixes: ['troubleshooting'] },
   { title: 'Optional', prefixes: ['about', 'get-involved/'] },
 ];
 

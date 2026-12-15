@@ -17,16 +17,16 @@ const doc = (id: string, title: string, body = '', extra: Partial<LlmsDoc['data'
 
 const docs: LlmsDoc[] = [
   doc('about', 'About'),
-  doc('ruby-gem/installation', 'Install gem'),
-  doc('web-application/deployment', 'Deployment'),
+  doc('reference/cli', 'Install gem'),
+  doc('guides/deploy', 'Deployment'),
   doc('feed-directory', 'Feed Directory', 'SECRET-DIRECTORY'),
-  doc('web-application/guides/customize-feed', 'Customize'),
+  doc('guides/customize-a-feed', 'Customize'),
   doc(
     'getting-started',
     'Getting Started',
-    'import { Code } from "x";\n\nSee [Deploy](/web-application/deployment/).\n\n<Code\n  code={`\n  docker compose up -d\n`}\n  lang="bash"\n/>'
+    'import { Code } from "x";\n\nSee [Deploy](/guides/deploy/).\n\n<Code\n  code={`\n  docker compose up -d\n`}\n  lang="bash"\n/>'
   ),
-  doc('web-application', 'Web App'),
+  doc('how-it-works', 'Pipeline'),
   doc('draft-page', 'Draft', '', { draft: true }),
 ];
 
@@ -39,7 +39,7 @@ describe('generateLlmsTxt', () => {
     expect(out).toContain(
       '## Getting Started\n\n- [Getting Started](https://example.org/getting-started/): Getting Started desc'
     );
-    expect(out).toContain('- [Web App](https://example.org/web-application/)');
+    expect(out).toContain('- [Pipeline](https://example.org/how-it-works/)');
   });
   it('excludes feed-directory and drafts', () => {
     expect(out).not.toMatch(/feed-directory|Feed Directory|Draft/);
@@ -48,12 +48,12 @@ describe('generateLlmsTxt', () => {
     const heads = out.match(/^## .+$/gm);
     expect(heads).toEqual([
       '## Getting Started',
-      '## Web Application',
-      '## Self-Hosting & Operations',
-      '## Ruby Gem & CLI',
+      '## Guides',
+      '## How It Works',
+      '## Reference',
       '## Optional',
     ]);
-    expect(out.indexOf('Customize')).toBeGreaterThan(out.indexOf('Web App]'));
+    expect(out.indexOf('Customize')).toBeLessThan(out.indexOf('Pipeline]'));
   });
 });
 
@@ -67,7 +67,7 @@ describe('generateLlmsFullTxt', () => {
   it('renders code, drops imports, absolutizes links, omits feed-directory', () => {
     expect(out).toContain('```bash\ndocker compose up -d\n```');
     expect(out).not.toContain('import {');
-    expect(out).toContain('[Deploy](https://example.org/web-application/deployment/)');
+    expect(out).toContain('[Deploy](https://example.org/guides/deploy/)');
     expect(out).not.toContain('SECRET-DIRECTORY');
   });
 });

@@ -1,0 +1,124 @@
+---
+title: Feed config
+description: "The YAML feed config: every top-level key, which page owns it, and a minimal complete example."
+sidebar:
+  label: "Overview"
+  order: 1
+---
+
+import { Code } from "@astrojs/starlight/components";
+
+A feed config is one YAML file. Only `channel` and one item source, `auto_source` or `selectors`, are required.
+
+<Code
+  code={`
+  channel:
+    url: https://example.com/blog
+  auto_source: {}
+  `}
+  lang="yaml"
+/>
+
+Validate and try a config with the [CLI](/reference/cli/): `html2rss validate feed.yml`, then `html2rss test feed.yml`.
+
+## Top-level keys
+
+| Key                                                      | What it sets                                                                            |
+| :------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| [`channel`](/reference/config/channel/)                  | Feed title, URL, description, language, time zone, TTL, author and image. Required.     |
+| [`auto_source`](/reference/config/auto-source/)          | Finds items without selectors: scraper tiers, paging, entry URL resolution and cleanup. |
+| [`selectors`](/reference/config/selectors/)              | Names the item container and the field selectors, extractors and post-processors.       |
+| [`strategy`](/reference/config/strategy/)                | How the page is fetched: `auto`, `default`, `botasaurus` or `local_file`.               |
+| [`headers`](/reference/config/requests/)                 | HTTP headers sent with every request.                                                   |
+| [`request`](/reference/config/requests/#request-options) | Redirect, request and time budgets, `local_file_path`, and the `botasaurus` options.    |
+| [`parameters`](/reference/config/parameters/)            | Defaults for `%<name>s` placeholders in `channel` and `headers`.                        |
+| [`stylesheets`](/reference/config/stylesheets/)          | Stylesheets linked from the RSS output.                                                 |
+| [`enrich`](#per-feed-option-enrich)                      | Fills missing dates, authors and images from each item's own page.                      |
+| [`filters`](#per-feed-option-filters)                    | Drops items by title or URL text.                                                       |
+| [`registry`](#per-feed-option-registry)                  | Names the feed in a feeds directory.                                                    |
+| [`directory`](#per-feed-option-directory)                | Feed Directory metadata for curated configs.                                            |
+
+Responses that are JSON are handled as described in [JSON responses](/reference/config/json/). WordPress sites are read through [their REST API](/reference/config/wordpress-api/). Page language affects [which words mark non-articles](/reference/config/language-support/).
+
+## Per-feed option: `registry`
+
+`registry` names a feed in a feeds directory, the folder of custom feeds that html2rss-web serves. Set it at the top level of a feed config. `capture` writes it for you. With [`registry add`](/guides/write-a-feed-config/), html2rss-web uses it as the feed's path, or derives an id from the channel URL when it is absent.
+
+<Code
+  code={`
+  registry:
+    id: example.com/news
+    aliases:
+      - old-news-feed # optional: earlier names that still resolve
+  `}
+  lang="yaml"
+/>
+
+- `id` (required inside `registry`): the feed's identity and its path in the directory. Allowed characters are lowercase letters, digits, `.`, `_`, `-` and `/`. No segment may be empty or only dots, end in `.yml`, or contain `.tmp-`.
+- `aliases` (optional): earlier names after a rename. Each is a name, not a path: letters, digits, `.`, `_` and `-`, starting with a letter or digit, at most 128 characters. An alias must not repeat the `id` or another alias.
+
+## Per-feed option: `directory`
+
+`directory` holds Feed Directory metadata for configs that ship in the [feed directory](/feed-directory/). The `html2rss-configs` repository authors it; html2rss-web serves it.
+
+<Code
+  code={`
+  directory:
+    title: Example News
+    summary: Headlines from example.com. # at most 160 characters
+    topics:
+      - news
+      - tech
+  `}
+  lang="yaml"
+/>
+
+- `title` (required inside `directory`): the entry's display name.
+- `summary` (optional): one line, at most 160 characters.
+- `topics` (optional, at least one when present): any of `sports`, `energy`, `tech`, `science`, `news`, `entertainment`, `jobs`, `finance`, `security`, `travel`, `environment`, `consumer`, `civic`, `product`, `research`, `health`, `culture`, `education`, `rights`, `transport`.
+
+## Per-feed option: `enrich`
+
+Listing pages often lack a date, author or image. With `enrich` on, html2rss fetches each item's own page and fills in only what is missing. It reads the page's JSON-LD (`author`, `datePublished`) and meta tags (`og:image`, `article:published_time`, `article:author`).
+
+<Code
+  code={`
+  channel:
+    url: https://example.com
+  auto_source: {}
+  enrich:
+    article_metadata: true # default: off
+    max_fetches: 10 # default and maximum: 10
+  `}
+  lang="yaml"
+/>
+
+- **Opt-in.** Nothing is fetched unless `article_metadata` is `true`.
+- **Fill only.** A value found on the listing is never overwritten. A date from the article page wins over a date guessed from the URL. Titles, descriptions and body text are never touched.
+- **Extra requests.** A build makes up to `max_fetches` additional requests (`1` to `10`) with the same request strategy. They do not use up `request.max_requests`; the two limits add up.
+- **Same site only.** Links to other origins are skipped. A failed or blocked fetch leaves the item as it was and never fails the build.
+
+`html2rss scrape URL --explain` reports `enriched`, `enrich_failed` and `enrich_skipped_cross_origin` counts when enrichment ran.
+
+## Per-feed option: `filters`
+
+`filters.exclude` drops items whose title or URL contains a string.
+
+<Code
+  code={`
+  channel:
+    url: https://example.com
+  auto_source: {}
+  filters:
+    exclude:
+      - { field: title, contains: "newsticker" }
+      - { field: url, contains: "example.com/ads/" }
+  `}
+  lang="yaml"
+/>
+
+- **Match rule.** `field` is `title` or `url`. `contains` is a case-insensitive substring, not a regex.
+- **Every path.** Rules apply to items from selectors, auto-source and native feeds, before deduplication and the `limit` cap.
+- **Reported.** `html2rss test` and `apply` count dropped items as `excluded_items` in the quality report.
+
+To drop items by their markup instead, use [`selectors.items.exclude`](/reference/config/selectors/#excluding-items).

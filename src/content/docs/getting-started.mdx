@@ -1,15 +1,11 @@
 ---
-title: "Getting Started"
+title: Getting started
 description: "Run html2rss-web with Docker, paste a page URL, and copy the feed URL into your reader."
-sidebar:
-  order: 1
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-Needs Docker. Takes about two minutes.
-
-## Step 1: Download and start
+Docker and a minute.
 
 <Code
   code={`
@@ -20,19 +16,19 @@ Needs Docker. Takes about two minutes.
   lang="bash"
 />
 
-This starts `html2rss-web` on port 4000 and a browser service (Botasaurus). The compose file sets `AUTO_SOURCE_ENABLED=true`, which lets you paste a page URL. Without it, production builds default to `false` and feed creation from a URL is refused. The browser service is used when a plain request is blocked or finds no items.
-
-For operators: `html2rss-web` writes one JSON log line per request to stdout, with a request ID echoed in the `X-Request-Id` response header. The browser service logs JSON when `LOG_FORMAT=json`. Both can report errors to Sentry. See [Monitoring](/web-application/reference/monitoring/).
-
-## Step 2: Create a feed
+This starts `html2rss-web` on port 4000 and a browser service (Botasaurus) for pages a plain request cannot read. The quickstart runs with `RACK_ENV=development`, so Customize is on. For a production instance, see [Deployment](/guides/deploy/).
 
 1. Open `http://localhost:4000`. Nothing there? Run `docker compose logs`.
-2. Paste a listing URL, such as `https://github.com/html2rss/html2rss/releases`. A listing page shows many items, such as a blog index, changelog or category. A homepage rarely works.
-3. Enter the demo token `CHANGE_ME_ADMIN_TOKEN` (local use only; [Deployment](/web-application/deployment/) sets a real one).
-4. Copy the feed URL (`.rss` or `.json`) into your reader.
+2. In **URL**, paste a listing page, such as `https://github.com/html2rss/html2rss/releases`, and choose **Create feed**. Which URLs work: [why a page fails](/how-it-works/auto-source/#why-a-page-fails).
+3. When asked for an **Access token**, enter `CHANGE_ME_ADMIN_TOKEN` and choose **Save and continue**. The compose file sets this demo token for local use; [Deployment](/guides/deploy/) sets a real one.
+4. The feed workspace shows **Feed ready** and the feed's items. Choose **Copy feed URL** and paste it into your reader, or choose **Open in feed reader**.
+
+The feed URL serves RSS to readers. Opened in a browser, it lands on the [feed page](/reference/web/feed-page/).
 
 ## Next
 
-1. **[Feed Directory](/feed-directory/)** — ready-made feeds. Point it at your instance with **Change instance**.
-2. **[Deployment](/web-application/deployment/)** — real tokens and public hosting.
-3. **[Advanced Feeds](/creating-custom-feeds/)** — custom YAML when auto-detection misses.
+- [Feed Directory](/feed-directory/): ready-made feeds for popular sites.
+- [Deployment](/guides/deploy/): a real token, TLS and public hosting.
+- [Write a feed config](/guides/write-a-feed-config/): YAML for pages auto-detection misses.
+
+Something not working? See [Troubleshooting](/troubleshooting/). Logs, request IDs and Sentry are covered in [Monitoring](/reference/web/monitoring/).

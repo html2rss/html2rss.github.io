@@ -1,0 +1,83 @@
+---
+title: HTTP API
+description: "The html2rss-web HTTP API: create feeds, read the Feed Directory, check health."
+sidebar:
+  order: 2
+---
+
+import { Code } from "@astrojs/starlight/components";
+
+The API lives under `/api/v1` on your instance and speaks JSON. The full contract is the OpenAPI document: `/openapi.yaml` on a running instance, or [`public/openapi.yaml`](https://github.com/html2rss/html2rss-web/blob/main/public/openapi.yaml) in the repository. This page maps the endpoints and the rules around them.
+
+## Endpoints
+
+| Endpoint                                                              | Auth                  | Purpose                                                                                                                                                                       |
+| --------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1`                                                         | optional bearer token | Instance metadata: feed creation, Feed Directory, Customize.                                                                                                                  |
+| `POST /api/v1/feeds`                                                  | bearer token          | [Create a feed](#create-a-feed).                                                                                                                                              |
+| `GET /api/v1/feeds/<token>`                                           | the token in the URL  | Render a created feed.                                                                                                                                                        |
+| `POST /api/v1/feeds/validate`, `/feeds/preview`, `/feeds/suggestions` | bearer token          | [Customize](#customize-endpoints).                                                                                                                                            |
+| `GET /api/v1/configs`                                                 | none                  | Feed Directory. [`CONFIG_CATALOG_ENABLED`](/reference/web/env-variables/#config_catalog_enabled) turns it off with `404` and `catalog_disabled`. Answers CORS for any origin. |
+| `GET /api/v1/strategies`                                              | none                  | Fetch strategies you can pass as `strategy`: `default` and `botasaurus`.                                                                                                      |
+| `GET /api/v1/health/live`, `/health/ready`, `GET /api/v1/health`      | none, none, bearer    | See [Monitoring](/reference/web/monitoring/#health-endpoints).                                                                                                                |
+
+`GET /api/v1/openapi.yaml` redirects with `301` to `/openapi.yaml`.
+
+## Authentication
+
+Send the account token as a bearer token. The `admin` account's token is [`HTML2RSS_ACCESS_TOKEN`](/reference/web/env-variables/#html2rss_access_token).
+
+<Code code={`Authorization: Bearer <token>`} lang="http" />
+
+`GET /api/v1` works without a token. With a valid token, `instance.customize.enabled` appears in the response.
+
+Created feeds need no header. The feed token in the URL authorizes the read, so you can paste the URL into a feed reader.
+
+## Create a feed
+
+`POST /api/v1/feeds` takes a JSON body of at most 64 KiB and returns `201`. A bare hostname such as `example.com` becomes `https://example.com`.
+
+<Code
+  code={`
+    curl -X POST http://localhost:4000/api/v1/feeds \\
+      -H "Authorization: Bearer $HTML2RSS_ACCESS_TOKEN" \\
+      -H "Content-Type: application/json" \\
+      -d '{"url": "https://example.com/blog", "name": "Example blog"}'
+`}
+  lang="bash"
+/>
+
+| Field                                                        | Meaning                                                                                                                                                                             |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`                                                        | Required. The page to turn into a feed. Must be allowed for the account.                                                                                                            |
+| `name`                                                       | Feed title. Defaults to the site title.                                                                                                                                             |
+| `selectors`, `filters`, `channel`, `auto_source`, `strategy` | [Customize](#customize-endpoints) options. `selectors` and `auto_source` are mutually exclusive. Each needs [`CUSTOMIZE_ENABLED`](/reference/web/env-variables/#customize_enabled). |
+
+Without those fields the instance extracts items with [auto source](/how-it-works/auto-source/). The request needs [`AUTO_SOURCE_ENABLED`](/reference/web/env-variables/#auto_source_enabled). The instance fetches the page once before it answers, so a page that yields no items fails with `422` instead of returning a dead feed.
+
+The response carries `data.feed` with `public_url`, `json_public_url`, `feed_token`, `name`, `url` and timestamps. Subscribe to `public_url`. Opening it in a browser shows the [feed page](/reference/web/feed-page/).
+
+## Customize endpoints
+
+`POST /api/v1/feeds/validate`, `/feeds/preview` and `/feeds/suggestions` serve the Customize controls in the web app. They take the same fields as feed creation. Build agent workflows on the [MCP tools](/reference/mcp/) or the [CLI](/reference/cli/) instead.
+
+All three need a bearer token and [`CUSTOMIZE_ENABLED`](/reference/web/env-variables/#customize_enabled); preview and suggestions also fetch a live page and need [`AUTO_SOURCE_ENABLED`](/reference/web/env-variables/#auto_source_enabled).
+
+## Errors
+
+Failures return `{"success": false, "error": {...}}` with `code`, `message`, `kind`, `retryable`, `next_action` and `retry_action`. Branch on `code`.
+
+| Status | Code                                                                 | Meaning                                                                                     |
+| ------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 400    | `BAD_REQUEST`                                                        | Invalid JSON, URL, selectors or options.                                                    |
+| 401    | `UNAUTHORIZED`                                                       | Missing or invalid token.                                                                   |
+| 403    | `FORBIDDEN`                                                          | URL not allowed for the account, Customize or auto source off, or a private network target. |
+| 404    | `NOT_FOUND`                                                          | Unknown route or feed.                                                                      |
+| 422    | `EXTRACTION_EMPTY`, `BLOCKED_SURFACE`, `FETCH_LIMIT_EXCEEDED`        | The page yielded no items, blocked the fetch, or exceeded size, redirect or request limits. |
+| 429    | `TOO_MANY_REQUESTS`                                                  | Rate limit. Wait `Retry-After` seconds.                                                     |
+| 500    | `INTERNAL_SERVER_ERROR`                                              | Unexpected failure.                                                                         |
+| 502    | `UPSTREAM_ERROR`, `UPSTREAM_UNREACHABLE`                             | The target site answered unusably or not at all.                                            |
+| 503    | `SCRAPER_UNAVAILABLE`, `SCRAPER_UNCONFIGURED`, `SERVICE_UNAVAILABLE` | The scraper is down or not configured, or the instance is busy.                             |
+| 504    | `GATEWAY_TIMEOUT`                                                    | The target site was too slow.                                                               |
+
+Rate limits and `Retry-After` values are in [Environment variables](/reference/web/env-variables/#limits-and-caching).

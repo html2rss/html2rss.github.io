@@ -1,0 +1,63 @@
+---
+title: Agent workflows
+description: Connect an MCP client to html2rss, scrape articles, and capture, test and save a durable feed config.
+---
+
+import { Code } from "@astrojs/starlight/components";
+
+`html2rss mcp` lets an MCP client scrape pages and build feed configs through tool calls. The tools, resources and result envelope are listed in the [MCP reference](/reference/mcp/).
+
+## Wire your client
+
+Install the gem first: [Install the CLI](/guides/install-the-cli/). Add the server to your client's MCP config. The same block works in Cursor (`~/.cursor/mcp.json` or `.cursor/mcp.json`), Claude Desktop (`claude_desktop_config.json`) and any client that takes an `mcpServers` map:
+
+<Code
+  code={`
+  {
+    "mcpServers": {
+      "html2rss": {
+        "command": "html2rss",
+        "args": ["mcp"],
+        "env": {
+          "BOTASAURUS_SCRAPER_URL": "http://127.0.0.1:4010",
+          "HTML2RSS_FEEDS_DIR": "/Users/you/html2rss-feeds"
+        }
+      }
+    }
+  }
+`}
+  lang="json"
+/>
+
+For Claude Code:
+
+<Code
+  code={`claude mcp add html2rss -e BOTASAURUS_SCRAPER_URL=http://127.0.0.1:4010 -- html2rss mcp`}
+  lang="bash"
+/>
+
+If your Ruby comes from a version manager, make `html2rss` resolve for GUI clients: use `mise` with `"args": ["exec", "--", "html2rss", "mcp"]` or the absolute path of the binary.
+
+Environment variables belong in the `env` block. A shell export does not reach the server process. `BOTASAURUS_SCRAPER_URL` enables the browser fallback ([setup](/guides/sites-that-need-a-browser/#run-it-for-the-cli)); `HTML2RSS_FEEDS_DIR` enables saving feeds. Ask the client to read `html2rss://runtime` and check `botasaurus_configured` and `feeds_directory_configured`.
+
+## Get articles now
+
+Ask for the articles. The client calls `scrape` (`batch_scrape` for several URLs) and gets items back as JSON Feed entries. Keep `strategy` at `auto`. An empty result is still a success: follow its `next_step` and `guidance` instead of retrying with another strategy.
+
+## Build a durable feed
+
+For a feed you keep, the agent runs `capture`, `test`, `apply`:
+
+1. `capture` fetches the page and returns draft YAML in `payload.yaml`. If the page has a native feed, it says so; pass `force` to capture anyway.
+2. `test` validates the schema and extracts live items. Read `payload.quality_report`: warnings carry `suggestions` with a `patch` to merge into the config before testing again. When `test` finds zero items on an HTML page, `payload.dom_outline` lists candidate item selectors.
+3. `apply` with `save: true` builds the RSS and stores the config in `HTML2RSS_FEEDS_DIR`. It is an error when the feed has zero items.
+
+`feeds` lists saved feeds and `remove` deletes one by id. When a weak result needs diagnosis, `inspect` and `recon` come first. The CLI runs the same loop: [Write a feed config](/guides/write-a-feed-config/).
+
+## Serve the feed
+
+A saved feed lives on the machine that runs the MCP server. To get a feed URL for a reader, add the YAML to your html2rss-web instance ([Add a custom feed](/guides/add-a-custom-feed/)) or create the feed through the [web API](/reference/web/api/).
+
+## Contribute configs
+
+To add a config to the shared set, point a coding agent at the `html2rss-config` skill in the html2rss-configs repository. See [Get involved](/get-involved/).

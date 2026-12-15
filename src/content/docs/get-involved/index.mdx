@@ -1,57 +1,48 @@
 ---
-title: "Get Involved"
-description: "Engage with the html2rss project. Contribute code, host instances, or connect with the community."
+title: Get involved
+description: "Start contributing to html2rss: clone the workspace, pick a repository, and follow its AGENTS.md."
 sidebar:
   label: "Overview"
   order: 1
 ---
 
-`html2rss` is a community project. You can help with configs, docs, code, instances and support.
+import { Code } from "@astrojs/starlight/components";
 
-## Quick Links
+Every contribution starts in the [workspace repository](https://github.com/html2rss/workspace). It checks out the engine, the web app, the feed configs and this site side by side.
 
-- [**Project Roadmap**](https://github.com/orgs/html2rss/projects/3/views/1): View current work, plans, and priorities.
-- [**GitHub Discussions**](https://github.com/orgs/html2rss/discussions): Ask questions, share tips, and connect with the community.
-- [**Report an Issue**](https://github.com/html2rss/html2rss/issues): Report bugs or propose new features for the engine.
-- [**Web App Issues**](https://github.com/html2rss/html2rss-web/issues): Report bugs for the web interface.
+<Code
+  code={`
+  git clone https://github.com/html2rss/workspace html2rss && \\
+  cd html2rss && \\
+  make bootstrap && \\
+  make skills
+`}
+  lang="bash"
+/>
 
-## Ways to Contribute
+`make bootstrap` clones the missing repositories. `make skills` installs the agent skills pinned by the workspace. Then work inside the repository your change belongs to and read its `AGENTS.md` first. `make help` lists the other workspace targets.
 
-### Easy first contribution: review a language
+| Change               | Repository                                                           |
+| -------------------- | -------------------------------------------------------------------- |
+| Extraction, CLI, MCP | [html2rss](https://github.com/html2rss/html2rss)                     |
+| Web app and API      | [html2rss-web](https://github.com/html2rss/html2rss-web)             |
+| Feed configs         | [html2rss-configs](https://github.com/html2rss/html2rss-configs)     |
+| This documentation   | [html2rss.github.io](https://github.com/html2rss/html2rss.github.io) |
 
-If you read Arabic, Chinese, Czech, Korean or another language no native speaker has checked, [review its word list](/ruby-gem/reference/language-support/#help-improve-a-language). Each list is one small file.
+## Feed configs
 
-### 1. Create and Share Feed Configs
+A site you read has no feed? [Suggest it](https://github.com/html2rss/html2rss-configs/issues/new?template=suggest_site.yml) and a maintainer takes a look. To write the config yourself, point a coding agent at `html2rss-configs` with the `html2rss-config` skill. [Contributing](/get-involved/contributing/) has the steps.
 
-If a site has no feed, create a config for it and share it in the [Feed Directory](/feed-directory/).
+## Language word lists
 
-[**Learn how to contribute configs**](/get-involved/contributing/)
+No setup needed. If you read Arabic, Chinese, Czech, Korean or another language no native speaker has checked, [review its word list](/reference/config/language-support/#help-improve-a-language).
 
-### 2. Improve the Documentation or Website
+## Instances
 
-This website is open source. Send pull requests for typos and guide changes.
+Running a public instance? [Deployment](/guides/deploy/) covers it, and the [community instance list](https://github.com/html2rss/html2rss-web/wiki/Instances) is where you add it.
 
-[**Documentation Source Code**](https://github.com/html2rss/html2rss.github.io)
+## Questions and bugs
 
-### 3. Improve the Ruby Engine or Web App
+Ask in [GitHub Discussions](https://github.com/orgs/html2rss/discussions). Report bugs in the matching repository's issues. The [roadmap](https://github.com/orgs/html2rss/projects/3/views/1) shows current work. [Sponsors](https://github.com/sponsors/gildesmarais) fund development.
 
-Improve the extraction engine or the web interface.
-
-- [**html2rss (Ruby Gem)**](https://github.com/html2rss/html2rss)
-- [**html2rss-web (Web App)**](https://github.com/html2rss/html2rss-web)
-
-## Self-Hosting & Community
-
-### Host a Public Instance
-
-If you run a stable instance, add it to the [community instance list](https://github.com/html2rss/html2rss-web/wiki/Instances).
-
-### Help Others
-
-Answer questions in the [Discussions](https://github.com/orgs/html2rss/discussions).
-
-## Support the Project
-
-Sponsors fund development.
-
-[**Sponsor on GitHub**](https://github.com/sponsors/gildesmarais)
+Set up a local web app in [Development setup](/get-involved/development-setup/).

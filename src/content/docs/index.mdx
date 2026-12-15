@@ -20,7 +20,7 @@ import { Card, CardGrid, Code, LinkButton } from "@astrojs/starlight/components"
 
 <div class="landing-quickstart">
 
-## Run it in two minutes
+## Run it with Docker
 
 <Code
   code={`
@@ -34,7 +34,7 @@ import { Card, CardGrid, Code, LinkButton } from "@astrojs/starlight/components"
   title="quickstart"
 />
 
-This starts `html2rss-web` on port 4000, plus a browser service. Open `http://localhost:4000`, paste a page URL and enter the demo token `CHANGE_ME_ADMIN_TOKEN`. The demo token is for local use only. [Deployment](/web-application/deployment/) covers setting a real access token.
+This starts `html2rss-web` on port 4000, plus a browser service. Open `http://localhost:4000`, paste a page URL and enter the demo token `CHANGE_ME_ADMIN_TOKEN`. The demo token is for local use only. [Getting started](/getting-started/) walks through the first feed; [Deployment](/guides/deploy/) sets a real access token.
 
 </div>
 
@@ -85,29 +85,25 @@ Only the episodes become items, each with its audio file attached. Menus and acc
     Every feed has a `.rss` and a `.json` link. Audio and video files on a page are attached as enclosures, so
     podcast apps can play them.
   </Card>
-  <Card title="29 languages and legacy encodings" icon="translate">
-    Recognizes navigation, ads and "read more" labels in 29 languages. Decodes common legacy encodings,
+  <Card title="29 languages and regional encodings" icon="translate">
+    Recognizes navigation, ads and "read more" labels in 29 languages. Decodes common regional encodings,
     including Shift_JIS, GBK, Big5 and Windows-1250 to 1258.
   </Card>
   <Card title="One tap from the page you're reading" icon="external">
     A bookmarklet, an iOS Share Sheet shortcut and the Android share sheet open your instance with the URL
-    filled in. See [OS integration](/web-application/guides/os-integration/).
+    filled in. See [OS integration](/guides/browser-and-phone/).
   </Card>
   <Card title="Customize first, YAML if needed" icon="pencil">
-    Choose items in the browser workspace with [Customize](/web-application/guides/customize-feed/) and hide
-    items by keyword. For anything else, write a [YAML config](/creating-custom-feeds/).
+    Choose items in the browser workspace with [Customize](/guides/customize-a-feed/) and hide items by
+    keyword. For anything else, write a [YAML config](/guides/write-a-feed-config/).
   </Card>
 </CardGrid>
 
 <div class="landing-strip">
 
-## Built for unattended operation
+## Operation
 
-- When the page shows no date, the publish date is read from the link if the URL contains one.
-- One compose file, an access token you set, health checks and JSON logs. See [Monitoring](/web-application/reference/monitoring/).
-- Rate-limited (429) and unavailable (503) responses are retried.
-- Sponsored items are dropped by default.
-- [Customize](/web-application/guides/customize-feed/) and YAML cover the pages auto-detection misses.
+One compose file, an access token you set, health checks and JSON logs. See [Monitoring](/reference/web/monitoring/).
 
 </div>
 
@@ -116,17 +112,17 @@ Only the episodes become items, each with its audio file attached. Menus and acc
 <div class="landing-agents">
   <div>
 
-`html2rss mcp` starts an MCP server with nine tools, over stdio for clients such as Cursor and Claude Desktop.
+`html2rss mcp` starts an MCP server with twelve tools, over stdio for clients such as Cursor and Claude Desktop.
 
 Use `scrape` to get articles now. To save a reusable feed, call `capture`, then `test`, then `apply`.
 
 Every result is one JSON envelope whose `next_step` tells the agent what to call next.
 
 <div class="landing-actions">
-  <LinkButton href="/ruby-gem/guides/ai-agent-workflows/" variant="primary">
+  <LinkButton href="/guides/agent-workflows/" variant="primary">
     Connect an agent
   </LinkButton>
-  <LinkButton href="/ruby-gem/reference/mcp-server/" variant="minimal">
+  <LinkButton href="/reference/mcp/" variant="minimal">
     MCP reference
   </LinkButton>
 </div>
@@ -150,17 +146,17 @@ Every result is one JSON envelope whose `next_step` tells the agent what to call
 
 ## Typical uses
 
-- Follow a company blog or newsroom that has no RSS link.
-- Follow a product's changelog or release notes.
-- Watch a job board or forum category.
-- Follow a news site that offers no feed.
+- A project's release page, such as `https://github.com/html2rss/html2rss/releases`, as a feed of versions.
+- A company newsroom or blog index with no RSS link.
+- A vendor's security advisory listing.
+- A job board category or forum section.
 
 <ul class="landing-links">
   <li>
     <a href="/feed-directory/">Feed Directory</a>
   </li>
   <li>
-    <a href="/ruby-gem/">Ruby Gem &amp; CLI</a>
+    <a href="/reference/cli/">CLI</a>
   </li>
   <li>
     <a href="https://github.com/orgs/html2rss/discussions">GitHub Discussions</a>

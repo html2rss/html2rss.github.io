@@ -1,0 +1,41 @@
+---
+title: Parameters
+description: "Use %<name>s placeholders in channel and headers values, and fill them with --params or parameter defaults."
+sidebar:
+  order: 6
+---
+
+import { Code } from "@astrojs/starlight/components";
+
+Use `%<name>s` placeholders in `channel` and `headers` values when feeds share a structure but differ by URL or header.
+
+<Code
+  code={`
+  channel:
+    url: "https://example.com/blog/%<id>s.html"
+  headers:
+    X-Something: "%<foo>s"
+  auto_source: {}
+  parameters:
+    id:
+      type: string
+      default: "1"
+    foo:
+      type: string
+      default: bar
+  `}
+  lang="yaml"
+/>
+
+Pass values when you run the config:
+
+<Code code={`html2rss apply the_feed_config.yml --params id:42 foo:bar`} lang="bash" />
+
+## Rules
+
+- Substitution applies to `channel` and `headers` only. Selectors are not parameterized.
+- `parameters.<name>.default` supplies a value when the caller passes none. Values passed with `--params` override it.
+- A placeholder with neither a passed value nor a default fails the build with a missing-parameter error.
+- Declare every parameter under `parameters:` with `type: string` and a `default` in configs that ship in [html2rss-configs](https://github.com/html2rss/html2rss-configs); its fetch tests use each default.
+
+See [Requests](/reference/config/requests/) for where headers apply.
