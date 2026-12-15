@@ -16,7 +16,7 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid, Code } from "@astrojs/starlight/components";
+import { Card, CardGrid, Code, LinkButton } from "@astrojs/starlight/components";
 
 <div class="landing-quickstart">
 
@@ -110,6 +110,43 @@ Only the episodes become items, each with its audio file attached. Menus and acc
 
 </div>
 
+<h2 id="built-for-agents">Built for agents</h2>
+
+<div class="landing-agents">
+  <div>
+
+`html2rss mcp` starts an MCP server with nine tools, over stdio for clients such as Cursor and Claude Desktop.
+
+Use `scrape` to get articles now. To save a reusable feed, call `capture`, then `test`, then `apply`.
+
+Every result is one JSON envelope whose `next_step` tells the agent what to call next.
+
+<div class="landing-actions">
+  <LinkButton href="/ruby-gem/guides/ai-agent-workflows/" variant="primary">
+    Connect an agent
+  </LinkButton>
+  <LinkButton href="/ruby-gem/reference/mcp-server/" variant="minimal">
+    MCP reference
+  </LinkButton>
+</div>
+
+  </div>
+  <div>
+
+<Code
+  code={`
+  html2rss mcp
+  # each tool answers with one JSON envelope, for example:
+  # {"ok": true, "next_step": "test", "guidance": "...", "payload": {...}}
+`}
+  lang="bash"
+  title="mcp"
+  wrap
+/>
+
+  </div>
+</div>
+
 ## Typical uses
 
 - Follow a news site that offers no feed.
@@ -123,9 +160,6 @@ Only the episodes become items, each with its audio file attached. Menus and acc
   </li>
   <li>
     <a href="/ruby-gem/">Ruby Gem &amp; CLI</a>
-  </li>
-  <li>
-    <a href="/ruby-gem/guides/ai-agent-workflows/">AI Agent Workflows &amp; MCP</a>
   </li>
   <li>
     <a href="https://github.com/orgs/html2rss/discussions">GitHub Discussions</a>

@@ -275,3 +275,29 @@
     font-size: 0.64rem;
   }
 }
+
+/* Agents section. */
+[data-has-hero] .landing-agents {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 1rem;
+}
+
+[data-has-hero] .landing-agents > div {
+  min-width: 0;
+}
+
+[data-has-hero] .landing-agents .landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 50rem) {
+  [data-has-hero] .landing-agents {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+  }
+}
