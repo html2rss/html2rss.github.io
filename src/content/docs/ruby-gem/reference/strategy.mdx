@@ -27,6 +27,8 @@ Gates, defaults, and Status fields: [Auto Source — Entry URL resolution](/ruby
 
 Auto fallback shares one request budget across all strategy attempts. The baseline reserves a NativeFeed follow-up slot and, when entry resolution is enabled, `max_probes` probe slots. Raise `request.max_requests` (or `--max-requests`) when builds exhaust the budget.
 
+When the plain fetch of a URL times out under `auto` and a Botasaurus fallback is configured, later `auto` runs for the same URL skip the plain fetch for five minutes and go straight to Botasaurus. The memo is per process. The skipped attempt appears in `strategy_attempts` with `skipped: :recent_timeout`. Explicit strategies never use it.
+
 Under `auto`, `Html2rss.feed_result(...).status` exposes scrape telemetry: `selected_strategy`, `attempt_count`, `strategy_attempts`, and when resolution ran `entry_url`, `scrape_url`, and `entry_resolution` (see [Managing Feed Configs](/ruby-gem/guides/managing-feed-configs/#ruby-api-feedresult)). Strategy selection is also visible at `LOG_LEVEL=info` (hidden at the default `LOG_LEVEL=warn`).
 
 ## `default`
@@ -34,6 +36,12 @@ Under `auto`, `Html2rss.feed_result(...).status` exposes scrape telemetry: `sele
 `default` is the fixed direct-request mode. It does not execute JavaScript. Keep `auto` unless you are diagnosing fetch behavior or must prevent browser rendering.
 
 When no custom `User-Agent` header is supplied in `headers`, html2rss sends `html2rss/<VERSION>`. The shared request policy enforces redirect, request, timeout, and private-network safeguards and accepts supported compressed HTML responses.
+
+The transport decodes each HTML response to UTF-8 by the WHATWG rules: a byte order mark, then the `Content-Type` charset, then a `<meta>` charset, then UTF-8. Unknown labels are ignored.
+
+It retries a request that failed transiently: HTTP `408`, `429` and `5xx` (except `501` and `505`), a reset connection, and a truncated body. It waits 1, 2, then 4 seconds, for up to 3 retries. A `Retry-After` header can lengthen the wait, up to 60 seconds. A retry runs only when the wait fits in the time left of the request deadline; otherwise the last outcome stands (a `429` raises `BlockedSurfaceDetected`). A retry does not use another slot of `request.max_requests`.
+
+Headers you configure, plus `Cookie` and `Authorization`, go only to the origin of the requested page. After a redirect to another origin, and on feeds or pages followed from another origin, only html2rss's own safe headers are sent. Compressed bodies (gzip, deflate, brotli) are inflated within a size limit; a body that fails to inflate raises `MalformedResponse`.
 
 Since 0.30.0 the default transport is HTTPX, which speaks HTTP/2 where the site offers it. Existing configs need no change.
 
@@ -79,6 +87,7 @@ Supported `request.botasaurus` options (unknown keys are rejected):
 - `wait_for_selector` (string)
 - `wait_timeout_seconds` (integer `1..30`; omit to use the scrape-API default of `15`; counts against post-boot **work** budget on the scraper, not browser boot)
 - `scroll` (boolean)
+- `caller` (string; an optional label for why the page is fetched, forwarded to the scrape API, which logs it with its timings. It changes neither the result nor the response cache key)
 - `block_images` (boolean)
 - `block_images_and_css` (boolean)
 - `block_trackers` (boolean)
@@ -156,10 +165,10 @@ Every strategy that makes network requests checks the requested URL against the 
 - **Embedded IPv4 addresses are checked.** An IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) is judged by the IPv4 address inside it. So are NAT64 (`64:ff9b::/96`) and 6to4 (`2002::/16`) addresses.
 - **Teredo and local-use NAT64 are denied.** The `2001::/32` and `64:ff9b:1::/48` prefixes are never reachable.
 - **IPv6-only networks work.** Sites reached through DNS64/NAT64 resolve and fetch as normal (0.35.0 and later). If the installed HTTPX version is untested for this, NAT64 support switches off and the guard denies the whole NAT64 prefix instead of loosening.
-- **Hosts are validated strictly.** An IPv4 literal with a leading zero (`01.2.3.4`), a numeric pseudo-host, or an IPv6 literal with a zone id is rejected as an invalid URL.
+- **Hosts are validated strictly.** An IPv4 literal with a leading zero (`01.2.3.4`), a numeric pseudo-host, or an IPv6 literal with a zone id is rejected as an invalid URL. A host whose last label is numeric or `0x…` but is not a canonical IP address is denied without a lookup. An `http(s)` URL without a host is invalid.
 - **Bad links are skipped.** A `javascript:` or `mailto:` pager link is not followed. A malformed link on a page is skipped, and the rest of the feed is still built.
 
-Rejected URLs raise `Html2rss::Url::InvalidUrlError`. Denied targets raise `PrivateNetworkDenied`, whose `kind` is `:blocked`. See [Ruby API: Error handling](/ruby-gem/reference/ruby-api/#error-handling).
+Rejected URLs raise `Html2rss::InvalidUrl`. Denied targets raise `PrivateNetworkDenied`, whose `kind` is `:private_network`. See [Ruby API: Error handling](/ruby-gem/reference/ruby-api/#error-handling).
 
 ## Request Structure
 
