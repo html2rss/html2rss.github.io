@@ -113,3 +113,16 @@ describe('real docs collection', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('mdxToMarkdown DockerComposeSnippet', () => {
+  it('renders the variant as an indented yaml fence', () => {
+    const out = mdxToMarkdown('- Run:\n  <DockerComposeSnippet variant="productionCaddy" />\n- Next');
+    expect(out).toMatch(/^- Run:\n {2}```yaml\n {2}services:/);
+    expect(out).toContain('caddy:2-alpine');
+    expect(out).toContain('reverse-proxy');
+    expect(out).toContain('  ```\n- Next');
+  });
+  it('throws on an unknown variant', () => {
+    expect(() => mdxToMarkdown('<DockerComposeSnippet variant="nope" />')).toThrow(/nope/);
+  });
+});
