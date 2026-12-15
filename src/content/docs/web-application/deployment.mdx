@@ -58,7 +58,7 @@ To pin the version, edit the `image:` line in `docker-compose.yml` to `html2rss/
 
 ### Caches and reverse proxies
 
-Browser navigations to a feed URL are redirected (`303`) to the [feed page](/web-application/guides/feed-page/), while feed readers and `curl` get the feed bytes from the same URL. Feed responses therefore send `Vary: Sec-Fetch-Dest, Sec-Fetch-Mode`. A cache or reverse proxy in front of html2rss-web must honor `Vary` or pass these request headers through, or a browser can receive cached feed bytes (or a reader the cached redirect). Caddy's `reverse_proxy` does both by default. html2rss-web no longer serves `/rss.xsl`, `/feed.css` or `/feed-page.js`, so proxy rules for them can go.
+Browser navigations to a feed URL are redirected (`303`) to the [feed page](/web-application/guides/feed-page/), while feed readers and `curl` get the feed bytes from the same URL. Feed responses therefore send `Vary: Sec-Fetch-Dest, Sec-Fetch-Mode`. A cache or reverse proxy in front of html2rss-web must honor `Vary` or pass these request headers through, or a browser can receive cached feed bytes (or a reader the cached redirect). Caddy's `reverse_proxy` caches nothing and forwards these headers, so the Caddy setup below needs no change; only a caching layer (a CDN, nginx `proxy_cache`) must vary on them. html2rss-web no longer serves `/rss.xsl`, `/feed.css` or `/feed-page.js`, so proxy rules for them can go.
 
 ## Public HTTPS (Caddy example)
 
