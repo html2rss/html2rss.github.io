@@ -25,7 +25,7 @@ const SUMMARY =
   "html2rss brings back RSS. It's an open source project with decentralised instances. These instances generate RSS feeds for websites which do not offer them.";
 
 /** Keeps the Feed Directory (a client-side app, not prose) out of both files. */
-const EXCLUDED_PREFIXES = ['feed-directory', 'index'];
+export const EXCLUDED_PREFIXES = ['feed-directory', 'index'];
 
 const SECTIONS: Section[] = [
   { title: 'Getting Started', prefixes: ['getting-started'] },
@@ -115,7 +115,13 @@ function renderCodeComponents(body: string): string {
     const end = body.indexOf('/>', j);
     if (end === -1) break;
     const lang = body.slice(j, end).match(/lang="([^"]*)"/)?.[1] ?? '';
-    out += `${body.slice(i, m.index)}\`\`\`${lang}\n${dedent(code)}\n\`\`\``;
+    const lineStart = body.lastIndexOf('\n', m.index) + 1;
+    const lead = body.slice(lineStart, m.index);
+    const indent = /^[ \t]*$/.test(lead) ? lead : '';
+    const block = [`\`\`\`${lang}`, ...dedent(code).split('\n'), '\`\`\`']
+      .map((l, n) => (n === 0 || !l ? l : indent + l))
+      .join('\n');
+    out += `${body.slice(i, m.index)}${block}`;
     i = end + 2;
     open.lastIndex = i;
   }
@@ -124,11 +130,18 @@ function renderCodeComponents(body: string): string {
 
 /** MDX to plain Markdown: drops imports/exports and unrenderable components, keeps their text. */
 export function mdxToMarkdown(body: string): string {
+  const tag = new RegExp(`<(${COMPONENTS})\\b(?:[^>"'{/]|/(?!>)|"[^"]*"|'[^']*'|\\{[^}]*\\})*(/?)>`, 'g');
+  // Odd chunks are fenced code and pass through untouched.
   const text = renderCodeComponents(body)
-    .replace(/^(?:import|export)\s.*$/gm, '')
-    .replace(new RegExp(`<(${COMPONENTS})\\b[^>]*?(/?)>`, 'gs'), (_m, name: string, self: string) =>
-      self ? '' : `<${name}>`
-    );
+    .split(/(^[ \t]*```[\s\S]*?^[ \t]*```[^\n]*$)/m)
+    .map((chunk, n) =>
+      n % 2
+        ? chunk
+        : chunk
+            .replace(/^(?:import|export)\s.*$/gm, '')
+            .replace(tag, (_m, name: string, self: string) => (self ? '' : `<${name}>`))
+    )
+    .join('');
   const out: string[] = [];
   let fenced = false;
   let depth = 0;

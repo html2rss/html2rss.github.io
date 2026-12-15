@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  EXCLUDED_PREFIXES,
   generateLlmsFullTxt,
   generateLlmsTxt,
   mdxToMarkdown,
@@ -71,6 +72,20 @@ describe('generateLlmsFullTxt', () => {
   });
 });
 
+describe('mdxToMarkdown fences', () => {
+  it('indents every fence line to the Code tag indentation', () => {
+    const out = mdxToMarkdown('- Check:\n  <Code code={`a\nb`} lang="bash" />\n- Next');
+    expect(out).toBe('- Check:\n  ```bash\n  a\n  b\n  ```\n- Next');
+  });
+  it('leaves fenced blocks verbatim', () => {
+    const fence = '```js\nimport x from "y";\nexport const y = 1;\n<Card title="t">\n```';
+    expect(mdxToMarkdown(`${fence}\n\ntext`)).toBe(`${fence}\n\ntext`);
+  });
+  it('strips tags whose attributes contain >', () => {
+    expect(mdxToMarkdown('<Card title="a > b" onx={(x) => x}>\nHi\n</Card>')).toBe('Hi');
+  });
+});
+
 describe('helpers', () => {
   it('rewrites links and drops relative images', () => {
     expect(rewriteMarkdownLinks('[a](/x/#h) ![alt](./i.png)', 'https://e.org')).toBe(
@@ -89,7 +104,7 @@ describe('real docs collection', () => {
     .map((f) => f.replace(/\.mdx?$/, '').replace(/\/index$/, ''));
 
   it('maps every non-excluded page to a section', () => {
-    const real = ids.filter((id) => id !== 'index' && !id.startsWith('feed-directory'));
+    const real = ids.filter((id) => !EXCLUDED_PREFIXES.some((p) => id === p || id.startsWith(`${p}/`)));
     const out = generateLlmsTxt(
       real.map((id) => doc(id, id)),
       { siteUrl: 'https://example.org' }
