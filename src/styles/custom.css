@@ -1,0 +1,187 @@
+/* Landing page only: every rule is scoped to [data-has-hero] (the splash hero page). */
+
+[data-has-hero] {
+  /* Light: #B84C00 is 5.16:1 on white (AA text); white text on it is 5.16:1. */
+  --landing-accent: #b84c00;
+  --landing-accent-hover: #963d00;
+  --landing-accent-on: #ffffff;
+  --landing-rule: #d95d00;
+  --landing-border: var(--sl-color-gray-5);
+  --sl-color-accent: var(--landing-accent);
+  --sl-color-text-accent: var(--landing-accent);
+  --sl-color-accent-high: var(--landing-accent-hover);
+}
+
+[data-has-hero][data-theme="dark"] {
+  /* Dark: #FF8800 is 7.41:1 on #17181c; black text on it is 8.77:1. */
+  --landing-accent: #ff8800;
+  --landing-accent-hover: #ffa033;
+  --landing-accent-on: #000000;
+  --landing-rule: #ff8800;
+  --sl-color-accent: var(--landing-accent);
+  --sl-color-text-accent: var(--landing-accent);
+  --sl-color-accent-high: var(--landing-accent-hover);
+}
+
+[data-has-hero] .hero {
+  padding-block: clamp(2rem, 6vw, 4.5rem) clamp(1.5rem, 3vw, 2.5rem);
+}
+
+[data-has-hero] .hero h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+[data-has-hero] .sl-link-button.primary {
+  background: var(--landing-accent);
+  border-color: var(--landing-accent);
+  color: var(--landing-accent-on);
+  font-weight: 600;
+}
+
+[data-has-hero] .sl-link-button.primary:hover {
+  background: var(--landing-accent-hover);
+  border-color: var(--landing-accent-hover);
+}
+
+[data-has-hero] .sl-link-button.minimal {
+  padding: 0.9rem 1.25rem;
+  border: 1px solid var(--landing-border);
+  color: var(--sl-color-white);
+}
+
+[data-has-hero] .sl-link-button.minimal:hover {
+  border-color: var(--landing-accent);
+}
+
+[data-has-hero] .sl-markdown-content a:not(.sl-link-button) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+[data-has-hero] .sl-markdown-content h2 {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+  padding-top: 0.75rem;
+  border-top: 2px solid var(--landing-rule);
+  font-size: var(--sl-text-2xl);
+  letter-spacing: -0.01em;
+}
+
+/* Proof block: Docker snippet beside the input to output preview. */
+[data-has-hero] .landing-proof {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 64rem) {
+  [data-has-hero] .landing-proof {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-has-hero] .sl-markdown-content .landing-proof > div {
+  min-width: 0;
+  margin-top: 0;
+}
+
+[data-has-hero] .sl-markdown-content .landing-proof h3 {
+  margin-top: 0;
+  font-size: var(--sl-text-lg);
+}
+
+[data-has-hero] .landing-input {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--landing-border);
+  border-left: 3px solid var(--landing-rule);
+  font-size: var(--sl-text-sm);
+  overflow-wrap: anywhere;
+}
+
+[data-has-hero] .landing-input p {
+  margin: 0;
+}
+
+[data-has-hero] .landing-input p + p {
+  margin-top: 0.25rem;
+  color: var(--sl-color-gray-3);
+}
+
+/* Card grid: 3 columns desktop, 2 tablet, 1 mobile. */
+[data-has-hero] .card-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 50rem) {
+  [data-has-hero] .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 72rem) {
+  [data-has-hero] .card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+[data-has-hero] .card-grid .card {
+  border: 1px solid var(--landing-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-has-hero] .card-grid .card .title {
+  font-size: var(--sl-text-base);
+  font-weight: 600;
+}
+
+[data-has-hero] .card-grid .card .icon {
+  border-color: var(--landing-border);
+  border-radius: 0;
+  color: var(--landing-accent);
+}
+
+/* Reliability strip. */
+[data-has-hero] .landing-strip {
+  margin-top: 2rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--landing-border);
+  border-left: 3px solid var(--landing-rule);
+}
+
+[data-has-hero] .landing-strip h3 {
+  margin: 0 0 0.5rem;
+  font-size: var(--sl-text-base);
+}
+
+[data-has-hero] .landing-strip ul {
+  display: grid;
+  gap: 0.25rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--sl-text-sm);
+}
+
+[data-has-hero] .landing-strip li {
+  margin: 0;
+}
+
+/* Link bar: one row on desktop, wraps on small screens. */
+[data-has-hero] .landing-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 2.5rem 0 0;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--landing-border);
+  list-style: none;
+  font-weight: 600;
+}
+
+[data-has-hero] .landing-links li {
+  margin: 0;
+}
