@@ -1,3 +1,5 @@
+import { composeSnippets } from '../data/docker';
+
 /**
  * Pure generator for /llms.txt and /llms-full.txt (llmstxt.org).
  * Routes in src/pages load the `docs` collection and pass entries here.
@@ -42,7 +44,7 @@ const SECTIONS: Section[] = [
   { title: 'Optional', prefixes: ['about', 'get-involved/'] },
 ];
 
-const COMPONENTS = 'Aside|Steps|Tabs|TabItem|Card|CardGrid|LinkButton|DockerComposeSnippet|FeedDirectory';
+const COMPONENTS = 'Aside|Steps|Tabs|TabItem|Card|CardGrid|LinkButton|FeedDirectory';
 
 function resolveBaseUrl(siteUrl?: string | URL): string {
   return (siteUrl ?? 'https://html2rss.github.io').toString().replace(/\/$/, '');
@@ -95,6 +97,24 @@ function joinStringLiterals(expr: string): string {
     .join('');
 }
 
+function fence(lang: string, code: string, indent: string): string {
+  return [`\`\`\`${lang}`, ...code.split('\n'), '\`\`\`']
+    .map((l, n) => (n === 0 || !l ? l : indent + l))
+    .join('\n');
+}
+
+/** Replace `<DockerComposeSnippet variant="x" />` with the variant's yaml; an unknown variant throws. */
+function renderComposeSnippets(chunk: string): string {
+  return chunk.replace(
+    /^([ \t]*)<DockerComposeSnippet\s+variant="([^"]*)"\s*\/>/gm,
+    (_m, indent: string, variant: string) => {
+      if (!Object.hasOwn(composeSnippets, variant))
+        throw new Error(`Unknown DockerComposeSnippet variant: ${variant}`);
+      return indent + fence('yaml', composeSnippets[variant as keyof typeof composeSnippets], indent);
+    }
+  );
+}
+
 /** Replace `<Code code={...} lang="x" />` with a fenced block. */
 function renderCodeComponents(body: string): string {
   let out = '';
@@ -118,10 +138,7 @@ function renderCodeComponents(body: string): string {
     const lineStart = body.lastIndexOf('\n', m.index) + 1;
     const lead = body.slice(lineStart, m.index);
     const indent = /^[ \t]*$/.test(lead) ? lead : '';
-    const block = [`\`\`\`${lang}`, ...dedent(code).split('\n'), '\`\`\`']
-      .map((l, n) => (n === 0 || !l ? l : indent + l))
-      .join('\n');
-    out += `${body.slice(i, m.index)}${block}`;
+    out += `${body.slice(i, m.index)}${fence(lang, dedent(code), indent)}`;
     i = end + 2;
     open.lastIndex = i;
   }
@@ -137,7 +154,7 @@ export function mdxToMarkdown(body: string): string {
     .map((chunk, n) =>
       n % 2
         ? chunk
-        : chunk
+        : renderComposeSnippets(chunk)
             .replace(/^(?:import|export)\s.*$/gm, '')
             .replace(tag, (_m, name: string, self: string) => (self ? '' : `<${name}>`))
     )
