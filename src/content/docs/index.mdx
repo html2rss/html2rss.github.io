@@ -3,6 +3,8 @@ title: "Turn web pages into RSS feeds"
 description: "Paste a page URL, get an RSS or JSON Feed for your reader. Works on sites without a feed. Self-hosted with Docker."
 ---
 
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
 Paste a page URL, get a feed URL for your reader. html2rss works on sites that publish no feed. You run it yourself with Docker.
 
 ## Start here
@@ -12,17 +14,46 @@ Paste a page URL, get a feed URL for your reader. html2rss works on sites that p
 
 ## What it handles
 
-- **No selectors to write.** Paste a page address; menus, account links and privacy links are left out of the feed, and no CSS is needed. [How auto-source works](/ruby-gem/reference/auto-source/).
-- **29 languages.** It recognises navigation, ads and "read more" labels in 29 languages. It does not translate. [Language support](/ruby-gem/reference/language-support/).
-- **Legacy encodings.** Old pages come out readable, not garbled: a Windows-1258 Vietnamese page shows "Tiếng Việt Đă €". It decodes the encodings browsers support, such as Shift_JIS, GBK, Big5, Windows-1250 to Windows-1258 and KOI8-R. A few rare ones (such as HZ and ISO-2022-KR) are not decoded.
-- **Podcasts and media.** Episode pages become feed items with the audio or video file attached, such as an `audio/mpeg` enclosure pointing to `harbor-hour-41.mp3`, so podcast apps can play them.
-- **A real browser when needed.** html2rss retries in a real browser when a plain fetch is blocked, times out or finds nothing. The browser service is part of the [Getting Started](/getting-started/) setup. [Fetch strategies](/ruby-gem/reference/strategy/).
-- **RSS or JSON Feed.** Subscribe with whichever link your reader prefers: `.rss` or `.json`.
-- **Self-hosted.** It runs on your own machine with Docker. [Getting Started](/getting-started/), [Deployment](/web-application/deployment/).
+<CardGrid>
+  <Card title="Feeds without writing selectors" icon="rocket">
+    Paste a page address. Menus, account links and privacy links stay out of the feed, and you write no CSS.
+    [Create a feed from a URL](/web-application/guides/use-automatic-feed-generation/).
+  </Card>
+  <Card title="Feeds from sites in 29 languages" icon="translate">
+    It recognises navigation, ads and "read more" labels in 29 languages. It does not translate. [Try the Feed
+    Directory](/feed-directory/) · [Language details](/ruby-gem/reference/language-support/).
+  </Card>
+  <Card title="Old pages read correctly" icon="document">
+    Legacy encodings come out readable, not garbled: a Windows-1258 Vietnamese page shows "Tiếng Việt Đă €".
+    Shift_JIS, GBK, Big5, Windows-1250 to Windows-1258 and KOI8-R are decoded; a few rare ones (HZ,
+    ISO-2022-KR) are not. [Create a feed from a URL](/web-application/guides/use-automatic-feed-generation/).
+  </Card>
+  <Card title="Podcast pages become podcast feeds" icon="seti:audio">
+    Episode pages become feed items with the audio or video file attached, such as an `audio/mpeg` enclosure
+    pointing to `harbor-hour-41.mp3`, so podcast apps can play them. [Create a feed from a
+    URL](/web-application/guides/use-automatic-feed-generation/).
+  </Card>
+  <Card title="Pages that block simple fetches still work" icon="laptop">
+    html2rss retries in a real browser when a plain fetch is blocked, times out or finds nothing. The browser
+    service is part of the [Getting Started](/getting-started/) setup. [Fetch strategy
+    details](/ruby-gem/reference/strategy/).
+  </Card>
+  <Card title="Subscribe in RSS or JSON Feed" icon="rss">
+    Every feed has a `.rss` and a `.json` link. Pick the one your reader prefers. [Getting
+    Started](/getting-started/).
+  </Card>
+  <Card title="Runs on your own server" icon="setting">
+    Self-host with Docker. Start with [Getting Started](/getting-started/), then set real tokens in
+    [Deployment](/web-application/deployment/). [Monitoring](/web-application/reference/monitoring/) covers
+    logs and error reports.
+  </Card>
+</CardGrid>
 
-**It also handles the boring parts.** Items get a publish date from the link when the page shows none (`/2026/11/20/slug` becomes 2026-11-20). Sponsored items are dropped. A site that answers 503 or 429 is retried before the feed fails. In Customize you can hide items whose title or link contains a word.
+**It also handles the boring parts.** Items get a publish date from the link when the page shows none (`/2026/11/20/slug` becomes 2026-11-20). Sponsored items are dropped. A site that answers 503 or 429 is retried before the feed fails. In [Customize](/web-application/guides/customize-feed/) you can hide items whose title or link contains a word.
 
-**When auto-detection misses a page,** fix it in Customize first. [YAML configs](/creating-custom-feeds/) are the escape hatch for the rest.
+:::tip[When auto-detection misses a page, use Customize]
+[Customize a generated feed](/web-application/guides/customize-feed/) in the feed workspace: choose the items yourself, hide items whose title or link contains a word, or keep sponsored items. [YAML configs](/creating-custom-feeds/) are the escape hatch for the rest.
+:::
 
 ## Typical uses
 
