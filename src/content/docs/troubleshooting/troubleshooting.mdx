@@ -153,7 +153,7 @@ Common configuration-related errors:
 - **`BOTASAURUS_SCRAPER_URL is required for strategy=botasaurus.`:** Set `BOTASAURUS_SCRAPER_URL` to your Botasaurus scrape API base URL when using `--strategy botasaurus`.
 - **`BOTASAURUS_SCRAPER_URL is invalid`:** Fix the URL format and retry.
 - **`Configuration must include at least 'selectors' or 'auto_source'`:** You need to specify either manual selectors or enable auto-source.
-- **`stylesheet.type invalid`:** Only `text/css` and `text/xsl` are supported for stylesheets.
+- **`stylesheet.type invalid`:** Types other than `text/css` and `text/xsl` are rejected. Use `text/css`. `text/xsl` still validates but is deprecated: its `<?xml-stylesheet?>` line is omitted from the feed. See [Stylesheets](/ruby-gem/reference/stylesheets/#deprecated-textxsl).
 - **`request.botasaurus` validation:** Unknown keys are rejected. Valid scroll, window size, and wait-timeout shapes are documented in [Strategy — Botasaurus](/ruby-gem/reference/strategy/#botasaurus).
 
 ### Empty Feeds On IPv6-Only Hosts
