@@ -1,5 +1,5 @@
 ---
-title: Scraping JSON Responses
+title: JSON responses
 description: "How html2rss turns a JSON response into XML so CSS selectors can select its keys."
 sidebar:
   order: 8
@@ -95,4 +95,4 @@ The converted document is parsed as XML, so every key is an element you can sele
   lang="yaml"
 />
 
-Send an `Accept` header when the API negotiates content. See [Headers and request options](/reference/config/requests/). A JSON response that holds a feed or article arrays can also run through [`auto_source`](/reference/config/auto-source/) with no selectors.
+Send an `Accept` header when the API negotiates content. See [Requests](/reference/config/requests/). A JSON response that holds a feed or article arrays can also run through [`auto_source`](/reference/config/auto-source/) with no selectors.

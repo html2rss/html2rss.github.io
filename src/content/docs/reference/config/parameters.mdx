@@ -1,5 +1,5 @@
 ---
-title: Dynamic parameters
+title: Parameters
 description: "Use %<name>s placeholders in channel and headers values, and fill them with --params or parameter defaults."
 sidebar:
   order: 6
@@ -38,4 +38,4 @@ Pass values when you run the config:
 - A placeholder with neither a passed value nor a default fails the build with a missing-parameter error.
 - Declare every parameter under `parameters:` with `type: string` and a `default` in configs that ship in [html2rss-configs](https://github.com/html2rss/html2rss-configs); its fetch tests use each default.
 
-See [Headers and request options](/reference/config/requests/) for where headers apply.
+See [Requests](/reference/config/requests/) for where headers apply.

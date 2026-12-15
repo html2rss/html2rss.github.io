@@ -1,6 +1,6 @@
 ---
-title: "HTTP API"
-description: "The html2rss-web HTTP API: create feeds, read the catalog, check health."
+title: HTTP API
+description: "The html2rss-web HTTP API: create feeds, read the Feed Directory, check health."
 sidebar:
   order: 2
 ---
@@ -11,15 +11,15 @@ The API lives under `/api/v1` on your instance and speaks JSON. The full contrac
 
 ## Endpoints
 
-| Endpoint                                                              | Auth                  | Purpose                                                                                                                                                                               |
-| --------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1`                                                         | optional bearer token | Instance metadata: feed creation, catalog, Customize.                                                                                                                                 |
-| `POST /api/v1/feeds`                                                  | bearer token          | [Create a feed](#create-a-feed).                                                                                                                                                      |
-| `GET /api/v1/feeds/<token>`                                           | the token in the URL  | Render a created feed.                                                                                                                                                                |
-| `POST /api/v1/feeds/validate`, `/feeds/preview`, `/feeds/suggestions` | bearer token          | [Customize](#customize-endpoints).                                                                                                                                                    |
-| `GET /api/v1/configs`                                                 | none                  | Feed Directory catalog. [`CONFIG_CATALOG_ENABLED`](/reference/web/env-variables/#config_catalog_enabled) turns it off with `404` and `catalog_disabled`. Answers CORS for any origin. |
-| `GET /api/v1/strategies`                                              | none                  | Fetch strategies you can pass as `strategy`: `default` and `botasaurus`.                                                                                                              |
-| `GET /api/v1/health/live`, `/health/ready`, `GET /api/v1/health`      | none, none, bearer    | See [Monitoring](/reference/web/monitoring/#health-endpoints).                                                                                                                        |
+| Endpoint                                                              | Auth                  | Purpose                                                                                                                                                                       |
+| --------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1`                                                         | optional bearer token | Instance metadata: feed creation, Feed Directory, Customize.                                                                                                                  |
+| `POST /api/v1/feeds`                                                  | bearer token          | [Create a feed](#create-a-feed).                                                                                                                                              |
+| `GET /api/v1/feeds/<token>`                                           | the token in the URL  | Render a created feed.                                                                                                                                                        |
+| `POST /api/v1/feeds/validate`, `/feeds/preview`, `/feeds/suggestions` | bearer token          | [Customize](#customize-endpoints).                                                                                                                                            |
+| `GET /api/v1/configs`                                                 | none                  | Feed Directory. [`CONFIG_CATALOG_ENABLED`](/reference/web/env-variables/#config_catalog_enabled) turns it off with `404` and `catalog_disabled`. Answers CORS for any origin. |
+| `GET /api/v1/strategies`                                              | none                  | Fetch strategies you can pass as `strategy`: `default` and `botasaurus`.                                                                                                      |
+| `GET /api/v1/health/live`, `/health/ready`, `GET /api/v1/health`      | none, none, bearer    | See [Monitoring](/reference/web/monitoring/#health-endpoints).                                                                                                                |
 
 `GET /api/v1/openapi.yaml` redirects with `301` to `/openapi.yaml`.
 
@@ -80,4 +80,4 @@ Failures return `{"success": false, "error": {...}}` with `code`, `message`, `ki
 | 503    | `SCRAPER_UNAVAILABLE`, `SCRAPER_UNCONFIGURED`, `SERVICE_UNAVAILABLE` | The scraper is down or not configured, or the instance is busy.                             |
 | 504    | `GATEWAY_TIMEOUT`                                                    | The target site was too slow.                                                               |
 
-Rate limits and `Retry-After` values are in [ENV variables](/reference/web/env-variables/#limits-and-caching).
+Rate limits and `Retry-After` values are in [Environment variables](/reference/web/env-variables/#limits-and-caching).

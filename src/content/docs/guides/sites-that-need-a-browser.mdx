@@ -13,24 +13,26 @@ With `strategy: auto`, the default, html2rss fetches the page with a plain reque
 
 Without `BOTASAURUS_SCRAPER_URL`, a page that needs a browser fails with `BotasaurusNotConfigured`.
 
-## Check the setup
+## Run it for the CLI
 
-Point the CLI at the service and run the check:
+Start the service with Docker, point the shell that runs `html2rss` at it, and run the check:
 
 <Code
   code={`
-  BOTASAURUS_SCRAPER_URL=http://localhost:4010 html2rss doctor botasaurus
+  docker run -d -p 127.0.0.1:4010:4010 html2rss/botasaurus-scrape-api:latest
+  export BOTASAURUS_SCRAPER_URL=http://127.0.0.1:4010
+  html2rss doctor botasaurus
 `}
   lang="bash"
 />
 
-It exits `0` when the service answers. Add `--sample <url>` to run a test scrape of a page. See [`doctor`](/reference/cli/#doctor).
+It prints a JSON result per check and exits `0` when the service answers; without `BOTASAURUS_SCRAPER_URL` it exits non-zero. Add `--sample <url>` to run a test scrape of a page. See [`doctor`](/reference/cli/#doctor).
 
 The production Compose file publishes the service on `127.0.0.1:4010`. From the host that URL works as shown. Inside the Compose network the web app reaches it at `http://botasaurus:4010`.
 
 ## Pin the browser for one feed
 
-Keep `auto` unless a feed must always render in the browser. Then set `strategy: botasaurus`. Add `request.botasaurus` options only for what the page needs:
+To make a feed always render in the browser, set `strategy: botasaurus`. Add `request.botasaurus` options only for what the page needs:
 
 <Code
   code={`
@@ -61,7 +63,7 @@ Time spent in the browser counts against the scrape timeouts in [Environment var
 
 ## Data loaded over XHR
 
-A browser fetch captures the JSON the page loads in the background. [Auto source](/reference/config/auto-source/) reads articles from it, so a single-page app that fetches its article list over the network can produce a feed without selectors.
+A browser fetch captures the JSON the page loads in the background. [Auto-source](/reference/config/auto-source/) reads articles from it, so a single-page app that fetches its article list over the network can produce a feed without selectors.
 
 ## When it still fails
 

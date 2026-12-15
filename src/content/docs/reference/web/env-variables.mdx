@@ -1,5 +1,5 @@
 ---
-title: "ENV variables"
+title: Environment variables
 description: "Every environment variable html2rss-web reads: defaults, effects and boot rules."
 sidebar:
   order: 1
@@ -33,7 +33,7 @@ Each variable has an anchor: its lowercase name, for example `/reference/web/env
 | --------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | <code id="auto_source_enabled">AUTO_SOURCE_ENABLED</code>       | `true` in development and test, else `false` | Enables feed creation from a page URL. Off: `POST /api/v1/feeds`, `/feeds/preview` and `/feeds/suggestions` return `403`, and token feeds stop rendering. The compose files set it to `true`. |
 | <code id="customize_enabled">CUSTOMIZE_ENABLED</code>           | `true` in development and test, else `false` | Lets token holders sign selectors, filters, channel options and a `strategy` into feeds. Off: those requests return `403`, and existing feed tokens that carry them stop rendering.           |
-| <code id="config_catalog_enabled">CONFIG_CATALOG_ENABLED</code> | `true`                                       | Serves the Feed Directory catalog at `GET /api/v1/configs`. Off: it returns `404` with `catalog_disabled`.                                                                                    |
+| <code id="config_catalog_enabled">CONFIG_CATALOG_ENABLED</code> | `true`                                       | Serves the Feed Directory at `GET /api/v1/configs`. Off: it returns `404` with `catalog_disabled`.                                                                                            |
 
 ## Limits and caching
 

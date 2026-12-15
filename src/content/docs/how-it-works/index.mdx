@@ -1,5 +1,5 @@
 ---
-title: "How html2rss works"
+title: How html2rss works
 description: "How a page URL becomes a feed: fetch, find items, build the feed, and what html2rss-web adds on top: signed feed URLs, the Feed Directory and caching."
 sidebar:
   label: "The pipeline"
@@ -8,7 +8,7 @@ sidebar:
 
 import { Code } from "@astrojs/starlight/components";
 
-html2rss turns a page URL into an RSS or JSON Feed in three steps: fetch the page, find the items on it, build the feed. The gem runs those steps. `html2rss-web` wraps them with signed feed URLs, a catalog of ready-made feeds and a cache.
+html2rss turns a page URL into an RSS or JSON Feed in three steps: fetch the page, find the items on it, build the feed. The gem runs those steps. `html2rss-web` wraps them with signed feed URLs, the Feed Directory of ready-made feeds and a cache.
 
 <Code
   lang="text"

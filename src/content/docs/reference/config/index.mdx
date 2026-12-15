@@ -36,9 +36,9 @@ Validate and try a config with the [CLI](/reference/cli/): `html2rss validate fe
 | [`enrich`](#per-feed-option-enrich)                      | Fills missing dates, authors and images from each item's own page.                      |
 | [`filters`](#per-feed-option-filters)                    | Drops items by title or URL text.                                                       |
 | [`registry`](#per-feed-option-registry)                  | Names the feed in a feeds directory.                                                    |
-| [`directory`](#per-feed-option-directory)                | Catalog metadata for curated configs.                                                   |
+| [`directory`](#per-feed-option-directory)                | Feed Directory metadata for curated configs.                                            |
 
-Responses that are JSON are handled as described in [Scraping JSON](/reference/config/json/). WordPress sites are read through [their REST API](/reference/config/wordpress-api/). Page language affects [which words mark non-articles](/reference/config/language-support/).
+Responses that are JSON are handled as described in [JSON responses](/reference/config/json/). WordPress sites are read through [their REST API](/reference/config/wordpress-api/). Page language affects [which words mark non-articles](/reference/config/language-support/).
 
 ## Per-feed option: `registry`
 
@@ -59,7 +59,7 @@ Responses that are JSON are handled as described in [Scraping JSON](/reference/c
 
 ## Per-feed option: `directory`
 
-`directory` holds catalog metadata for configs that ship in the [feed directory](/feed-directory/). The `html2rss-configs` repository authors it; html2rss-web serves it.
+`directory` holds Feed Directory metadata for configs that ship in the [feed directory](/feed-directory/). The `html2rss-configs` repository authors it; html2rss-web serves it.
 
 <Code
   code={`

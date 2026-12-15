@@ -1,5 +1,5 @@
 ---
-title: "How auto-source finds items"
+title: How auto-source finds items
 description: "How the html2rss gem finds feed items on a page without selectors: fetch tiers, entry resolution, scraper tiers, scoring, cleanup, language, and why a page fails."
 sidebar:
   order: 2
@@ -7,7 +7,7 @@ sidebar:
 
 import { Code } from "@astrojs/starlight/components";
 
-Auto-source finds the items on a page when you give it no selectors. It fetches the page once, lets an ordered ladder of scrapers read it, and keeps only items that pass cleanup. This page explains the order and the signals. The settings are in [auto-source](/reference/config/auto-source/); the overall flow is in [how html2rss works](/how-it-works/).
+Auto-source finds the items on a page when you give it no selectors. It fetches the page once, lets an ordered ladder of scrapers read it, and keeps only items that pass cleanup. The settings are in [auto-source](/reference/config/auto-source/); the overall flow is in [how html2rss works](/how-it-works/).
 
 <Code
   lang="text"
@@ -84,6 +84,8 @@ Keep-flags for the domain and sponsored rules are in [auto-source](/reference/co
 html2rss tells articles from page furniture partly by words such as "read more" or "sponsored". It reads them in the page's language: `channel.language`, else the `Content-Language` header, else the page's root `lang` attribute. Supported languages and how to add one: [language support](/reference/config/language-support/).
 
 ## Why a page fails
+
+Auto-source works best on a URL that serves a list of entries in server-rendered HTML: a newsroom, blog, category, tag, changelog or paginated archive page. Homepages with heavy navigation, search results and client-rendered app shells fail more often.
 
 When no tier yields items, html2rss classifies the page and reports why:
 

@@ -1,5 +1,5 @@
 ---
-title: MCP Server Reference
+title: MCP server
 description: Model Context Protocol tools, resources, prompts, and transports for the html2rss gem.
 ---
 
@@ -30,9 +30,7 @@ Daemon logs go to **stderr** (stdout is JSON-RPC). Default `LOG_LEVEL` for the M
 
 ## Strategy
 
-`scrape` and `capture` use `strategy: "auto"` by default so html2rss can choose an available fetch path from the scrape result. Prefer native RSS/Atom when present; weak homepage URLs may be rewritten via entry resolution.
-
-The published `strategy` values are `auto`, `default`, `httpx` and `botasaurus`. Keep `auto` for normal use. For `inspect` and `recon`, `auto` stays on the cheap default fetch; pin `botasaurus` when you need browser rendering there. Pin `strategy: "botasaurus"` only when a diagnostic requires browser rendering or browser-specific controls.
+`scrape` and `capture` use `strategy: "auto"` by default. The values are listed in [Strategy](/reference/config/strategy/). For `inspect` and `recon`, `auto` stays on the cheap default fetch; pin `botasaurus` when you need browser rendering there.
 
 Read `html2rss://runtime` for `botasaurus_configured` (boolean only). Set `BOTASAURUS_SCRAPER_URL` on the **MCP process** env.
 
@@ -87,7 +85,7 @@ Curation verdict and `native_feed` preference (`BUILD` / `DEFER` / `DROP`).
 
 ### `capture`
 
-Derive a reusable YAML draft (`payload.yaml`). Same serializer as CLI `html2rss capture`. Catalog feeds still need `directory.topics` and explicit channel `title` / `url`.
+Derive a reusable YAML draft (`payload.yaml`). Same serializer as CLI `html2rss capture`. Feed Directory configs still need `directory.topics` and explicit channel `title` / `url`.
 
 - **Parameters:** `url` (required); `strategy`; `items_selector`; `force` (skip native feed detection); `topics` (array of directory topics); `title`; `summary`; `enhance` (force on or off); `limit`; `max_pages`; `max_redirects`; `max_requests`
 - Typical `next_step`: `test` (selectors found), `scrape` (no selectors), `done` (native feed) or `stop` (no articles)
@@ -147,17 +145,17 @@ By default the MCP server denies private, loopback and link-local targets. Set `
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `html2rss://schema`     | Feed config JSON Schema                                                                                                                                                                                                               |
 | `html2rss://extractors` | Extractor names                                                                                                                                                                                                                       |
-| `html2rss://strategies` | Published strategy names: `auto`, `default`, `httpx`, `botasaurus`; prefer `auto`                                                                                                                                                     |
+| `html2rss://strategies` | Published strategy names, listed in [Strategy](/reference/config/strategy/)                                                                                                                                                           |
 | `html2rss://runtime`    | `version`, `mcp_contract_version` (currently `13`), `catalog_fingerprint`, `tools`, `botasaurus_configured`, `feeds_directory_configured`, `private_networks_allowed`, `response_cache_ttl` (`null` when off) — never the scraper URL |
 
 `validate` / `apply` reject `strategy: local_file` and `request.local_file_path`. Use CLI `--input` for fixtures.
 
 ## Prompts
 
-| Name                  | Flow                                                                           |
-| --------------------- | ------------------------------------------------------------------------------ |
-| `scrape-webpage`      | One `scrape` call; `inspect` only if weak                                      |
-| `capture-feed-config` | `capture` → `test` → `apply` (catalog rewrite when targeting html2rss-configs) |
+| Name                  | Flow                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| `scrape-webpage`      | One `scrape` call; `inspect` only if weak                                             |
+| `capture-feed-config` | `capture` → `test` → `apply` (Feed Directory rewrite when targeting html2rss-configs) |
 
 ## Response cache
 

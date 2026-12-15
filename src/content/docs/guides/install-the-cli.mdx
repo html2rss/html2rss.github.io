@@ -31,24 +31,10 @@ Then run a first scrape:
 
 <Code code={`html2rss scrape https://github.com/html2rss/html2rss/releases`} lang="bash" />
 
-## Add a browser for blocked and rendered pages
+## Add a browser
 
-Pages that block plain requests or render in JavaScript need the Botasaurus scraper. Start it with Docker, then export its URL for the shell that runs `html2rss`:
-
-<Code
-  code={`
-  docker run -d -p 127.0.0.1:4010:4010 html2rss/botasaurus-scrape-api:latest
-  export BOTASAURUS_SCRAPER_URL=http://127.0.0.1:4010
-`}
-  lang="bash"
-/>
-
-Check the setup:
-
-<Code code={`html2rss doctor`} lang="bash" />
-
-`doctor` prints a JSON result with one entry per check and exits non-zero when a check fails. Without `BOTASAURUS_SCRAPER_URL` it reports `Set BOTASAURUS_SCRAPER_URL to the scrape-api base URL.` Pass `--sample <url>` to run a sample scrape through the scraper. See [Sites that need a browser](/guides/sites-that-need-a-browser/) for when to use it.
+Pages that block plain requests or render in JavaScript need the Botasaurus scraper: [Sites that need a browser](/guides/sites-that-need-a-browser/#run-it-for-the-cli).
 
 ## Next
 
-Write your first config in [Write a feed config](/guides/write-a-feed-config/). Every command is listed in the [CLI reference](/reference/cli/).
+Write your first config in [Write a feed config](/guides/write-a-feed-config/). Every command is listed in the [CLI](/reference/cli/).

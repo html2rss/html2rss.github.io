@@ -1,5 +1,5 @@
 ---
-title: "Monitoring"
+title: Monitoring
 description: "Health endpoints, logs, request IDs, Sentry, and scraper log events for html2rss-web."
 sidebar:
   order: 4
@@ -40,7 +40,7 @@ Use separate Sentry projects for html2rss-web and botasaurus-scrape-api. Do not 
 
 `docker-compose.yml` maps `BOTASAURUS_SENTRY_DSN` into the scraper's own `SENTRY_DSN`. Leave it unset and the scraper reports nothing to Sentry. It never falls back to the web project's DSN.
 
-For on-call triage, alert rules, and dashboard baselines, see the [Sentry runbook in the web repo](https://github.com/html2rss/html2rss-web/blob/main/docs/README.md#sentry-runbook).
+For on-call triage, alert rules, and dashboard baselines, see [On-call triage in the web repo docs](https://github.com/html2rss/html2rss-web/blob/main/docs/README.md#on-call-triage-log-queries).
 
 ### What reaches Sentry
 

@@ -1,5 +1,5 @@
 ---
-title: "Customize a generated feed"
+title: Customize a feed
 description: "Adjust an automatic feed in the feed workspace: hide unwanted items, set language and fetch method, or choose items yourself."
 ---
 
@@ -7,7 +7,7 @@ Adjust a feed in the browser when the automatic result is almost right: it inclu
 
 ## The feed workspace
 
-Creating a feed opens the feed workspace. One side shows **Feed ready**, the feed URL with **Copy feed URL**, and **Open in feed reader**. The other side lists the feed's items. The result has no separate **Open feed** or **Open JSON Feed** links: the [feed page](/reference/web/feed-page/) offers the JSON Feed URL. **Create another feed** starts over with a new URL.
+Creating a feed opens the feed workspace. One side shows the feed URL with **Copy feed URL** and **Open in feed reader**. The other side lists the feed's items. The [feed page](/reference/web/feed-page/) offers the JSON Feed URL. **Create another feed** starts over with a new URL.
 
 Without Customize, that is the whole workspace. With Customize, the side pane has a collapsed **Customize** row below the feed URL. Open it to change things; the preview beside it updates as you do.
 
@@ -16,16 +16,19 @@ Without Customize, that is the whole workspace. With Customize, the side pane ha
 Customize is available only when both of these hold:
 
 - You entered a valid access token. Guests never see Customize.
-- The instance runs with `CUSTOMIZE_ENABLED=true`. It defaults to on outside production and off in production unless an operator sets it. See [Environment variables](/reference/web/env-variables/).
+- The operator has turned on [`CUSTOMIZE_ENABLED`](/reference/web/env-variables/#customize_enabled).
 
-Preview and page reading also need `AUTO_SOURCE_ENABLED=true`.
+Preview and page reading also need [`AUTO_SOURCE_ENABLED`](/reference/web/env-variables/#auto_source_enabled).
 
 ## Customize a feed
 
-1. Create a feed from a page URL, as in [Getting Started](/getting-started/). The workspace starts from the automatic feed, so the preview shows what you already have before you change anything. Reading the page can take up to a minute when a browser fetch is needed.
-2. Hide items you do not want. Under **Filter**, add words to **Hide items whose title contains** or **Hide items whose link contains**; Enter or a comma adds a word. The automatic feed drops sponsored items; **Keep sponsored items** brings them back. The option does not apply once you choose items yourself, because sponsored cleanup is part of automatic extraction.
-3. Open **Reading the page** to set **Language** (for example `en` or `de-DE`) and **Time zone** (for dates without a zone). **Auto** uses what the page declares; for the time zone it falls back to UTC. **Fetch method** (**Default** or **Browser**) appears only when the instance has a Botasaurus scraper configured.
-4. Once you change a control, the feed URL dims and **Unsaved changes** appears. Once the preview has updated for your changes and shows at least one item, choose **Update feed URL** to sign a new URL with them, then copy it into your reader. The previous link still works and keeps serving the feed without your changes.
+1. Create a feed from a page URL, as in [Getting started](/getting-started/). The preview shows the automatic feed before you change anything. Reading the page can take up to a minute when a browser fetch is needed.
+2. Under **Filter**, add words to **Hide items whose title contains** or **Hide items whose link contains**. Enter or a comma adds a word.
+3. Sponsored items are dropped by default. Turn on **Keep sponsored items** to bring them back. The option does not apply once you choose items yourself.
+4. Open **Reading the page** to set **Language** (for example `en` or `de-DE`) and **Time zone** (for dates without a zone). **Auto** uses what the page declares; the time zone falls back to UTC.
+5. **Fetch method** (**Default** or **Browser**) appears in the same group only when the instance has a Botasaurus scraper configured.
+6. Once you change a control, the feed URL dims and **Unsaved changes** appears. Wait until the preview has updated and shows at least one item.
+7. Choose **Update feed URL** to sign a new URL with your changes, then copy it into your reader. The previous link still works and serves the feed without your changes.
 
 A feed you do not change keeps the automatic behavior and signs no fetch method, so it keeps following the instance default.
 
@@ -47,12 +50,12 @@ The preview checks your selectors against the live page. A field that cannot wor
 
 Warnings appear above the items, for example missing links, every item pointing to the same page, or titles that look like "Read more". Most warnings offer **Show**, which brings the control that causes them into view. When you use your own selectors, a few offer **Apply**, which applies the change that clears them. Several warnings fold behind one summary line. On severe warnings the button reads **Update anyway** (or **Create anyway** for an empty automatic feed); choose it only if you accept the feed as it is.
 
-Prefer a better page URL over more selectors: a category, newsroom, changelog, or archive page usually extracts better than a homepage.
+Prefer a better page URL over more selectors: see [why a page fails](/how-it-works/auto-source/#why-a-page-fails).
 
 ## Limits
 
 The customization is signed into the feed link. It does not change the Feed Directory and is not a complete custom-feed config. For a reviewable, version-controlled scraping rule, use [Write a feed config](/guides/write-a-feed-config/).
 
-If an operator turns `CUSTOMIZE_ENABLED` off, links that carry selectors or options stop rendering and return `403`. Links with only a fetch method still render. Recreate the feed without customizing it to get a link that does not depend on Customize.
+If an operator turns Customize off, links that carry selectors or options stop rendering and return `403`. Links with only a fetch method still render. Recreate the feed without customizing it to get a link that does not depend on Customize.
 
 If the preview fails, see [Troubleshooting](/troubleshooting/#errors-when-creating-a-feed).

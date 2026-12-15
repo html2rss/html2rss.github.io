@@ -24,6 +24,9 @@ export const BANNED = [
   "legacy",
   "just",
   "advanced",
+  "included configs",
+  "included feeds",
+  "packaged configs",
 ];
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -32,8 +35,8 @@ const PATTERNS = BANNED.map((p) => [
   new RegExp(`(?<![\\w'])${escape(p).replace(/'/g, "['’]")}(?![\\w'])`, "gi"),
 ]);
 
-// Blank out text the rules do not cover: code templates, inline code, non-prose frontmatter.
-function mask(text) {
+// Blank out text the rules do not cover: code templates and non-prose frontmatter.
+function maskTemplates(text) {
   const blank = (m) => m.replace(/[^\n]/g, " ");
   const lines = text.split("\n");
   let inFront = false;
@@ -54,15 +57,19 @@ function mask(text) {
     return line;
   });
   void frontDone;
-  return out
-    .join("\n")
-    .replace(/code=\{`[\s\S]*?`\}/g, blank)
-    .replace(/`[^`\n]*`/g, blank);
+  return out.join("\n").replace(/code=\{`[\s\S]*?`\}/g, blank);
 }
+
+// Inline code is not prose either.
+const maskInline = (text) => text.replace(/`[^`\n]*`/g, (m) => m.replace(/[^\n]/g, " "));
 
 export function lint(text) {
   const hits = [];
-  mask(text)
+  const base = maskTemplates(text);
+  base.split("\n").forEach((line, i) => {
+    if (/^\s*```/.test(line)) hits.push({ line: i + 1, phrase: "triple-backtick fence (use <Code>)" });
+  });
+  maskInline(base)
     .split("\n")
     .forEach((line, i) => {
       for (const [phrase, re] of PATTERNS) {

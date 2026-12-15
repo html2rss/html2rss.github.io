@@ -1,5 +1,5 @@
 ---
-title: Ruby API Reference
+title: Ruby API
 description: Every public Html2rss method with signature, return type and examples, plus the error classes it raises.
 ---
 
@@ -72,7 +72,7 @@ Options:
 - `total_timeout_seconds` (positive Integer, default 30): bounds the whole request chain, including auto-fallback hops
 - `local_file_path` (with `strategy: :local_file`)
 
-`candidates[:candidates_by_item]` lists title, link and published candidates for each of the top five item selectors. Details: [Capturing Feed Configs](/guides/write-a-feed-config/).
+`candidates[:candidates_by_item]` lists title, link and published candidates for each of the top five item selectors. Details: [Write a feed config](/guides/write-a-feed-config/).
 
 <Code
   code={`
@@ -346,7 +346,7 @@ Every error html2rss raises on purpose is an `Html2rss::Error`. Rescue that clas
 | `#retryable?`  | `true` only for `:timeout`, `:connection` and `:scraper_unavailable`. Other kinds fail the same way again                                                                                               |
 | `#diagnostics` | Sparse telemetry Hash (strategy attempts, transport metadata, timeout phase, surface category) when known                                                                                               |
 
-`#kind` and `#retryable?` exist since 0.34.0. Branch on them instead of on class names.
+Branch on `#kind` and `#retryable?` instead of on class names.
 
 Every error belongs to one category, so you can rescue by what to do next:
 
