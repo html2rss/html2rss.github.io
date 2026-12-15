@@ -68,9 +68,11 @@
 }
 
 /* Quickstart (beside the hero on desktop) and input to output preview. */
-[data-has-hero] .landing-quickstart h3,
+[data-has-hero] .sl-markdown-content .landing-quickstart h2,
 [data-has-hero] .landing-preview h3 {
   margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
   font-size: var(--sl-text-lg);
 }
 
@@ -206,8 +208,10 @@
   border-left: 3px solid var(--landing-rule);
 }
 
-[data-has-hero] .landing-strip h3 {
+[data-has-hero] .sl-markdown-content .landing-strip h2 {
   margin: 0 0 0.5rem;
+  padding-top: 0;
+  border-top: 0;
   font-size: var(--sl-text-base);
 }
 

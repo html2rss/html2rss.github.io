@@ -1,10 +1,10 @@
 ---
 title: "Turn web pages into RSS feeds"
-description: "Paste a page URL, get an RSS or JSON Feed for your reader. Works on sites without a feed. Self-hosted with Docker."
+description: "Paste a page URL and get an RSS or JSON Feed for your reader, even when the site offers none. Self-hosted with Docker."
 template: splash
 editUrl: false
 hero:
-  tagline: Self-host html2rss with Docker. Paste a page URL, get an RSS or JSON Feed. You write no CSS selectors.
+  tagline: Self-host html2rss with Docker. Paste a page URL and get an RSS or JSON Feed, with no CSS selectors to write.
   actions:
     - text: Quickstart with Docker
       link: /getting-started/
@@ -20,7 +20,7 @@ import { Card, CardGrid, Code } from "@astrojs/starlight/components";
 
 <div class="landing-quickstart">
 
-### Run it in two minutes
+## Run it in two minutes
 
 <Code
   code={`
@@ -34,7 +34,7 @@ import { Card, CardGrid, Code } from "@astrojs/starlight/components";
   title="quickstart"
 />
 
-Starts `html2rss-web` on port 4000 and a browser service. Open `http://localhost:4000`, paste a listing URL and enter the demo token `CHANGE_ME_ADMIN_TOKEN`. It is for local use only. [Deployment](/web-application/deployment/) sets a real access token.
+This starts `html2rss-web` on port 4000, plus a browser service. Open `http://localhost:4000`, paste a page URL and enter the demo token `CHANGE_ME_ADMIN_TOKEN`. The demo token is for local use only. [Deployment](/web-application/deployment/) covers setting a real access token.
 
 </div>
 
@@ -76,43 +76,44 @@ Only the episodes become items, each with its audio file attached. Menus and acc
 
 <CardGrid>
   <Card title="No selectors to write" icon="rocket">
-    Paste a page address. Menus, account links and privacy links stay out of the feed.
+    Paste a page URL. html2rss finds the article list itself and leaves menus and account links out.
   </Card>
-  <Card title="Real browser when needed" icon="laptop">
-    A real browser takes over when a plain fetch is blocked, times out or finds nothing.
+  <Card title="Browser fallback" icon="laptop">
+    A headless browser fetches the page when a plain fetch is blocked, times out or finds nothing.
   </Card>
   <Card title="Self-hosted with Docker" icon="setting">
-    One compose file, an access token you set, health checks, and structured JSON logs. See
+    One compose file, an access token you set, health checks and JSON logs. See
     [Monitoring](/web-application/reference/monitoring/).
   </Card>
   <Card title="RSS, JSON Feed and podcasts" icon="rss">
-    Every feed has a `.rss` and a `.json` link. Episode pages keep their audio and video files as enclosures.
+    Every feed has a `.rss` and a `.json` link. Audio and video files on a page are attached as enclosures, so
+    podcast apps can play them.
   </Card>
-  <Card title="29 languages, legacy encodings" icon="translate">
-    Recognises navigation, ads and "read more" labels in 29 languages. Shift_JIS, GBK, Big5 and Windows-125x
-    pages decode correctly.
+  <Card title="29 languages and legacy encodings" icon="translate">
+    Recognizes navigation, ads and "read more" labels in 29 languages. Decodes common legacy encodings,
+    including Shift_JIS, GBK, Big5 and Windows-1250 to 1258.
   </Card>
-  <Card title="Customize or YAML when it misses" icon="pencil">
-    Choose items in the browser workspace, hide items by keyword, or write a [YAML
-    config](/creating-custom-feeds/).
+  <Card title="Customize first, YAML if needed" icon="pencil">
+    Choose items in the browser workspace with [Customize](/web-application/guides/customize-feed/) and hide
+    items by keyword. For anything else, write a [YAML config](/creating-custom-feeds/).
   </Card>
 </CardGrid>
 
 <div class="landing-strip">
 
-### Built for unattended operation
+## Built for unattended operation
 
-- Publish dates come from the link when the page shows none.
-- Requests that answer 429 or 503 are retried.
-- Sponsored items are dropped.
+- When the page shows no date, the publish date is read from the link if the URL contains one.
+- Rate-limited (429) and unavailable (503) responses are retried.
+- Sponsored items are dropped by default.
 - [Customize](/web-application/guides/customize-feed/) and YAML cover the pages auto-detection misses.
 
 </div>
 
 ## Typical uses
 
-- Follow a company blog or newsroom that has no RSS link.
-- Get a feed of a product's changelog or release notes.
+- Follow a news site that offers no feed.
+- Follow a product's changelog or release notes.
 - Watch a job board or forum category.
 - Read news in your own reader instead of an algorithmic timeline.
 
@@ -121,10 +122,10 @@ Only the episodes become items, each with its audio file attached. Menus and acc
     <a href="/feed-directory/">Feed Directory</a>
   </li>
   <li>
-    <a href="/ruby-gem/">Ruby Gem & CLI</a>
+    <a href="/ruby-gem/">Ruby Gem &amp; CLI</a>
   </li>
   <li>
-    <a href="/ruby-gem/guides/ai-agent-workflows/">AI Agents (MCP)</a>
+    <a href="/ruby-gem/guides/ai-agent-workflows/">AI Agent Workflows &amp; MCP</a>
   </li>
   <li>
     <a href="https://github.com/orgs/html2rss/discussions">GitHub Discussions</a>
