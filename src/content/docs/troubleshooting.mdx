@@ -1,212 +1,117 @@
 ---
 title: "Troubleshooting"
-description: "Fixes for common html2rss problems in the gem, the CLI and html2rss-web."
+description: "Fixes for common html2rss-web, CLI and config problems."
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-Fixes for common problems with `html2rss-web` first, then the Ruby gem and CLI.
+## Web app
 
-## Web Application Issues
+### The instance does not start or load
 
-### Instance Won’t Start
+- Check that Docker runs: <Code code={`docker compose ps`} lang="bash" />
+- Read the logs: <Code code={`docker compose logs`} lang="bash" />
+- Check that port 4000 is free: <Code code={`lsof -i :4000`} lang="bash" />
+- In production, the app exits at boot without `HTML2RSS_SECRET_KEY`. See [Environment variables](/reference/web/env-variables/).
+- From another machine, open the server's IP address and check that your firewall allows port 4000.
 
-- Verify Docker is installed and running:
-  <Code code={`docker --version`} lang="bash" />
-- Check logs for errors:
-  <Code code={`docker compose logs`} lang="bash" />
-- Ensure the app port (default compose binding: 4000) isn’t already in use:
-  <Code code={`lsof -i :4000`} lang="bash" />
-- If the app exits immediately in production, check that `HTML2RSS_SECRET_KEY` is set.
+### Plain HTTP on a LAN
 
-### Can’t Access the Web Interface
+The app works over plain `http://<lan-ip>:4000`. It sends `Strict-Transport-Security` and upgrades insecure requests only when a request arrives over HTTPS. Browsers do not offer the clipboard API on plain HTTP, so paste the URL with the keyboard.
 
-- Confirm your firewall allows traffic on port 4000 or your reverse-proxy ports
-- Try accessing via the server’s IP instead of a domain name
-- Double-check that containers are running:
-  <Code code={`docker compose ps`} lang="bash" />
+A feed for a page on a private address, such as `http://192.168.1.10/news`, fails with `403` and "Requests to private or loopback networks are forbidden." Set `HTML2RSS_ALLOW_PRIVATE_NETWORKS=1` on the `html2rss-web` container to allow it. The browser service keeps denying private targets, so those pages are fetched without it. See [Network safeguards](/reference/config/strategy/#network-safeguards).
 
-### Authentication Errors
+### Errors when creating a feed
 
-- **401 Unauthorized when creating feeds:** Re-enter the same access token you set as `HTML2RSS_ACCESS_TOKEN` for your instance.
-- **403 Forbidden when creating feeds:** Automatic feed generation may be disabled (`AUTO_SOURCE_ENABLED=false`) or the requested URL may not be allowed for the authenticated account.
-- **500 Internal Server Error:** Check the application logs for detailed error information.
-- **Health endpoint failures:** Start with `GET /api/v1/health/ready` for standard readiness checks. Use `GET /api/v1/health/live` for process-alive checks, and use authenticated `GET /api/v1/health` only when you intentionally configured `HEALTH_CHECK_TOKEN`.
+- **401 Unauthorized:** the access token is wrong. Enter the value of `HTML2RSS_ACCESS_TOKEN`.
+- **403 Forbidden:** the server names the cause in the message.
+  - Automatic feed generation is off (`AUTO_SOURCE_ENABLED=false`).
+  - The account may not use the URL: the URL does not match its `allowed_urls`.
+  - The page is on a private or loopback address. See above.
+  - Customize is off (`CUSTOMIZE_ENABLED`) and the request carries selectors or options.
+- **422 `BLOCKED_SURFACE` or `FETCH_LIMIT_EXCEEDED`:** the site blocks automated access, or the page needs too many bytes, redirects or requests. Try another URL, or see [Sites that need a browser](/guides/sites-that-need-a-browser/).
+- **429 Too Many Requests:** you hit the rate limit (`RATE_LIMIT_MAX_REQUESTS` per `RATE_LIMIT_WINDOW_SECONDS`). Wait the seconds in the `Retry-After` header.
+- **502 `UPSTREAM_ERROR` or `UPSTREAM_UNREACHABLE`:** the site returned an unusable response or could not be reached. Check the URL, or retry later.
+- **503 Service Unavailable:** the server or the browser service is busy, or the request hit `REQUEST_TIMEOUT_SECONDS`. Wait for `Retry-After`. With `SCRAPER_UNCONFIGURED`, the instance has no browser service and a retry does not help.
+- **504 Gateway Timeout:** the site or browser service exceeded `HTML2RSS_TOTAL_TIMEOUT_SECONDS`. Try again; a second attempt is often faster.
+- **500 Internal Server Error:** read the application logs.
 
-### Rate Limiting & Timeouts
+### The feed is empty or wrong
 
-- **429 Too Many Requests:** The client IP has exceeded the rate limit. Check the `RATE_LIMIT_MAX_REQUESTS` and `RATE_LIMIT_WINDOW_SECONDS` settings. The response includes a `Retry-After` header indicating how many seconds to wait before retrying.
-- **503 Service Unavailable:** The server is busy or the request timed out at the server layer (e.g. `REQUEST_TIMEOUT_SECONDS`). Returns a `Retry-After` header matching `RETRY_AFTER_TIMEOUT_SECONDS`.
-- **504 Gateway Timeout:** The target website or scraper took too long to respond (exceeding `HTML2RSS_TOTAL_TIMEOUT_SECONDS`).
+- Use a listing page (blog index, changelog, category), not a homepage.
+- Check that the browser service runs: <Code code={`docker compose ps`} lang="bash" />
+- With no items, open **Customize** and use **Choose items**. See [Customize a feed](/guides/customize-a-feed/).
+- Look for parsing errors: <Code code={`docker compose logs html2rss-web`} lang="bash" />
+- Added a custom feed? List invalid files and shadowed names:
+  <Code code={`docker compose exec html2rss-web bin/html2rss-web registry status`} lang="bash" />
 
-### Feed Page Problems
+### No Customize row in the feed workspace
 
-- **A browser opens a feed URL and lands on the feed page instead of XML:** That is intended. Browser navigations to a feed URL redirect to `/#/feed/<path>`. Feed readers, `curl` and `fetch` get the feed unchanged, as does any request with a query string. Use **Copy feed URL** for the reader and **Copy JSON Feed URL** for JSON Feed.
-- **A browser downloads or shows raw XML, or a reader gets the page:** A cache or reverse proxy ignores `Vary: Sec-Fetch-Dest, Sec-Fetch-Mode`. See [Caches and reverse proxies](/guides/deploy/#caches-and-reverse-proxies).
-- **"Feed not found" on the feed page:** The feed path does not exist on this instance. Check the path after `#/feed/`.
-- **`/rss.xsl` returns 404 or a boot warning names a `stylesheets` entry:** html2rss-web no longer ships or honors XSL stylesheets. An operator `stylesheets` entry with `type: text/xsl` or an `.xsl` href is ignored; remove it from `config/config.yml`.
+The instance needs `CUSTOMIZE_ENABLED=true`. It is on outside production and off in production unless set. Without the access token or with `AUTO_SOURCE_ENABLED=false`, no feed is created, so no workspace opens. If an operator turns it off later, links that carry selectors or options return `403`; links with only a fetch method still render. Recreate the feed without customizing it.
 
-### Customize Problems
+### A browser lands on the feed page instead of XML
 
-- **No Customize controls in the feed workspace:** The instance needs `CUSTOMIZE_ENABLED=true` (default off in production). With it off, the workspace shows only the feed URL and its items. Without the access token or with `AUTO_SOURCE_ENABLED=false`, no feed is created at all, so no workspace opens.
-- **403 Forbidden after it worked before:** An operator turned `CUSTOMIZE_ENABLED` off. Feeds whose links carry selectors or options stop rendering; strategy-only links still render. Re-enable the flag or recreate the feed without customizing it.
-- **429 Too many requests:** Wait for the number of seconds in `Retry-After`, then try again.
-- **502 Bad Gateway (`UPSTREAM_ERROR`, `UPSTREAM_UNREACHABLE`):** The site returned a response that cannot be used, or could not be reached. Check the URL; an unreachable site can be retried later.
-- **503 Service Unavailable (`SERVICE_UNAVAILABLE`, `SCRAPER_UNAVAILABLE`):** The server or the browser scraper is busy. Wait for `Retry-After` and try again.
-- **503 `SCRAPER_UNCONFIGURED`:** The instance has no Botasaurus scraper and retrying will not help. Recreate the feed with the default fetch method (the picker is hidden when no scraper is configured).
-- **504 Gateway Timeout:** The site took too long. Try again; a second attempt is often faster. If it repeats, try a lighter page.
-- **422 `BLOCKED_SURFACE` or `FETCH_LIMIT_EXCEEDED`:** The site blocks automated access, or the page is too large, or needs too many redirects or requests. Try another URL.
-- **Preview shows no items:** The extraction is empty. Use a more specific listing URL, or open **Choose items**, turn on **Use my own item selectors**, and choose an item selector.
+That is intended. Browser navigations to a feed URL redirect to `/#/feed/<path>`. Feed readers, `curl` and `fetch` get the feed unchanged, as does any request with a query string. Use **Copy feed URL** for the reader and **Copy JSON Feed URL** for JSON Feed.
 
-### Feed Problems
+If a browser shows raw XML or a reader gets the page, a cache or reverse proxy ignores `Vary: Sec-Fetch-Dest, Sec-Fetch-Mode`. See [Caches and reverse proxies](/guides/deploy/#caches-and-reverse-proxies).
 
-- Use a listing page (blog index, changelog, category), not a homepage
-- If your first-run stack includes Botasaurus, ensure the browser service (Botasaurus) is running
-- Added a custom feed? Run `docker compose exec html2rss-web bin/html2rss-web registry status` to see invalid files and shadowed names
-- Look for parsing errors in the logs:
-  <Code code={`docker compose logs html2rss-web`} lang="bash" />
+**Feed not found** on the feed page means the instance has no feed at that path. Check the path after `#/feed/`.
 
----
+### Health checks
 
-## Ruby Gem / CLI Issues
+Use `GET /api/v1/health/ready` for readiness and `GET /api/v1/health/live` for liveness. Authenticated `GET /api/v1/health` needs `HEALTH_CHECK_TOKEN`. See [Monitoring](/reference/web/monitoring/).
 
-### `auto` Picks The Wrong Surface Or Finds No Items
+## CLI and config
 
-The `auto` flow is URL-surface sensitive.
+### Debug output
 
-- Higher success inputs:
-  - newsroom/press listing URLs
-  - category/tag/listing/archive URLs
-  - changelog/release/update listing URLs
-- Lower success inputs:
-  - generic homepages
-  - search result pages
-  - client-rendered app-shell entrypoints
+Set `LOG_LEVEL=debug` (valid levels: `debug`, `info`, `warn`, `error`, `fatal`) to see what the engine does:
 
-If extraction quality is poor, switch to a more specific listing/update URL before tuning selectors. `html2rss scrape URL --explain` prints admission drop counts on stderr so you can see why items were dropped (junk titles, non-article destinations) without mixing JSON into the feed.
+<Code code={`LOG_LEVEL=debug html2rss scrape https://example.com/updates`} lang="bash" />
 
-### Empty Feeds
+`--explain` prints a status report, including why items were dropped, on stderr and keeps the feed on stdout:
 
-If your feed is empty, check the following:
+<Code code={`html2rss scrape https://example.com/updates --explain`} lang="bash" />
 
-- **URL:** Ensure the `url` in your configuration is correct and accessible.
-- **`items.selector`:** Verify that the `items.selector` matches the elements on the page.
-- **Website Changes:** Websites change their HTML structure frequently. Your selectors may be outdated.
-- **JavaScript Content:** If the content is loaded via JavaScript, use a browser-based rendering strategy.
-- **Authentication:** Some sites require authentication — check if you need to add headers or use a different strategy.
+### `auto` finds no items
 
-### `No scrapers found` Failure Taxonomy (`auto`)
+`auto` works best on listing, category, archive, changelog and newsroom URLs. Homepages, search results and client-rendered app shells fail more often. Try a more specific URL first.
 
-Fixes by cause:
+If it still fails, set `BOTASAURUS_SCRAPER_URL` so `auto` can use the browser service, or pin a strategy. Blocked pages, including Cloudflare and DataDome challenges, raise a blocked-surface error and a plain fetch will not pass them. [Strategy](/reference/config/strategy/) covers the strategies, the `BOTASAURUS_SCRAPER_URL` errors and a local Botasaurus setup. [Sites that need a browser](/guides/sites-that-need-a-browser/) walks through a blocked site.
 
-- **Blocked surface likely (anti-bot or interstitial):**
-  - try a more specific public listing URL
-- **App-shell surface detected:**
-  - target a direct listing/update page instead of homepage/shell entrypoint
-- **Unsupported extraction surface for auto mode:**
-  - switch to listing/changelog/category URLs
-  - or use explicit selectors in YAML config
+### The feed is empty
 
-Known anti-bot interstitial patterns (for example Cloudflare or DataDome challenge pages) are surfaced as blocked-surface errors instead of silent empty extraction results.
+- **URL:** check that `url` is correct and reachable.
+- **`items.selector`:** check that it matches elements on the page.
+- **Site changes:** sites change their HTML. Update the selectors.
+- **JavaScript content:** keep `auto` and set `BOTASAURUS_SCRAPER_URL`.
+- **Authentication:** send headers. See [Requests](/reference/config/requests/).
 
-When `auto` exhausts the available fetch paths without items, html2rss raises `No feed items extracted after auto fallback across strategies: ...`.
+### Parts of items are missing
 
-If failures continue after URL/surface fixes, configure `BOTASAURUS_SCRAPER_URL` so `auto` can use the browser service. Pin `--strategy botasaurus` only for browser-specific diagnosis or controls.
+Check that the selector for the missing part is relative to `items.selector` and that the `extractor` fits (`text`, `href`, `attribute`). See [Selectors](/reference/config/selectors/).
 
-### DataDome And Similar Challenges
+### Config validation errors
 
-DataDome (and similar) challenge pages are classified as a blocked surface. Prefer:
+- **`Configuration must include at least 'selectors' or 'auto_source'`:** add selectors or enable `auto_source`.
+- **`auto_source` type errors:** `limit`, `max_pages` and `entry_resolution.max_probes` are integers. `cleanup.keep_sponsored`, `cleanup.keep_different_domain` and `entry_resolution.enabled` are `true` or `false`. A quoted `"10"` or `"yes"` is rejected. See [Auto source](/reference/config/auto-source/).
+- **`gsub` pattern flags:** a pattern that starts with `/` and ends in letters other than `i`, `m` or `x` fails. Write literal slash-led text as `//news/de/`. See [Selectors](/reference/config/selectors/).
+- **`stylesheet.type invalid`:** use `text/css`. See [Stylesheets](/reference/config/stylesheets/).
+- **`time_zone`:** use an identifier from the tz database in its exact case; `utc` fails.
+- **`UnsupportedResponseContentType`:** the site returned something other than HTML or JSON.
+- **`PrivateNetworkDenied`:** the URL is a local or private address. Set `HTML2RSS_ALLOW_PRIVATE_NETWORKS=1` in the process environment. See [Network safeguards](/reference/config/strategy/#network-safeguards).
+- **`Url::InvalidUrlError`:** the URL is malformed, for example an IPv4 host with leading zeros (`01.2.3.4`) or an IPv6 host with a zone id.
 
-1. A direct public listing/update URL instead of a challenge-prone entrypoint
-2. `strategy: botasaurus` with `BOTASAURUS_SCRAPER_URL` so the browser tier can complete navigation
-3. A session that already has resolved challenge cookies when the site still blocks automated browsers
+`error.kind` and `error.retryable?` tell a script whether a retry helps. See [Ruby API: Error handling](/reference/ruby-api/#error-handling).
 
-Do not expect static HTTP fetches to succeed against active DataDome interstitials.
+### Dates are wrong
 
-### Botasaurus Setup & Diagnostics
+`parse_time` reads common formats with Ruby's `Time.parse`. Set `time_zone` when the site uses a specific zone.
 
-If you receive a Botasaurus configuration error or connection failure:
+### `html2rss: command not found`
 
-1. Confirm the Botasaurus scrape API service is running and reachable from the machine running `html2rss`.
-2. Confirm `BOTASAURUS_SCRAPER_URL` points at your Botasaurus instance (for example `http://localhost:4010`).
+Install it with `gem install html2rss` and check that the gem bin directory is in your `PATH`. See [Install the CLI](/guides/install-the-cli/).
 
-Example local startup via Docker:
+## Still stuck?
 
-<Code code={`docker run -d --rm -p 4010:4010 html2rss/botasaurus-scrape-api:latest`} lang="bash" />
-
-Then run with:
-
-<Code
-  code={`
-  BOTASAURUS_SCRAPER_URL="http://localhost:4010" \\
-  html2rss scrape https://example.com/updates --strategy botasaurus
-`}
-  lang="bash"
-/>
-
-### Configuration Errors
-
-Common configuration-related errors:
-
-- **`UnsupportedResponseContentType`:** The website returned content that html2rss cannot parse (not HTML or JSON). Supported compressed HTML and bodies that clearly identify themselves as HTML are accepted even when response headers are incomplete.
-- **`UnknownStrategy`:** The specified strategy is not available. Use `auto`, `default`, `botasaurus`, or `local_file`. Prefer `auto` unless you need a fixed mode.
-- **`BOTASAURUS_SCRAPER_URL is required for strategy=botasaurus.`:** Set `BOTASAURUS_SCRAPER_URL` to your Botasaurus scrape API base URL when using `--strategy botasaurus`.
-- **`BOTASAURUS_SCRAPER_URL is invalid`:** Fix the URL format and retry.
-- **`Configuration must include at least 'selectors' or 'auto_source'`:** You need to specify either manual selectors or enable auto-source.
-- **`stylesheet.type invalid`:** Types other than `text/css` and `text/xsl` are rejected. Use `text/css`. `text/xsl` still validates but is deprecated: its `<?xml-stylesheet?>` line is omitted from the feed. See [Stylesheets](/reference/config/stylesheets/#deprecated-textxsl).
-- **`auto_source` value type errors:** Values under `auto_source` need the exact type: `limit`, `max_pages` and `entry_resolution.max_probes` are integers, and `cleanup.keep_sponsored`, `cleanup.keep_different_domain` and `entry_resolution.enabled` are `true` or `false`. A quoted `"10"` or `"yes"` is rejected.
-- **`gsub` pattern flags:** A `gsub` pattern that starts with `/` and ends in letters other than `i`, `m` or `x` fails validation. Write literal slash-led text as `//news/de/`. See [Selectors](/reference/config/selectors/).
-- **`request.botasaurus` validation:** Unknown keys are rejected. Valid scroll, window size, and wait-timeout shapes are documented in [Strategy — Botasaurus](/reference/config/strategy/#botasaurus).
-
-### Empty Feeds On IPv6-Only Hosts
-
-If the host has only IPv6 connectivity (DNS64/NAT64, common on some cloud and mobile networks) and feeds from IPv4-only sites come back empty, upgrade `html2rss` to 0.35.0 or later. Earlier versions could not reach those sites through the NAT64 prefix.
-
-### `PrivateNetworkDenied` Or `InvalidUrlError`
-
-- **`PrivateNetworkDenied`:** the URL points at a local or private address, or its hostname resolves to one. html2rss refuses these by design. See [Network safeguards](/reference/config/strategy/#network-safeguards).
-- **`Url::InvalidUrlError`:** the URL is malformed. Since 0.35.0 this includes IPv4 hosts with leading zeros (`01.2.3.4`) and IPv6 hosts with a zone id. Write the address without them.
-- `error.kind` and `error.retryable?` tell you whether a retry can help. See [Ruby API: Error handling](/reference/ruby-api/#error-handling).
-
-### Missing Item Parts
-
-If parts of your items (e.g., title, link) are missing, check the following:
-
-- **Selector:** Ensure the selector for the missing part is correct and relative to the `items.selector`.
-- **Extractor:** Verify that you are using the correct `extractor` (e.g., `text`, `href`, `attribute`).
-- **Dynamic Content:** Configure `BOTASAURUS_SCRAPER_URL` and keep `auto` so html2rss can render the page when needed. Pin `--strategy botasaurus` only for browser-specific diagnosis or controls.
-
-### Date/Time Parsing Errors
-
-If you are having issues with date/time parsing, check the following:
-
-- **Date Format:** The `parse_time` post-processor automatically detects common date formats using Ruby's `Time.parse`. Ensure your date strings are in a recognizable format.
-- **`time_zone`:** Specify the correct `time_zone` if the website uses a specific time zone. An identifier that is not in the tz database, or is spelled in the wrong case (`utc`), fails validation.
-
-### `html2rss` Command Not Found
-
-If you are getting a "command not found" error, try the following:
-
-- **Re-install:** Re-install `html2rss` to ensure it is installed correctly: `gem install html2rss`.
-- **Check `PATH`:** Ensure that the directory where Ruby gems are installed is in your system's `PATH`.
-
----
-
-## Finding selectors
-
-Inspect the page HTML to find CSS selectors. Right-click an element and choose "Inspect".
-
----
-
-## Tips & Tricks
-
-- **Mobile Redirects:** Check that the channel URL does not redirect to a mobile page with a different markup structure.
-- **`curl` and `pup`:** For static sites, use `curl` and `pup` to quickly find selectors: `curl URL | pup`.
-- **CSS Selectors:** For a comprehensive overview of CSS selectors, see the [W3C documentation](https://www.w3.org/TR/selectors-4/#overview).
-
----
-
-## Still Stuck?
-
-- Join our [community discussions](https://github.com/orgs/html2rss/discussions)
-- Review the [deployment guide](/guides/deploy/) for production best practices
+Ask in [GitHub Discussions](https://github.com/orgs/html2rss/discussions), or read [Deployment](/guides/deploy/).

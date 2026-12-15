@@ -9,11 +9,11 @@ import { Code } from "@astrojs/starlight/components";
 
 The `wordpress_api` scraper is part of `auto_source`. When a WordPress site exposes its public REST API, `html2rss` can read posts from that API instead of scraping article HTML.
 
-This usually gives cleaner results because WordPress already exposes fields such as the title, content, excerpt, permalink, publish date, and category IDs.
+The API already exposes the title, content, excerpt, permalink, publish date and category IDs, so the items come out clean.
 
-## Basic Usage
+## Use it
 
-Enable `auto_source` as usual:
+`wordpress_api` runs whenever `auto_source` is on:
 
 <Code
   code={`
@@ -21,10 +21,8 @@ Enable `auto_source` as usual:
     url: "https://example.com/blog"
   auto_source: {}
   `}
-  lang="yml"
+  lang="yaml"
 />
-
-If the target is a standard WordPress site with a public API, no selectors are required.
 
 ## Requirements
 
@@ -34,7 +32,7 @@ The scraper works when the page exposes the standard WordPress API link in its `
 
 If that link is missing or the API is blocked, `auto_source` falls back to its other discovery strategies.
 
-## Disable It
+## Turn it off
 
 You can disable `wordpress_api` while keeping the rest of `auto_source` enabled:
 
@@ -47,7 +45,7 @@ You can disable `wordpress_api` while keeping the rest of `auto_source` enabled:
       wordpress_api:
         enabled: false
   `}
-  lang="yml"
+  lang="yaml"
 />
 
 ## What Gets Extracted
@@ -67,11 +65,10 @@ If `content.rendered` is blank, the scraper falls back to `excerpt.rendered`.
 
 ## Notes
 
-- Categories stay as WordPress category IDs. Category names are not resolved yet.
-- Featured images are not pulled from `featured_media` yet.
+- Categories stay as WordPress category IDs; names are not resolved.
+- Featured images (`featured_media`) are not read.
 
 ## Related Docs
 
 - [Auto Source](/reference/config/auto-source/)
-- [Selectors](/reference/config/selectors/)
-- [Scraping JSON Responses](/reference/config/json/)
+- [Scraping JSON](/reference/config/json/)

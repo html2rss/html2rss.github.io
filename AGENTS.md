@@ -71,7 +71,7 @@ Run commands from `html2rss.github.io/`:
 - `make setup` installs npm dependencies
 - `make dev` runs Astro locally
 - `make build` builds production output
-- `make lint` checks formatting
+- `make lint` checks formatting and voice (`npm run lint:voice`)
 - `make lintfix` applies formatting fixes
 - `make test` runs Vitest on feed-directory pure modules
 - `make check` runs `lint` and `test`
@@ -84,20 +84,43 @@ Preferred verification flow for docs/content changes:
 
 ## Docs Authoring Rules
 
-### User Journey Funnel
+### Site purpose and information architecture
 
-Keep docs pointed along one success path:
+The site is a funnel plus a manual. The funnel takes a self-hoster to a running `html2rss-web` and a first feed in a reader. The manual is reference for Sam (SPA user), Alex (operator) and Morgan (AI/MCP). Riley (configs maintainer) material lives in `html2rss-configs`; cross-repo contribution lives in the `html2rss/workspace` repo. The site links out to both.
 
-1. **Getting Started** — Run `html2rss-web` with Docker; paste a page URL; open the generated feed.
-2. **Deployment** — Production compose, tokens, LAN HTTP vs HTTPS reverse proxy.
-3. **Advanced Feeds** — Custom YAML only when auto-source needs precise control (escape hatch).
+Top-level structure:
 
-**Rules:**
+- Getting Started: Docker, paste a URL, open the feed.
+- Feed Directory.
+- Guides, grouped by reader.
+- How It Works (two pages).
+- Reference by surface: `/reference/web`, `/reference/config`, `/reference/cli`, `/reference/mcp`, `/reference/ruby-api`.
+- Troubleshooting.
+- Get Involved.
+- About.
 
-- Introductory pages hand off to the next step; do not fork the reader into parallel “primary” paths.
-- `html2rss-web` is the primary interface; page-URL auto-source is the primary workflow.
-- Say **Feed Directory** for the curated feed list; avoid “catalog”, “included feeds”, or “packaged configs” in user-facing copy.
-- Do not invent product terms or infrastructure side quests unless a specific operator guide needs them.
+Rules:
+
+- `html2rss-web` is the primary interface; page-URL auto-source is the primary workflow. Introductory pages hand off to the next step; do not fork the reader into parallel "primary" paths.
+- Say **Feed Directory** for the curated feed list; avoid "catalog", "included feeds", or "packaged configs" in user-facing copy.
+- Do not invent product terms or infrastructure side quests.
+- Guide rule: a guide exists only for a reader task that spans several reference pages, ends in a working result, and whose commands were actually run. Guides link to reference for knobs instead of listing them.
+- Truth rule: every claim is true for the current source in the sibling repos. Docs describe current behavior only: no migration notes, deprecated or alias names, "no longer", "legacy". Release notes own migrations and history.
+- Exception: `/guides/migrate-from-gilcreator/` is deleted on 2027-06-30, with a redirect to `/guides/deploy/`.
+
+### Voice rules
+
+Binding. `npm run lint:voice` (`scripts/voice-lint.mjs`) enforces the banned words.
+
+1. Lead with the task or the fact; no intros that restate the title.
+2. Second person, present tense, plain verbs. No seamless/powerful/robust/effortless/leverage, no "Whether you're...", no "In this guide we will".
+3. No benefit/feature bullet lists outside the landing page.
+4. Name only things that exist in the current release; no "coming soon", no legacy or deprecated names, no apologies.
+5. One way to do a task; alternatives only when the reader's situation forces them.
+6. Every command block is copy-paste runnable; every config key, env var, CLI flag and MCP tool links to its reference page.
+7. No "optional reading", "escape hatch", "advanced", "simply", "just".
+
+Write like a terse senior engineer explaining to a colleague. Short paragraphs. Tables only for true reference data.
 
 ### Code Snippets
 

@@ -1,108 +1,178 @@
 ---
-title: Capturing Feed Configs
-description: Derive a reusable YAML feed config from a URL with html2rss capture, then validate and adjust selectors.
+title: Write a feed config
+description: Capture a YAML feed config from a listing URL, test it, fix the selectors that miss and apply it.
 ---
 
-import { Aside, Code } from "@astrojs/starlight/components";
+import { Code } from "@astrojs/starlight/components";
 
-`html2rss capture` analyzes a page through the auto-source pipeline and prints a reusable YAML draft: an **items selector plus `enhance: true`**. At feed-build time, `enhance: true` fills missing article fields from each matched card.
+You turn a listing page into a YAML config in four steps: capture a draft, test it, adjust what is wrong, apply it. This guide uses the [html2rss releases page](https://github.com/html2rss/html2rss/releases). Install the CLI first: [Install the CLI](/guides/install-the-cli/).
 
-<Aside type="tip" title="Treat capture as a draft">
-  Selector quality depends on page structure. Catalog feeds still need `directory.topics` and explicit channel
-  `title`/`url`. Strive to keep `enhance: true`; set it `false` only when page chrome leaks into items.
-</Aside>
+## Scrape first
 
-## When to Capture
+`scrape` needs no config. It shows what auto-source finds on the page:
 
-Use capture when:
+<Code code={`html2rss scrape https://github.com/html2rss/html2rss/releases`} lang="bash" />
 
-- you are writing a new custom feed and want a starting YAML
-- auto-source finds articles, but you want durable selectors for review
-- an AI agent or MCP client should produce a config before `validate` / `apply`
+If the items look right and you do not need to keep a config, stop here. A config is for a feed you keep, or for a page where `scrape` misses items. Add `--format jsonfeed` for JSON Feed instead of RSS.
 
-Prefer [automatic feed generation](/getting-started/) when you only need items now and do not need a saved config.
+## Check for a native feed
 
-## CLI
+`recon` tells you whether the page already has a feed:
 
-Print YAML to stdout:
+<Code code={`html2rss recon https://github.com/html2rss/html2rss/releases`} lang="bash" />
 
 <Code
   code={`
-  html2rss capture https://example.com/articles
-  # Hint the item card when auto detection is weak
-  html2rss capture https://example.com/articles --items-selector ".post-card"
-  # Analyze a local HTML fixture
-  html2rss capture https://example.com/articles --input ./page.html
-  # Quality JSON on stderr; YAML stays on stdout
-  html2rss capture https://example.com/articles --explain
-  # Save the draft
-  html2rss capture https://example.com/articles > my-feed.yml
+  [DEFER] https://github.com/html2rss/html2rss/releases
+          Surface:  high_entropy_surface (10 articles)
+          Feed:     https://github.com/html2rss/html2rss/releases.atom
+          Notes:    native_rss=https://github.com/html2rss/html2rss/releases.atom, html_bytes=468478
+`}
+  lang="text"
+/>
+
+Subscribe to the native feed when you only need the content. To build a config anyway, pass `--force` to `capture`; without it `capture` stops and names the feed.
+
+## Capture a draft
+
+<Code
+  code={`html2rss capture https://github.com/html2rss/html2rss/releases --force --write releases.yml --explain`}
+  lang="bash"
+/>
+
+`--write` saves the YAML to `releases.yml`. `--explain` prints the capture diagnostics as JSON on stderr:
+
+<Code
+  code={`
+  {
+    "articles_count": 23,
+    "channel_title": "Releases · html2rss/html2rss · GitHub",
+    "has_selectors": true,
+    "segment_strategy": "cluster",
+    "selected_strategy": "default",
+    "inferred_topics": [],
+    "admission_drops": {
+      "invalid": 1,
+      "low_word_count": 72
+    }
+  }
+`}
+  lang="json"
+/>
+
+The draft in `releases.yml` holds one items selector and `enhance: true`:
+
+<Code
+  code={`
+  registry:
+    id: github.com/html2rss/html2rss/releases
+  channel:
+    url: https://github.com/html2rss/html2rss/releases
+    title: Releases · html2rss/html2rss · GitHub
+    time_zone: UTC
+  selectors:
+    items:
+      selector: div.mb-2
+      enhance: true
+  strategy: default
+`}
+  lang="yaml"
+/>
+
+`enhance: true` fills title, link, date and description from each matched item. See [auto-source](/reference/config/auto-source/) for how the draft is derived and [Strategy](/reference/config/strategy/) for the recorded `strategy`.
+
+## Test it
+
+<Code code={`html2rss test releases.yml`} lang="bash" />
+
+<Code
+  code={`
+  ✓ Schema valid (releases.yml)
+  ✓ Extracted 21 items in 0.332s (strategy: default)
+  Channel: Releases · html2rss/html2rss · GitHub (https://github.com/html2rss/html2rss/releases)
+  Sample items:
+    1. 2026-12-15T17:16:57+00:00 | github-actions
+       https://github.com/apps/github-actions
+    2. v0.38.0
+       https://github.com/html2rss/html2rss/tree/v0.38.0
+    3. 2026-12-15T17:11:37+00:00 | efb06c0
+       https://github.com/html2rss/html2rss/commit/efb06c067f7816e02a91e1071d8c7a640c533008
+`}
+  lang="text"
+/>
+
+The test passes, but 21 items for a page with 10 releases is a signal: `div.mb-2` also matches avatars and commit rows. `test` fails only on a schema error or on fewer items than `--min-items`; reading the sample is your check.
+
+## Adjust
+
+Fix the draft only after a test shows what is wrong. Open the page in your browser's inspector. Each release sits in its own `section` with a `data-release-anchor` attribute. Set that as the items selector and add a `title` selector for the release link. Selector syntax is in [Selectors](/reference/config/selectors/).
+
+<Code
+  code={`
+  registry:
+    id: github.com/html2rss/html2rss/releases
+  channel:
+    url: https://github.com/html2rss/html2rss/releases
+    title: html2rss releases
+    time_zone: UTC
+  selectors:
+    items:
+      selector: "section[data-release-anchor]"
+      enhance: true
+    title:
+      selector: "a.Link--primary"
+`}
+  lang="yaml"
+/>
+
+Keep `enhance: true`: it still supplies the date, link and description. Test again:
+
+<Code code={`html2rss test releases.yml`} lang="bash" />
+
+<Code
+  code={`
+  ✓ Schema valid (releases.yml)
+  ✓ Extracted 10 items in 0.413s (strategy: default)
+  Channel: html2rss releases (https://github.com/html2rss/html2rss/releases)
+  Sample items:
+    1. 2026-12-15T17:11:37+00:00 | v0.38.0
+       https://github.com/html2rss/html2rss/releases/tag/v0.38.0
+    2. 2026-12-01T13:09:08+00:00 | v0.37.0
+       https://github.com/html2rss/html2rss/releases/tag/v0.37.0
+    3. 2026-11-28T15:15:01+00:00 | v0.36.2
+       https://github.com/html2rss/html2rss/releases/tag/v0.36.2
+`}
+  lang="text"
+/>
+
+Ten items, one per release, with a version title. `html2rss validate releases.yml` checks the schema alone and prints `Configuration is valid`.
+
+## Apply
+
+<Code code={`html2rss apply releases.yml`} lang="bash" />
+
+`apply` prints the RSS to stdout and fails when the feed has zero items. To keep the config in a local feeds directory, set `HTML2RSS_FEEDS_DIR` and add `--save`:
+
+<Code
+  code={`
+  export HTML2RSS_FEEDS_DIR=$HOME/html2rss-feeds
+  mkdir -p "$HTML2RSS_FEEDS_DIR"
+  html2rss apply releases.yml --save
+  html2rss feeds
 `}
   lang="bash"
 />
 
-Common options:
-
-- `--strategy` — request strategy override; defaults to `auto` (see [Strategy](/reference/config/strategy/))
-- `--items-selector` — CSS selector hint for item cards
-- `--limit` — maximum articles kept while deriving selectors (default `50`)
-- `--max-redirects` / `--max-requests` — request budget overrides
-- `--input` — local HTML file (sets `local_file` strategy)
-- `--explain` — print capture quality JSON on stderr (`articles_count`, `channel_title`, `has_selectors`, `segment_strategy`, `selected_strategy`, `admission_drops`); YAML stays on stdout
-
-See the [CLI reference](/reference/cli/#capture) for the full flag list.
-
-## Ruby API
-
-All options and result types: [Ruby API Reference](/reference/ruby-api/).
-
 <Code
   code={`
-  require 'html2rss'
-  # Derive a config hash (channel + items selector with enhance: true)
-  config = Html2rss.capture('https://example.com/articles')
-  # Provide an item-card hint when automatic detection is weak
-  config = Html2rss.capture(
-    'https://example.com/articles',
-    items_selector: '.article-card'
-  )
-  File.write('my-feed.yml', Html2rss::Config.to_yaml(config))
-  feed = Html2rss.feed(config)
+  Saved github.com/html2rss/html2rss/releases
+  github.com/html2rss/html2rss/releases	https://github.com/html2rss/html2rss/releases	html2rss releases	2026-12-15T21:16:39Z	8604b6d46b06
 `}
-  lang="ruby"
+  lang="text"
 />
 
-## How It Works
+`--id` sets the feed id and `--force` replaces an existing one. `html2rss remove <id>` deletes a saved feed.
 
-1. **Request** — fetch the page using the configured strategy (`auto` by default)
-2. **Discover** — AutoSource extracts admitted articles
-3. **Segment** — SST Segmenter strategies `:list` → `:cluster` → `:semantic`
-4. **Gate** — emit an items selector only when enough articles match
-5. **Assemble** — `{ items: { selector:, enhance: true } }` plus channel. Capture records the concrete strategy that produced the draft so `html2rss apply` / `Html2rss.feed` can reproduce that fetch path.
+## Where the YAML goes
 
-When the quality gate fails, selectors are omitted (`has_selectors: false`) rather than inventing attribute selectors. Hint with `--items-selector` or adjust them by hand.
-
-## What Capture Derives
-
-Capture focuses on:
-
-- `channel.url` (and related channel defaults)
-- `selectors.items` with `enhance: true`
-
-It does not invent per-field title/url/description selectors, author, `published_at`, categories, or enclosure selectors. `enhance: true` fills missing article fields via the HTML article extractor at feed-build time.
-
-MCP `capture` returns that YAML in `payload.yaml`. `validate` / `apply` accept the YAML string (XOR a config hash). `apply` is `isError` when the feed has zero items (`payload.item_count`).
-
-## Recommended Follow-Up
-
-1. Validate: `html2rss validate my-feed.yml`
-2. Render: `html2rss apply my-feed.yml`
-3. Tighten the items selector if needed; keep `auto` unless diagnosis proves a fixed fetch mode is required
-4. For Feed Directory contributions, add `directory.topics` and keep `enhance: true` unless chrome leaks (see [Creating Custom Feeds](/guides/write-a-feed-config/#contribute-to-the-feed-directory))
-
-## Related
-
-- [CLI reference — Capture](/reference/cli/#capture)
-- [AI agent workflows (MCP `capture`)](/guides/agent-workflows/)
-- [Creating custom feeds](/guides/write-a-feed-config/)
-- [Auto Source](/reference/config/auto-source/)
+Serve the config from your own instance: [Add a custom feed](/guides/add-a-custom-feed/). Agents run the same loop over MCP: [Agent workflows](/guides/agent-workflows/).

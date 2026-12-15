@@ -1,59 +1,41 @@
 ---
-title: Dynamic Parameters
-description: "Learn how to use dynamic parameters in URLs and headers for creating reusable feed configurations. Pass runtime values to customize feeds."
+title: Dynamic parameters
+description: "Use %<name>s placeholders in channel and headers values, and fill them with --params or parameter defaults."
 sidebar:
   order: 6
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-Use dynamic parameters when websites share the same structure but vary by URL or header values.
-
-## Solution
-
-You can add dynamic parameters to the `channel` and `headers` values. This is useful for creating feeds from structurally similar pages with different URLs.
+Use `%<name>s` placeholders in `channel` and `headers` values when feeds share a structure but differ by URL or header.
 
 <Code
   code={`
   channel:
-    url: "https://domainname.tld/whatever/%<id>s.html"
+    url: "https://example.com/blog/%<id>s.html"
   headers:
     X-Something: "%<foo>s"
-  selectors:
-    items:
-      selector: "article"
-    title:
-      selector: "h2"
-    url:
-      selector: "a"
-      extractor: "href"
+  auto_source: {}
+  parameters:
+    id:
+      type: string
+      default: "1"
+    foo:
+      type: string
+      default: bar
   `}
   lang="yaml"
 />
 
-You can then pass the values for these parameters when you run `html2rss`:
+Pass values when you run the config:
 
 <Code code={`html2rss apply the_feed_config.yml --params id:42 foo:bar`} lang="bash" />
 
----
+## Rules
 
-## Explanation
+- Substitution applies to `channel` and `headers` only. Selectors are not parameterized.
+- `parameters.<name>.default` supplies a value when the caller passes none. Values passed with `--params` override it.
+- A placeholder with neither a passed value nor a default fails the build with a missing-parameter error.
+- Declare every parameter under `parameters:` with `type: string` and a `default` in configs that ship in [html2rss-configs](https://github.com/html2rss/html2rss-configs); its fetch tests use each default.
 
-- The `%<param>s` syntax in the URL and headers is a placeholder for dynamic parameters.
-- You provide the actual values for these parameters at runtime using the `--params` option.
-- This allows you to reuse the same feed configuration for multiple similar pages or APIs.
-
-## Notes
-
-- Dynamic substitution applies to `channel` and `headers`. Selector definitions are not parameterized by this feature.
-- If a config references `%<param>s` and you do not provide a value, feed generation fails unless the caller supplies a fallback.
-- For shared config repositories such as `html2rss-configs`, it is common to store default parameter values alongside the config so examples, validation, and tests have concrete inputs.
-- In `html2rss-configs`, declare every parameter under `parameters:` with `type: string` and a `default`. The repo's fetch tests use each default.
-- Only configs that use `%<param>s` need a `parameters` block. Callers override the defaults with `html2rss apply ... --params`.
-
-## Related Topics
-
-- **[Custom HTTP Requests](/reference/config/requests/)** - Using dynamic parameters in headers
-- **[Headers Reference](/reference/config/requests/)** - Complete headers documentation
-- **[Troubleshooting](/troubleshooting/)** - Common issues with dynamic parameters
-- **[Advanced Features](/reference/config/)** - Performance optimization tips
+See [Headers and request options](/reference/config/requests/) for where headers apply.

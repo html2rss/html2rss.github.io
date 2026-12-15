@@ -1,26 +1,13 @@
 ---
 title: Stylesheets
-description: "Learn how to add CSS stylesheets to your RSS feeds. XSLT (text/xsl) stylesheets are deprecated."
+description: "Link CSS stylesheets from a feed so browsers render it styled."
 sidebar:
   order: 11
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-The `stylesheets` key allows you to add CSS stylesheets to your RSS feed, improving its appearance in web browsers. This makes your RSS feeds look professional and branded when viewed directly in a browser.
-
-## Why Style Your RSS Feed?
-
-Styling your RSS feed provides several benefits:
-
-- **Professional appearance** when viewed in browsers
-- **Brand consistency** with your website's design
-- **Better user experience** for direct feed access
-- **Custom formatting** for different content types
-
-## Configuration
-
-You can add multiple stylesheets to a normal feed configuration:
+`stylesheets` adds `<?xml-stylesheet?>` lines to the top of the RSS output. A browser that opens the feed URL applies the CSS.
 
 <Code
   code={`
@@ -29,37 +16,16 @@ You can add multiple stylesheets to a normal feed configuration:
       media: "all"
       type: "text/css"
     - href: "https://example.com/rss.css"
-      media: "all"
       type: "text/css"
   channel:
     url: "https://example.com/articles"
-  selectors:
-    items:
-      selector: "article"
-    title:
-      selector: "h2"
-    url:
-      selector: "a"
-      extractor: "href"
+  auto_source: {}
   `}
   lang="yaml"
 />
 
-## Deprecated: `text/xsl`
+- `href` (required): the stylesheet URL.
+- `type` (required): `text/css`.
+- `media` (optional): the media query, `all` when omitted.
 
-Stylesheets with `type: text/xsl` are deprecated. Browsers removed XSLT support, so these stylesheets no longer style a feed. See [Chrome's XSLT deprecation notice](https://developer.chrome.com/docs/web-platform/deprecating-xslt).
-
-- For each `text/xsl` entry, the `<?xml-stylesheet?>` line is omitted from the feed.
-- html2rss logs the structured warning event `stylesheet.deprecated` with `href` and `type`, once per process for each entry.
-- Configs that list `text/xsl` still validate.
-- The next major release will reject them.
-
-Remove `text/xsl` entries from your configs now and use `text/css` instead. `text/css` stays supported.
-
-## Further Reading
-
-- [How to Format RSS with CSS](https://www.lifewire.com/how-to-format-rss-3469302)
-
----
-
-For detailed documentation on the Ruby API, see the [official YARD documentation](https://www.rubydoc.info/gems/html2rss).
+XSLT (`text/xsl`) is not supported: html2rss leaves those entries out of the feed.

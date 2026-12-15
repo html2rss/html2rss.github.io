@@ -1,32 +1,45 @@
 ---
 title: CLI Reference
-description: Commands, options and exit codes of the html2rss command-line interface
+description: "Verbs, flags and exit codes of the html2rss command-line interface."
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-Commands, options and exit codes of the `html2rss` CLI. For the Ruby API, see the YARD documentation.
+`html2rss help` lists the verbs; `html2rss help <verb>` lists a verb's flags. Ruby callers: see the [Ruby API](/reference/ruby-api/).
 
-[**Ruby API docs on rubydoc.info**](https://www.rubydoc.info/gems/html2rss)
+## Verb flow
 
-## Commands
+Build a reusable feed in this order. Each verb has an MCP tool of the same name (see [MCP](/reference/mcp/)).
 
-The `html2rss` executable is the primary way to interact with the gem from your terminal.
+1. [`scrape`](#scrape) prints a feed from a URL at once, with no config.
+2. [`inspect`](#inspect) and [`recon`](#recon) check what a URL serves before you build anything.
+3. [`capture`](#capture) drafts a YAML config.
+4. [`validate`](#validate) checks the config against the schema. No requests.
+5. [`test`](#test) runs a live extraction and fails on too few items.
+6. [`apply`](#apply) prints the feed. `apply --save` also keeps the config in your feeds directory.
+7. [`feeds`](#feeds) lists saved feeds and [`remove`](#remove) deletes one.
 
-The curation workflow uses nine commands: `inspect`, `recon`, `capture`, `validate`, `test`, `apply`, `scrape`, plus `feeds` and `remove` to manage feeds you saved with `apply --save`. The other commands (`mcp`, `schema`, `doctor`, `tree`, `help`) support them. The same nine verbs exist as MCP tools.
+Around them: [`mcp`](#mcp) starts the MCP server, [`schema`](#schema) exports the config JSON Schema, [`doctor`](#doctor) checks the Botasaurus setup, and `tree` prints every verb with its description.
+
+`feed` is another name for `apply`, and `auto` for `scrape`.
+
+<Code
+  code={`
+  html2rss capture https://example.com/articles | html2rss test | html2rss apply --save
+`}
+  lang="bash"
+/>
 
 ### Strategies
 
-Every command with `--strategy` accepts these values:
+Every verb with `--strategy` accepts these values:
 
 | Value        | Meaning                                                                              |
 | ------------ | ------------------------------------------------------------------------------------ |
 | `auto`       | Try `default`, then `botasaurus`. This is the default.                               |
-| `default`    | Plain HTTP requests through HTTPX.                                                   |
+| `default`    | Plain HTTP requests.                                                                 |
 | `botasaurus` | Browser rendering through the Botasaurus scrape API. Needs `BOTASAURUS_SCRAPER_URL`. |
 | `local_file` | Read a local HTML file. The CLI picks it for you when you pass `--input`.            |
-
-`httpx` and `faraday` are accepted aliases for `default`. `browserless` is an accepted alias for `botasaurus`. `faraday` and `browserless` are deprecated. Prefer the canonical names.
 
 ### Inspect
 
@@ -198,7 +211,7 @@ When the config comes from piped stdin and stdout is not a terminal, `test` echo
 
 ### Apply
 
-Loads a YAML config, builds the feed, and prints it to stdout. (`html2rss feed` is an alias.)
+Loads a YAML config, builds the feed, and prints it to stdout.
 
 <Code
   code={`
@@ -260,7 +273,7 @@ Command: `html2rss remove ID`
 
 ### Scrape
 
-Automatically discovers items from a page and prints the generated RSS or JSON Feed to stdout. (`html2rss auto` is an alias.)
+Automatically discovers items from a page and prints the generated RSS or JSON Feed to stdout.
 
 <Code
   code={`
@@ -414,12 +427,6 @@ Available options:
 
 `doctor` prints the check result as JSON to stderr and exits `1` when a check fails or `TYPE` is unknown.
 
-### Tree
-
-Prints a tree of all available commands with their descriptions.
-
-Command: `html2rss tree`
-
 ### Help
 
 Displays the help message with available commands and options. Pass a command name for its options.
@@ -433,12 +440,6 @@ Displays the help message with available commands and options. Pass a command na
 />
 
 Command: `html2rss help [COMMAND]`
-
-### Version
-
-Displays the installed version of `html2rss`.
-
-Command: `html2rss --version`
 
 ## Exit codes
 

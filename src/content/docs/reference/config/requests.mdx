@@ -1,41 +1,60 @@
 ---
-title: Headers
-description: "Learn how to set custom HTTP headers for html2rss requests. Add authentication, user agents, and API keys to access protected content."
+title: Headers and request options
+description: "Set HTTP headers and request budgets (redirects, request count, total time) in a feed config."
 sidebar:
+  label: "Requests"
   order: 5
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-The `headers` key allows you to set custom HTTP headers for your requests. This is useful for accessing APIs or other protected content.
-
-## Configuration
-
-You can add any number of headers to your configuration. This example is a complete, valid feed config:
+`headers` and `request` are top-level keys. Both apply to every strategy that fetches over the network. Choose the fetch path with [`strategy`](/reference/config/strategy/).
 
 <Code
   code={`
   headers:
-    User-Agent: "Mozilla/5.0 (compatible; html2rss/1.0)"
-    Authorization: "Bearer YOUR_TOKEN"
+    Authorization: "Bearer %<token>s"
     Accept: "application/json"
+  request:
+    max_redirects: 3
+    max_requests: 4
+    total_timeout_seconds: 20
   channel:
     url: "https://api.example.com/posts"
-  selectors:
-    items:
-      selector: "array > object"
-    title:
-      selector: "title"
-    url:
-      selector: "url"
+  auto_source: {}
+  parameters:
+    token:
+      type: string
+      default: YOUR_TOKEN
   `}
   lang="yaml"
 />
 
-## Dynamic Parameters
+## Headers
 
-You can also use dynamic parameters in your headers to pass values at runtime. See [Dynamic Parameters](/reference/config/parameters/) for more information.
+`headers` is a map of header name to string value. It is sent with every request of the build, including pagination, follow-ups and probes.
 
----
+- Without a `User-Agent`, html2rss sends `html2rss/<VERSION>`.
+- Configured headers, `Cookie` and `Authorization` go only to the origin of the requested page. After a redirect to another origin, and on feeds or pages followed from another origin, only html2rss's own safe headers are sent.
+- With `strategy: botasaurus`, the headers are forwarded to the scrape API along with `request.botasaurus.headers`.
+- Put secrets behind [`%<name>s` placeholders](/reference/config/parameters/) so the config you share holds none.
 
-For detailed documentation on the Ruby API, see the [official YARD documentation](https://www.rubydoc.info/gems/html2rss).
+## Request options
+
+| Key                             | Meaning                                                                                                 |
+| :------------------------------ | :------------------------------------------------------------------------------------------------------ |
+| `request.max_redirects`         | Redirect hops per request. Default `5`.                                                                 |
+| `request.max_requests`          | Request budget for the whole feed build. Hard ceiling `10`; a higher value is capped.                   |
+| `request.total_timeout_seconds` | Wall-clock budget for the whole feed build. Default `30`, or `HTML2RSS_TOTAL_TIMEOUT_SECONDS` when set. |
+| `request.local_file_path`       | HTML file to read with `strategy: local_file`. See [Strategy](/reference/config/strategy/#local_file).  |
+| `request.botasaurus.*`          | Browser options for `strategy: botasaurus`. See [Strategy](/reference/config/strategy/#botasaurus).     |
+
+Without `request.max_requests`, html2rss reserves the slots the config needs (the page, extra pages, enabled `auto_source` follow-ups, entry probes, fallback steps), at least `1` and never more than `10`. The CLI `--max-requests` flag and the Ruby `max_requests:` option set the budget explicitly; `Html2rss.scrape` without that option sets `4`.
+
+The connect and read timeouts are not config keys. Operators set them with `HTML2RSS_CONNECT_TIMEOUT_SECONDS` (default `5`) and `HTML2RSS_READ_TIMEOUT_SECONDS` (default `10`).
+
+Private-network targets are denied unless the operator opts in. See [Network safeguards](/reference/config/strategy/#network-safeguards).
+
+## Parameters
+
+Placeholders in `headers` and `channel` take values at run time. See [Dynamic parameters](/reference/config/parameters/).

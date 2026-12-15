@@ -1,29 +1,81 @@
 ---
-title: "How It Works"
-description: "How html2rss-web turns a page URL into a feed, and what the access token and browser service do."
+title: "How html2rss works"
+description: "How a page URL becomes a feed: fetch, find items, build the feed, and what html2rss-web adds on top: signed feed URLs, the Feed Directory and caching."
 sidebar:
   label: "The pipeline"
   order: 1
 ---
 
-Optional reading. You can use html2rss without it.
+import { Code } from "@astrojs/starlight/components";
 
-## Auto-source (URL to RSS)
+html2rss turns a page URL into an RSS or JSON Feed in three steps: fetch the page, find the items on it, build the feed. The gem runs those steps. `html2rss-web` wraps them with signed feed URLs, a catalog of ready-made feeds and a cache.
 
-With `AUTO_SOURCE_ENABLED=true`, the web UI accepts a page URL and builds a feed without a YAML config. It works best on listing pages: newsrooms, changelogs, releases and category archives. Homepages and search pages are weaker inputs. The production compose file enables it by default.
+<Code
+  lang="text"
+  code={`page URL
+  1. fetch        strategy auto: plain HTTP first, Botasaurus when needed
+  2. find items   auto-source scrapers, or the selectors of a config
+  3. build        RSS 2.0 or JSON Feed
+feed URL (served by html2rss-web, cached)`}
+/>
 
-It reads each page in the page's own language. See [language support](/reference/config/language-support/).
+## 1. Fetch
 
-## Browser service (Botasaurus)
+The request strategy decides how the page is fetched. The default is `auto`. See [strategy](/reference/config/strategy/) for every strategy and its options.
 
-`html2rss-web` calls the browser service at `BOTASAURUS_SCRAPER_URL` (compose sets `http://botasaurus:4010`). It renders JavaScript-heavy pages in a browser when plain fetching finds no items.
+With `auto`, html2rss fetches the page with plain HTTP first. It moves to the Botasaurus browser service when the plain fetch raises a retryable error (a blocked surface or a timeout) or yields zero items. The URL of the service comes from `BOTASAURUS_SCRAPER_URL`; see [environment variables](/reference/web/env-variables/).
 
-## Tokens
+Some failures do not move on. A private-network target, an unsupported URL scheme, an oversized response, an exhausted request budget and a plain `404` entry status stop the run at once, because a browser would get the same answer.
 
-| Variable                | Role                                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| `HTML2RSS_SECRET_KEY`   | Signs session cookies and state (at least 32 characters).                                              |
-| `HTML2RSS_ACCESS_TOKEN` | Gates feed creation and the API (at least 16 characters). It does not gate `/<name>.rss` custom feeds. |
-| `HEALTH_CHECK_TOKEN`    | Optional. Gates the authenticated `GET /api/v1/health` probe.                                          |
+Without `BOTASAURUS_SCRAPER_URL`, `auto` has nothing to move to. A page that needs rendering ends with no items, and the error tells you to configure the browser service. Pages that need it: [sites that need a browser](/guides/sites-that-need-a-browser/).
 
-Generate each with `openssl rand -hex 32`. The quickstart uses the demo token `CHANGE_ME_ADMIN_TOKEN`; replace it before any shared or public host.
+A plain-fetch timeout is remembered for five minutes per URL. While a Botasaurus service is configured, later `auto` runs for that URL skip the plain fetch and go straight to the browser.
+
+## 2. Find items
+
+Two paths lead to items:
+
+- Auto-source needs no config. It runs a ladder of scrapers over the page: a native feed the page advertises, structured data, site APIs, then layout heuristics. [How auto-source finds items](/how-it-works/auto-source/) walks through it; the knobs are in [auto-source](/reference/config/auto-source/).
+- A config's `selectors` name the item container and each field with CSS selectors. Use them when auto-source picks the wrong list or misses fields: [selectors](/reference/config/selectors/), [write a feed config](/guides/write-a-feed-config/).
+
+## 3. Build the feed
+
+Every item becomes an RSS entry with title, link, description, date and image where the page has them. Channel fields come from the page or from [channel](/reference/config/channel/). `html2rss-web` serves the same feed as RSS 2.0 or JSON Feed: the `.xml` or `.rss` and `.json` extensions pick the format.
+
+## What html2rss-web adds
+
+### Your own feeds
+
+You paste a URL and the web app returns a feed URL like `/api/v1/feeds/<token>`. The token is the feed. The server stores nothing about it: it holds the URL, the account name, the request strategy, any Customize selectors and options, and an expiry (ten years by default). A signature over all of it, made with `HTML2RSS_SECRET_KEY`, makes it tamper-proof.
+
+When a reader requests the URL, the server verifies the signature, checks the expiry, checks that the account still exists and may fetch that URL, and runs the pipeline.
+
+Because the token carries the whole feed, **Update feed URL** in Customize signs a new token and leaves the old one alone. The old link keeps working with the settings it was minted with, until its expiry, until its account is removed, or until you change the secret key. Customize itself: [customize a feed](/guides/customize-a-feed/).
+
+### Two kinds of token
+
+- The access token authenticates you to the web app and the API: creating feeds and Customize. It identifies your account.
+- A feed token is the feed URL itself. Whoever has the URL can read that feed; no access token is needed to read it. Share feed URLs like passwords.
+
+Both are described in [environment variables](/reference/web/env-variables/) and the [API](/reference/web/api/).
+
+### Feed Directory feeds
+
+Feeds from the [Feed Directory](/feed-directory/) and feeds you add yourself are static: a YAML config on the instance served at `/<name>.rss` or `/<name>.json`. They need no token, because they are not created from a pasted URL. A config can declare parameters, and a request may only change those. Add your own: [add a custom feed](/guides/add-a-custom-feed/).
+
+### Opening a feed URL in a browser
+
+A browser that navigates to a feed URL gets a `303` redirect to the public feed page instead of raw XML. Feed readers, `curl` and any request with a query string get the feed itself. Details: [the feed page](/reference/web/feed-page/).
+
+### Caching and lag
+
+The web app caches rendered feeds in process memory, keyed by feed, and serves repeats from the cache until the entry expires. Identical requests that arrive while one is running share its result.
+
+- A token feed is cached for 300 seconds.
+- A static feed is cached for its config's `channel.ttl` in minutes, or one hour when it sets none.
+- Responses carry `Cache-Control: max-age` with the same lifetime, so a reverse proxy or a feed reader may hold the feed that long too. See [caches and reverse proxies](/guides/deploy/#caches-and-reverse-proxies).
+- Failures are not cached, except an empty extraction on a listing page and a blocked site, which are cached so a dead page is not refetched on every poll. A client-rendered shell is never cached.
+
+A changed site shows up in your reader after the cache expires, after the reader polls again, and only if the site's own page already shows the change. Customize previews reuse fetched pages for five minutes while you iterate on one page.
+
+Health and logs: [monitoring](/reference/web/monitoring/).

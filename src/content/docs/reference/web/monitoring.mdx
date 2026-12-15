@@ -7,7 +7,7 @@ sidebar:
 
 import { Code } from "@astrojs/starlight/components";
 
-## Health Endpoints
+## Health endpoints
 
 | Endpoint                   | Auth   | Purpose                    |
 | -------------------------- | ------ | -------------------------- |
@@ -15,7 +15,7 @@ import { Code } from "@astrojs/starlight/components";
 | `GET /api/v1/health/ready` | none   | Config readiness           |
 | `GET /api/v1/health`       | bearer | Operator and uptime checks |
 
-Set `HEALTH_CHECK_TOKEN`, then call the authenticated endpoint:
+Set [`HEALTH_CHECK_TOKEN`](/reference/web/env-variables/#health_check_token), then call the authenticated endpoint:
 
 <Code
   code={`
@@ -25,20 +25,20 @@ Set `HEALTH_CHECK_TOKEN`, then call the authenticated endpoint:
   lang="bash"
 />
 
-The response is JSON with status, timestamp, environment, uptime, and a checks payload. Boot fails in production if `HEALTH_CHECK_TOKEN` is blank or still `CHANGE_ME_HEALTH_CHECK_TOKEN`.
+The response is JSON with `status`, `timestamp`, `environment`, `uptime` and `checks`. In production, boot fails when `HEALTH_CHECK_TOKEN` is blank, a `CHANGE_ME…` placeholder, or shorter than 16 characters. The container health check calls `/api/v1/health/live`.
 
 ## Sentry
 
-Set `SENTRY_DSN` to enable Issue capture in html2rss-web (Rack middleware and operational failures).
+Set [`SENTRY_DSN`](/reference/web/env-variables/#sentry_dsn) to report errors from html2rss-web.
 
-Use separate Sentry projects for html2rss-web and botasaurus-scrape-api. Never share a DSN.
+Use separate Sentry projects for html2rss-web and botasaurus-scrape-api. Do not share a DSN.
 
-| Env var                 | Service               |
-| ----------------------- | --------------------- |
-| `SENTRY_DSN`            | html2rss-web          |
-| `BOTASAURUS_SENTRY_DSN` | botasaurus-scrape-api |
+| Env var                                                                        | Service               |
+| ------------------------------------------------------------------------------ | --------------------- |
+| [`SENTRY_DSN`](/reference/web/env-variables/#sentry_dsn)                       | html2rss-web          |
+| [`BOTASAURUS_SENTRY_DSN`](/reference/web/env-variables/#botasaurus_sentry_dsn) | botasaurus-scrape-api |
 
-In `docker-compose.yml`, the botasaurus service maps `BOTASAURUS_SENTRY_DSN` into its own `SENTRY_DSN`. It is optional: leave it unset and the scraper reports nothing to Sentry. It never falls back to the web project's DSN.
+`docker-compose.yml` maps `BOTASAURUS_SENTRY_DSN` into the scraper's own `SENTRY_DSN`. Leave it unset and the scraper reports nothing to Sentry. It never falls back to the web project's DSN.
 
 For on-call triage, alert rules, and dashboard baselines, see the [Sentry runbook in the web repo](https://github.com/html2rss/html2rss-web/blob/main/docs/README.md#sentry-runbook).
 
@@ -49,17 +49,17 @@ Sentry is error tracking only. The scraper sends a grouped Issue for failures of
 - queue and boot timeouts
 - failures before any navigation attempt, such as browser boot or storage
 
-Outcomes on target sites are log-only: `challenge_block`, `work` timeouts and navigation errors on the page. Query them from the `scrape_finished` log event.
+Outcomes on target sites are log-only: `challenge_block`, `work` timeouts and navigation errors on the page. Query them from the `scrape_finished` log event, described under [Scraper log events](#scraper-log-events).
 
 ## Logs and request IDs
 
 html2rss-web, the html2rss gem and the scraper log separately. There is no OpenTelemetry in any of them.
 
-| Service               | Log output                                                                                                                                                                               |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| html2rss-web          | One JSON object per line on stdout, always on. Fields: `event_name`, `outcome`, `duration_ms`, `request_id`, `route_group`, and `details.*` such as `error_code`, `strategy` and `cache` |
-| html2rss (gem)        | Plain text on stderr; level from `LOG_LEVEL` (default `warn`). Structured events are JSON lines with an `event_name`. Inside html2rss-web the gem's lines use web's JSON format          |
-| botasaurus-scrape-api | Text by default. JSON, one object per line, only with `LOG_FORMAT=json`. Written to stderr                                                                                               |
+| Service               | Log output                                                                                                                                                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| html2rss-web          | One JSON object per line on stdout, always on. Fields: `event_name`, `outcome`, `duration_ms`, `request_id`, `route_group`, and `details.*` such as `error_code`, `strategy` and `cache`                                   |
+| html2rss (gem)        | Plain text on stderr; level from [`LOG_LEVEL`](/reference/web/env-variables/#log_level) (default `warn`). Structured events are JSON lines with an `event_name`. Inside html2rss-web the gem's lines use web's JSON format |
+| botasaurus-scrape-api | Text by default. JSON, one object per line, only with `LOG_FORMAT=json`. Written to stderr                                                                                                                                 |
 
 Request IDs are per service:
 
@@ -71,7 +71,7 @@ So the two IDs differ. They meet only in the response headers.
 
 ## Scraper log events
 
-Sentry only receives the scraper's own failures. Outcomes on target sites go to the logs. Set `LOG_FORMAT=json` on botasaurus-scrape-api and ship its stderr to your log store, such as OpenObserve. Each line is one JSON object with an `event_name`, and events tied to a scrape carry its `request_id` and `host`.
+Set [`LOG_FORMAT=json`](/reference/web/env-variables/#log_format) on botasaurus-scrape-api and ship its stderr to your log store, such as OpenObserve. Each line is one JSON object with an `event_name`, and events tied to a scrape carry its `request_id` and `host`.
 
 | Event               | Level                  | When                                                                                                                                                |
 | ------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |

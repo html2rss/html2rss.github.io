@@ -1,75 +1,122 @@
 ---
 title: "ENV variables"
-description: "Configuration reference for html2rss-web environment variables."
+description: "Every environment variable html2rss-web reads: defaults, effects and boot rules."
 sidebar:
   order: 1
 ---
 
-## Supported ENV variables
+Each variable has an anchor: its lowercase name, for example `/reference/web/env-variables/#html2rss_secret_key`.
 
-| Name                                     | Description                                                                                                                                                                                    |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HTML2RSS_SECRET_KEY`                    | required in production; development/test gets a temporary default                                                                                                                              |
-| `HTML2RSS_ACCESS_TOKEN`                  | token for the main feed-creation flow; paste the same value into the web UI when prompted                                                                                                      |
-| `HEALTH_CHECK_TOKEN`                     | optional bearer token for authenticated `GET /api/v1/health`; not part of the first-run quickstart; use `/api/v1/health/ready` for standard readiness checks                                   |
-| `BUILD_TAG`                              | release metadata used in logs; published Docker images set this to the release version                                                                                                         |
-| `GIT_SHA`                                | deployed commit metadata used in logs; published Docker images set this to the released commit                                                                                                 |
-| `SENTRY_DSN`                             | optional; enables Sentry errors/logs when set                                                                                                                                                  |
-| `BOTASAURUS_SCRAPER_URL`                 | optional; Botasaurus scrape API base URL (e.g. `http://botasaurus:4010`) for browser rendering and anti-bot bypass                                                                             |
-| `AUTO_SOURCE_ENABLED`                    | boolean. The app default is `true` in development/test and `false` otherwise. The shipped `docker-compose.yml` (default `true`) and `docker-compose.quickstart.yml` (`true`) both enable it.   |
-| `CUSTOMIZE_ENABLED`                      | optional boolean; default `true` outside production. Enables the Customize controls in the feed workspace for token holders. Off: selector/option links return `403`.                          |
-| `HTML2RSS_FEEDS_DIR`                     | optional path; default `data/feeds` (the `feeds` volume in Compose); directory of custom feeds added with `registry add`                                                                       |
-| `CONFIG_CATALOG_ENABLED`                 | optional boolean; default `true`. When `false`, `GET /api/v1/configs` returns `404` with `catalog_disabled`.                                                                                   |
-| `BOTASAURUS_SENTRY_DSN`                  | optional; read by the production compose file and passed to the botasaurus service as its own `SENTRY_DSN`. Use a separate project from `SENTRY_DSN`.                                          |
-| `TLS_CERTIFICATE_PATH` / `TLS_KEY_PATH`  | optional; certificate and private key paths for TLS termination inside the app. Without them, terminate TLS in a reverse proxy.                                                                |
-| `ASYNC_FEED_REFRESH_ENABLED`             | optional boolean; default `false`                                                                                                                                                              |
-| `ASYNC_FEED_REFRESH_STALE_FACTOR`        | optional integer `>= 1`; default `3`                                                                                                                                                           |
-| `FEEDS_CACHE_MAX_SIZE`                   | optional integer `>= 1`; default `500`; maximum number of feeds to cache in memory before eviction                                                                                             |
-| `RATE_LIMIT_ENABLED`                     | optional boolean; default `true` (except `false` in `test`); enables or disables client IP rate limiting                                                                                       |
-| `RATE_LIMIT_MAX_REQUESTS`                | optional integer `>= 1`; default `60`; maximum requests allowed per IP per window                                                                                                              |
-| `RATE_LIMIT_WINDOW_SECONDS`              | optional integer `>= 1`; default `60`; rate limiter sliding window duration in seconds                                                                                                         |
-| `RETRY_AFTER_TIMEOUT_SECONDS`            | optional integer `>= 1`; default `300`; Retry-After header backoff duration returned on timeouts                                                                                               |
-| `PORT`                                   | app listen port; compose uses `4000`                                                                                                                                                           |
-| `RACK_ENV`                               | Rack environment; quickstart uses `development`, production examples use `production`                                                                                                          |
-| `REQUEST_TIMEOUT_SECONDS`                | optional; total web-request timeout in seconds; default `55`                                                                                                                                   |
-| `WEB_CONCURRENCY`                        | optional integer `>= 1`; default `2` in production (`1` in development); number of web worker processes                                                                                        |
-| `BOTASAURUS_SCRAPE_TIMEOUT_SECONDS`      | optional; HTTP client cap for POST `/scrape` in seconds; default `45`; mirrors `SCRAPE_TIMEOUT_SECONDS` on botasaurus-scrape-api                                                               |
-| `BOTASAURUS_SCRAPE_WORK_TIMEOUT_SECONDS` | optional; maximum `wait_timeout_seconds` in feed YAML; default `30`; mirrors `SCRAPE_WORK_TIMEOUT_SECONDS` on botasaurus-scrape-api                                                            |
-| `SCRAPE_WORK_TIMEOUT_SECONDS`            | optional on botasaurus-scrape-api; post-boot navigate, selector wait, and scroll budget in seconds; default `30`; set on the scraper service in compose                                        |
-| `SCRAPE_DEFAULT_TIMEZONE`                | optional on botasaurus-scrape-api; IANA timezone (for example `Europe/Berlin`) the browser reports when a feed sets no `timezone`; unset means UTC; an invalid id stops the service at startup |
-| `HTML2RSS_TOTAL_TIMEOUT_SECONDS`         | optional; internal gem feed-build timeout in seconds; default `50`                                                                                                                             |
-| `HTML2RSS_ALLOW_PRIVATE_NETWORKS`        | optional; `1` or `true` lets feeds fetch private, loopback and link-local targets such as LAN hosts; default deny; cloud metadata endpoints stay denied                                        |
+## Rules
 
-## Scraper service (botasaurus-scrape-api)
+- **Managed prefixes.** `AUTO_SOURCE_`, `CONFIG_CATALOG_`, `CUSTOMIZE_`, `FEEDS_CACHE_`, `RATE_LIMIT_` and `RETRY_AFTER_` belong to html2rss-web. Boot fails with `Unknown feature flags` when the environment holds a key with one of these prefixes that is not listed below.
+- **Booleans.** A managed flag is true when its trimmed, case-insensitive value is `true`. Any other value, including `1` and `yes`, is false. [`HTML2RSS_ALLOW_PRIVATE_NETWORKS`](#html2rss_allow_private_networks) accepts `1` or `true`; [`TLS_VERIFY_PEER`](#tls_verify_peer) accepts only `true`.
+- **Integers.** A managed integer flag that is not an integer, or is below `1`, fails boot.
+- **Production.** An unset `RACK_ENV` reads as `production`. In production, boot fails when:
+  - `HTML2RSS_SECRET_KEY` is missing or shorter than 32 characters.
+  - Any account token is shorter than 16 characters or empty. That covers `HTML2RSS_ACCESS_TOKEN` and `HEALTH_CHECK_TOKEN`.
+  - `HEALTH_CHECK_TOKEN` is a `CHANGE_ME…` placeholder.
+  - `HTML2RSS_ACCESS_TOKEN` is unset or a `CHANGE_ME…` placeholder while [`AUTO_SOURCE_ENABLED`](#auto_source_enabled) is true.
 
-Set these on the botasaurus-scrape-api container. `SCRAPE_TIMEOUT_SECONDS`, `SCRAPE_WORK_TIMEOUT_SECONDS`, `SCRAPE_DEFAULT_TIMEZONE` and `SENTRY_DSN` (mapped from `BOTASAURUS_SENTRY_DSN`) are listed above.
+## Required in production
 
-| Variable                                | Default                          | Meaning                                                                                                                                                      |
-| --------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SCRAPE_MAX_WORKERS`                    | `4`                              | Threadpool limit for browser work. On low-RAM hosts (for example `--memory=768m` or 1-2 vCPU) use `1` or `2`; more workers add queue wait and swap pressure. |
-| `SCRAPE_MAX_PER_HOST`                   | `2`                              | Concurrent scrapes admitted per target host (minimum 1).                                                                                                     |
-| `SCRAPE_RUNTIME_MIN_FREE_BYTES`         | `268435456`                      | Prune orphan runtime directories when free space under `/tmp` drops below this.                                                                              |
-| `SCRAPE_PREWARM`                        | `false`                          | Keep one spare Chromium ready. Needs a single uvicorn worker. Keep off until a canary on `--shm-size=1gb` with `--init` shows stable memory.                 |
-| `SCRAPE_PREWARM_IDLE_TTL_SECONDS`       | `600`                            | Close an unused spare after this long. `0` never reaps it.                                                                                                   |
-| `SCRAPE_PREWARM_MIN_REFILL_SECONDS`     | `30`                             | Minimum interval between spare rebuilds.                                                                                                                     |
-| `SCRAPE_RUNTIME_STATS_INTERVAL_SECONDS` | `60`                             | Interval of the `runtime_stats` heartbeat. `0` disables it.                                                                                                  |
-| `LOG_FORMAT`                            | `text`                           | `json` emits one JSON object per line.                                                                                                                       |
-| `ENVIRONMENT`                           | `production`                     | Deployment name. `SENTRY_ENVIRONMENT` falls back to it.                                                                                                      |
-| `SENTRY_ENVIRONMENT`                    | `ENVIRONMENT`, then `production` | Sentry environment tag.                                                                                                                                      |
-| `SENTRY_RELEASE`                        | image commit SHA                 | Sentry release tag. The image bakes in the commit SHA.                                                                                                       |
-| `SENTRY_SEND_DEFAULT_PII`               | `false`                          | Send default PII to Sentry when `true`.                                                                                                                      |
+| Name                                                          | Default                               | Effect                                                                                                                      |
+| ------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| <code id="html2rss_secret_key">HTML2RSS_SECRET_KEY</code>     | development and test: a fixed dev key | Signs feed tokens. At least 32 characters in production. Generate one with `openssl rand -hex 32`.                          |
+| <code id="html2rss_access_token">HTML2RSS_ACCESS_TOKEN</code> | none                                  | Token of the `admin` account. You paste it into the web UI, and it authorizes `POST /api/v1/feeds`. At least 16 characters. |
+| <code id="health_check_token">HEALTH_CHECK_TOKEN</code>       | none                                  | Bearer token for `GET /api/v1/health`. At least 16 characters. See [Monitoring](/reference/web/monitoring/).                |
+| <code id="rack_env">RACK_ENV</code>                           | `production` when unset               | `development` and `test` relax the production checks above and turn on the development defaults of the flags below.         |
 
-## Timeout Chain
+## Feature flags
 
-When fetching feeds from complex websites, multiple components work together. Configure timeouts so outer layers wait longer than inner layers and the scraper exhausts its budget before the web tier aborts the request.
+| Name                                                            | Default                                      | Effect                                                                                                                                                                                        |
+| --------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <code id="auto_source_enabled">AUTO_SOURCE_ENABLED</code>       | `true` in development and test, else `false` | Enables feed creation from a page URL. Off: `POST /api/v1/feeds`, `/feeds/preview` and `/feeds/suggestions` return `403`, and token feeds stop rendering. The compose files set it to `true`. |
+| <code id="customize_enabled">CUSTOMIZE_ENABLED</code>           | `true` in development and test, else `false` | Lets token holders sign selectors, filters, channel options and a `strategy` into feeds. Off: those requests return `403`, and existing feed tokens that carry them stop rendering.           |
+| <code id="config_catalog_enabled">CONFIG_CATALOG_ENABLED</code> | `true`                                       | Serves the Feed Directory catalog at `GET /api/v1/configs`. Off: it returns `404` with `catalog_disabled`.                                                                                    |
 
-Runtime defaults align **scrape total (45) ≤ feed build (50) ≤ web request timeout (55)**. The **work** budget (**30s**) applies on botasaurus-scrape-api only after the browser is ready; browser boot and queue time count against the **total** scrape wall (**45s**), not against `wait_timeout_seconds`.
+## Limits and caching
 
-1. **botasaurus-scrape-api (`SCRAPE_TIMEOUT_SECONDS`)**: **45s** handler wall (queue, boot, navigate, wait).
-2. **botasaurus-scrape-api (`SCRAPE_WORK_TIMEOUT_SECONDS`)**: **30s** post-boot navigate, `wait_for_selector`, and scroll.
-3. **html2rss client (`BOTASAURUS_SCRAPE_TIMEOUT_SECONDS`)**: **45s** client cap for POST `/scrape` (mirrors scrape total).
-4. **Feed YAML (`wait_timeout_seconds`)**: **1..30**, capped by `BOTASAURUS_SCRAPE_WORK_TIMEOUT_SECONDS` (default **30**).
-5. **html2rss-web gem budget (`HTML2RSS_TOTAL_TIMEOUT_SECONDS`)**: **50s** for scrape plus extraction.
-6. **html2rss-web (`REQUEST_TIMEOUT_SECONDS`)**: **55s** outer web-request wall.
+| Name                                                                      | Default                 | Effect                                                                                                        |
+| ------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| <code id="feeds_cache_max_size">FEEDS_CACHE_MAX_SIZE</code>               | `500`                   | Feeds kept in the in-memory cache before eviction. Integer, at least `1`.                                     |
+| <code id="rate_limit_enabled">RATE_LIMIT_ENABLED</code>                   | `true`, `false` in test | Per-client-IP rate limiting. The start page, assets and health endpoints are exempt.                          |
+| <code id="rate_limit_max_requests">RATE_LIMIT_MAX_REQUESTS</code>         | `60`                    | Requests per IP per window. A request that fetches a live page (feed create, preview, suggestions) costs `5`. |
+| <code id="rate_limit_window_seconds">RATE_LIMIT_WINDOW_SECONDS</code>     | `60`                    | Window length in seconds. Also the `Retry-After` value on `429`.                                              |
+| <code id="retry_after_timeout_seconds">RETRY_AFTER_TIMEOUT_SECONDS</code> | `300`                   | `Retry-After` value in seconds on `503` and `504` responses.                                                  |
 
-Set matching `SCRAPE_*` on botasaurus-scrape-api and `BOTASAURUS_SCRAPE_*` on html2rss-web when you override defaults. Set `REQUEST_TIMEOUT_SECONDS` explicitly when changing the outer web-request wall. See the `Environment & Runtime Flags` table in [`docs/README.md`](https://github.com/html2rss/html2rss-web/blob/main/docs/README.md) for compose examples.
+## Server and storage
+
+| Name                                                              | Default      | Effect                                                                                                                                                                                                                |
+| ----------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <code id="port">PORT</code>                                       | `4000`       | Listen port.                                                                                                                                                                                                          |
+| <code id="web_concurrency">WEB_CONCURRENCY</code>                 | `2`          | Web worker processes. Always `1` when `RACK_ENV=development`.                                                                                                                                                         |
+| <code id="request_timeout_seconds">REQUEST_TIMEOUT_SECONDS</code> | `55`         | Wall-clock limit for one web request, in seconds. See [Timeout chain](#timeout-chain).                                                                                                                                |
+| <code id="html2rss_feeds_dir">HTML2RSS_FEEDS_DIR</code>           | `data/feeds` | Directory of custom feeds (`<dir>/configs/**/*.yml`), written by `html2rss-web registry add` and by `apply` with `save` in the gem. The images use `/app/data/feeds`; the compose files mount a `feeds` volume there. |
+
+## Fetching and Botasaurus
+
+| Name                                                                                            | Default                          | Effect                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <code id="botasaurus_scraper_url">BOTASAURUS_SCRAPER_URL</code>                                 | none                             | Base URL of the botasaurus-scrape-api service, for example `http://botasaurus:4010`. Required by the `botasaurus` strategy and the browser step of `auto`; without it, those fetches fail as unconfigured. |
+| <code id="botasaurus_scrape_timeout_seconds">BOTASAURUS_SCRAPE_TIMEOUT_SECONDS</code>           | `45`                             | Client cap in seconds for one `POST /scrape` call. Match the scraper's `SCRAPE_TIMEOUT_SECONDS`.                                                                                                           |
+| <code id="botasaurus_scrape_work_timeout_seconds">BOTASAURUS_SCRAPE_WORK_TIMEOUT_SECONDS</code> | `30`                             | Upper bound for `wait_timeout_seconds` in a feed config. Match the scraper's `SCRAPE_WORK_TIMEOUT_SECONDS`.                                                                                                |
+| <code id="botasaurus_cookie_ttl_seconds">BOTASAURUS_COOKIE_TTL_SECONDS</code>                   | `1800`                           | Seconds the scraper's clearance cookies are replayed. `0` disables replay.                                                                                                                                 |
+| <code id="botasaurus_cookie_replay_max_blocks">BOTASAURUS_COOKIE_REPLAY_MAX_BLOCKS</code>       | `3`                              | Consecutive blocked replays before replay stops for that site until the cookie TTL ends.                                                                                                                   |
+| <code id="botasaurus_cookie_holdout_rate">BOTASAURUS_COOKIE_HOLDOUT_RATE</code>                 | `0.1`                            | Share of replayable requests that skip replay on purpose, so the effect stays measurable.                                                                                                                  |
+| <code id="html2rss_connect_timeout_seconds">HTML2RSS_CONNECT_TIMEOUT_SECONDS</code>             | `5`                              | Connect timeout in seconds for page fetches.                                                                                                                                                               |
+| <code id="html2rss_read_timeout_seconds">HTML2RSS_READ_TIMEOUT_SECONDS</code>                   | `10`                             | Read timeout in seconds for page fetches.                                                                                                                                                                  |
+| <code id="html2rss_total_timeout_seconds">HTML2RSS_TOTAL_TIMEOUT_SECONDS</code>                 | `30`; the compose files set `50` | Time budget in seconds for fetching and extracting one feed.                                                                                                                                               |
+| <code id="html2rss_allow_private_networks">HTML2RSS_ALLOW_PRIVATE_NETWORKS</code>               | unset                            | `1` or `true` lets feeds fetch private, loopback and link-local addresses such as LAN hosts. Cloud metadata endpoints stay denied. Otherwise they return `403`.                                            |
+
+### Timeout chain
+
+The scraper must run out of budget before the web tier gives up. The defaults satisfy scrape total (45) ≤ feed build (50) ≤ web request (55):
+
+1. `SCRAPE_TIMEOUT_SECONDS` on the scraper, `45`: queue, boot, navigate, wait.
+2. `SCRAPE_WORK_TIMEOUT_SECONDS` on the scraper, `30`: navigate, selector wait and scroll after the browser is ready.
+3. `BOTASAURUS_SCRAPE_TIMEOUT_SECONDS`, `45`.
+4. `HTML2RSS_TOTAL_TIMEOUT_SECONDS`, `50` in the compose files.
+5. `REQUEST_TIMEOUT_SECONDS`, `55`.
+
+`wait_timeout_seconds` in a feed config runs from `1` to the work budget. Set `SCRAPE_*` on the scraper and `BOTASAURUS_SCRAPE_*` on html2rss-web to the same values when you change them.
+
+## TLS
+
+| Name                                                        | Default | Effect                                                                                                                                                                                      |
+| ----------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <code id="tls_certificate_path">TLS_CERTIFICATE_PATH</code> | none    | Certificate file. html2rss-web serves HTTPS (TLS 1.2 or newer) only when both paths are set and both files exist. Otherwise it serves plain HTTP; terminate TLS in a reverse proxy instead. |
+| <code id="tls_key_path">TLS_KEY_PATH</code>                 | none    | Private key file for the certificate.                                                                                                                                                       |
+| <code id="tls_verify_peer">TLS_VERIFY_PEER</code>           | `false` | The container health check verifies the certificate only when this is exactly `true`.                                                                                                       |
+
+## Monitoring and release metadata
+
+| Name                                                          | Default   | Effect                                                                                                                                   |
+| ------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| <code id="build_tag">BUILD_TAG</code>                         | `unknown` | Release version. It appears in the startup log and the Sentry release. Published images set it; the compose files default it to `local`. |
+| <code id="git_sha">GIT_SHA</code>                             | `unknown` | Deployed commit. Same use as `BUILD_TAG`. Published images set it.                                                                       |
+| <code id="sentry_dsn">SENTRY_DSN</code>                       | none      | Enables Sentry error reporting for html2rss-web. Use a different project from the scraper.                                               |
+| <code id="botasaurus_sentry_dsn">BOTASAURUS_SENTRY_DSN</code> | none      | Read by `docker-compose.yml` only and passed to the scraper as its own `SENTRY_DSN`. It never falls back to `SENTRY_DSN`.                |
+| <code id="log_level">LOG_LEVEL</code>                         | `warn`    | Log level of the html2rss gem inside html2rss-web.                                                                                       |
+
+## Scraper service
+
+Set these on the botasaurus-scrape-api container, not on html2rss-web.
+
+| Name                                                                                          | Default          | Effect                                                                                                                                           |
+| --------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| <code id="scrape_timeout_seconds">SCRAPE_TIMEOUT_SECONDS</code>                               | `45`             | Total time for one scrape, queue and boot included.                                                                                              |
+| <code id="scrape_work_timeout_seconds">SCRAPE_WORK_TIMEOUT_SECONDS</code>                     | `30`             | Navigate, selector wait and scroll budget after the browser is ready.                                                                            |
+| <code id="scrape_max_workers">SCRAPE_MAX_WORKERS</code>                                       | `4`              | Threadpool limit for browser work. Use `1` or `2` on hosts with little RAM.                                                                      |
+| <code id="scrape_max_per_host">SCRAPE_MAX_PER_HOST</code>                                     | `2`              | Concurrent scrapes per target host. Minimum `1`.                                                                                                 |
+| <code id="scrape_default_timezone">SCRAPE_DEFAULT_TIMEZONE</code>                             | UTC              | IANA timezone, for example `Europe/Berlin`, that the browser reports when a feed sets no `timezone`. An invalid id stops the service at startup. |
+| <code id="scrape_runtime_min_free_bytes">SCRAPE_RUNTIME_MIN_FREE_BYTES</code>                 | `268435456`      | Prune orphaned runtime directories when free space under `/tmp` drops below this.                                                                |
+| <code id="scrape_prewarm">SCRAPE_PREWARM</code>                                               | `false`          | Keep one spare Chromium ready. Needs a single uvicorn worker.                                                                                    |
+| <code id="scrape_prewarm_idle_ttl_seconds">SCRAPE_PREWARM_IDLE_TTL_SECONDS</code>             | `600`            | Close an unused spare after this long. `0` keeps it.                                                                                             |
+| <code id="scrape_prewarm_min_refill_seconds">SCRAPE_PREWARM_MIN_REFILL_SECONDS</code>         | `30`             | Minimum interval between spare rebuilds.                                                                                                         |
+| <code id="scrape_runtime_stats_interval_seconds">SCRAPE_RUNTIME_STATS_INTERVAL_SECONDS</code> | `60`             | Interval of the `runtime_stats` log event. `0` disables it.                                                                                      |
+| <code id="log_format">LOG_FORMAT</code>                                                       | `text`           | `json` writes one JSON object per line.                                                                                                          |
+| <code id="environment">ENVIRONMENT</code>                                                     | `production`     | Deployment name. `SENTRY_ENVIRONMENT` falls back to it.                                                                                          |
+| <code id="sentry_environment">SENTRY_ENVIRONMENT</code>                                       | `ENVIRONMENT`    | Sentry environment tag.                                                                                                                          |
+| <code id="sentry_release">SENTRY_RELEASE</code>                                               | image commit SHA | Sentry release tag.                                                                                                                              |
+| <code id="sentry_send_default_pii">SENTRY_SEND_DEFAULT_PII</code>                             | `false`          | Send default PII to Sentry when `true`.                                                                                                          |

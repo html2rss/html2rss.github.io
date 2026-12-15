@@ -1,13 +1,13 @@
 ---
 title: "Deployment & Production"
-description: "Deploy html2rss-web with Docker Compose, real secrets and optional HTTPS."
+description: "Run html2rss-web with Docker Compose, real secrets and the Botasaurus browser service."
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
 import DockerComposeSnippet from "../../../components/docs/DockerComposeSnippet.astro";
 
-Moving past the demo? Switch to the production compose file with your own secrets. Run it in a new folder, or after `docker compose down` of the demo, so it does not overwrite files.
+Switch from the quickstart to the production Compose file with your own secrets. Run it in a new folder, or after `docker compose down` of the quickstart, so it does not overwrite files.
 
 Still on the `gilcreator/html2rss-web` image? See [Migrate from gilcreator/html2rss-web](/guides/migrate-from-gilcreator/).
 
@@ -23,42 +23,44 @@ Still on the `gilcreator/html2rss-web` image? See [Migrate from gilcreator/html2
   lang="bash"
 />
 
-2. Fill in the two secrets already listed in `.env`:
+2. Generate the three secrets production requires:
 
 <Code
   code={`
   sed -i.bak "s|^HTML2RSS_SECRET_KEY=.*|HTML2RSS_SECRET_KEY=$(openssl rand -hex 32)|" .env
   sed -i.bak "s|^HTML2RSS_ACCESS_TOKEN=.*|HTML2RSS_ACCESS_TOKEN=$(openssl rand -hex 32)|" .env && rm .env.bak
+  echo "HEALTH_CHECK_TOKEN=$(openssl rand -hex 16)" >> .env
 `}
   lang="bash"
 />
 
-| Variable                | Notes                                                           |
-| ----------------------- | --------------------------------------------------------------- |
-| `HTML2RSS_SECRET_KEY`   | At least 32 characters. Signs sessions.                         |
-| `HTML2RSS_ACCESS_TOKEN` | At least 16 characters. Enter it in the web UI to create feeds. |
+| Variable                | Notes                                                                                                                      |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `HTML2RSS_SECRET_KEY`   | At least 32 characters. Signs sessions.                                                                                    |
+| `HTML2RSS_ACCESS_TOKEN` | At least 16 characters. Enter it in the web UI to create feeds.                                                            |
+| `HEALTH_CHECK_TOKEN`    | At least 16 characters. Boot fails without it. Guards the [health endpoints](/reference/web/monitoring/#health-endpoints). |
 
-All other settings are optional. See [Environment variables](/reference/web/env-variables/).
+Every other setting is listed in [Environment variables](/reference/web/env-variables/).
 
-The production `docker-compose.yml` sets `AUTO_SOURCE_ENABLED=true`, so pasting a page URL creates a feed. The app itself defaults to `false` in production, so keep that line if you write your own Compose file.
+The production `docker-compose.yml` sets `AUTO_SOURCE_ENABLED=true`, so pasting a page URL creates a feed. Keep that line if you write your own Compose file. The app defaults it to `false` in production.
 
-The token also unlocks the [Customize](/guides/customize-a-feed/) controls in the feed workspace when `CUSTOMIZE_ENABLED=true`. It is off by default in production. Turning it off later makes feeds with signed selectors or options return `403`.
+`CUSTOMIZE_ENABLED` is `false` in production unless you set it. Set it to `true` in `.env` to give token holders the [Customize](/guides/customize-a-feed/) controls in the feed workspace. Turning it off again makes feeds with signed selectors or options return `403`.
 
 3. Start:
 
 <Code code={`docker compose up -d`} lang="bash" />
 
-Open `http://localhost:4000/` (or your server's IP on port 4000) and enter your access token. The token locks feed creation. Feeds from your `feeds.yml` and the Feed Directory (`/<name>.rss`) open without it. Do not use the demo token on a shared network.
+Open `http://localhost:4000/` (or your server's IP on port 4000) and enter your access token. The token locks feed creation. Feeds you add with `registry add` and the Feed Directory feeds (`/<name>.rss`) open without it. Never use the quickstart's demo token on a shared network.
 
 Plain HTTP works on a LAN or tailnet. For public hosting, put a TLS proxy such as Caddy in front. The app sets HSTS and the CSP `upgrade-insecure-requests` directive only when the request is HTTPS, including behind a reverse proxy that sends `X-Forwarded-Proto: https`.
 
-The Compose file publishes html2rss-web on `4000:4000` on all interfaces, so protect the instance with `HTML2RSS_ACCESS_TOKEN` (the demo token is for the quickstart only). The browser service stays on the Compose network in the quickstart and on `127.0.0.1:4010` in production, never on all interfaces. CI enforces this with `bin/compose-contract-verify`.
+The Compose file publishes html2rss-web on `4000:4000` on all interfaces, so protect the instance with `HTML2RSS_ACCESS_TOKEN`. The browser service stays on the Compose network in the quickstart and on `127.0.0.1:4010` in production, never on all interfaces.
 
-To pin the version, edit the `image:` line in `docker-compose.yml` to `html2rss/web:1`. See [Versioning and releases](/reference/web/releases/).
+To pin the version, set the web service's `image:` line to a release tag: `html2rss/web:1` follows major version 1, and full versions such as `html2rss/web:1.2.3` and commit SHAs are published too. See [Versioning and releases](/reference/web/releases/).
 
 ### Caches and reverse proxies
 
-Browser navigations to a feed URL are redirected (`303`) to the [feed page](/reference/web/feed-page/), while feed readers and `curl` get the feed bytes from the same URL. Feed responses therefore send `Vary: Sec-Fetch-Dest, Sec-Fetch-Mode`. A cache or reverse proxy in front of html2rss-web must honor `Vary` or pass these request headers through, or a browser can receive cached feed bytes (or a reader the cached redirect). Caddy's `reverse_proxy` caches nothing and forwards these headers, so the Caddy setup below needs no change; only a caching layer (a CDN, nginx `proxy_cache`) must vary on them. html2rss-web no longer serves `/rss.xsl`, `/feed.css` or `/feed-page.js`, so proxy rules for them can go.
+Browser navigations to a feed URL are redirected (`303`) to the [feed page](/reference/web/feed-page/), while feed readers and `curl` get the feed bytes from the same URL. Feed responses therefore send `Vary: Sec-Fetch-Dest, Sec-Fetch-Mode`. A cache or reverse proxy in front of html2rss-web must honor `Vary` or pass these request headers through, or a browser can receive cached feed bytes (or a reader the cached redirect). Caddy's `reverse_proxy` caches nothing and forwards these headers, so the Caddy setup below needs no change; only a caching layer (a CDN, nginx `proxy_cache`) must vary on them.
 
 ## Public HTTPS (Caddy example)
 
@@ -81,7 +83,7 @@ After `docker compose up -d`, check `docker compose logs caddy --tail 20` for ce
 
 ## Custom feeds
 
-Add YAML feeds with `registry add`; they live in the `feeds` volume and need no restart. Settings (accounts, headers) stay in `config/config.yml`, which you can bind-mount at `/app/config/config.yml`. See [Advanced Feeds](/guides/write-a-feed-config/#add-it-to-html2rss-web) and [Migrate from feeds.yml](/guides/write-a-feed-config/#migrate-from-feedsyml).
+Add a feed to the running instance with `registry add`. It lives in the `feeds` volume, survives upgrades and needs no restart. The full path, including update and remove, is in [Add a custom feed](/guides/add-a-custom-feed/).
 
 <Code
   code={`
@@ -90,15 +92,19 @@ Add YAML feeds with `registry add`; they live in the `feeds` volume and need no 
   lang="bash"
 />
 
+Settings such as accounts, headers and stylesheets live in `config/config.yml`. Bind-mount your file at `/app/config/config.yml` to use it (the Compose file has the commented lines).
+
 Health checks and error reporting: [Monitoring](/reference/web/monitoring/).
 
-## Scraper service (botasaurus-scrape-api)
+## Browser service (Botasaurus)
 
-The browser service ships as the Docker Hub image `html2rss/botasaurus-scrape-api`. It is published after CI passes on `main`, with the tags `latest` and the full commit SHA. Pin the SHA tag for repeatable deploys.
+The production Compose file starts `html2rss/botasaurus-scrape-api` beside the web app and sets `BOTASAURUS_SCRAPER_URL=http://botasaurus:4010`. html2rss-web uses it under `strategy: auto` when a plain fetch finds no items, so JavaScript-rendered pages work without feed changes. See [Sites that need a browser](/guides/sites-that-need-a-browser/).
+
+The image ships as the Docker Hub image `html2rss/botasaurus-scrape-api`. It is published after CI passes on `main`, with the tags `latest` and the full commit SHA. The Compose file uses `latest`; set the `image:` line to a SHA tag to pin it.
 
 The supported container run is hardened: read-only root filesystem, all capabilities dropped, `no-new-privileges`, `--init`, `--shm-size=1gb`, tmpfs for `/tmp` (512m) and the home directory (uid/gid 1000), and `--memory 2g`. Mount `/tmp/scrape` on tmpfs in production. Keep the default single uvicorn worker.
 
-The service refuses non-http(s) URLs and private, loopback, link-local, multicast and reserved destinations. That includes redirects, sub-resources and websockets inside the browser. A request `proxy` must be `http://`. Host-level egress filtering of the container network is out of scope. Tuning variables are in [Environment variables](/reference/web/env-variables/#scraper-service-botasaurus-scrape-api).
+The service refuses non-http(s) URLs and private, loopback, link-local, multicast and reserved destinations. That includes redirects, sub-resources and websockets inside the browser. A request `proxy` must be `http://`. Host-level egress filtering of the container network is out of scope. Tuning variables are in [Environment variables](/reference/web/env-variables/#scraper-service).
 
 ## Next
 

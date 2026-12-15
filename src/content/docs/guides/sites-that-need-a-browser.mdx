@@ -1,26 +1,42 @@
 ---
-title: Handling Dynamic Content
-description: "Learn how to handle JavaScript-heavy websites and dynamic content with html2rss using Botasaurus browser-based extraction strategies."
+title: Sites that need a browser
+description: "Scrape JavaScript-rendered and bot-protected sites with the Botasaurus companion service."
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-Some websites load their content dynamically using JavaScript. Static fetch paths may not see this content reliably.
+Some pages build their content in the browser, or serve a challenge page to plain HTTP clients. html2rss fetches those through Botasaurus, a companion service that renders pages in Chrome.
 
-## Solution
+## When it is used
 
-Keep the default `strategy: auto` and configure `BOTASAURUS_SCRAPER_URL`. html2rss can then choose an available fetch path based on the scrape result, which handles many JavaScript-rendered listing pages without per-feed strategy configuration.
+With `strategy: auto`, the default, html2rss fetches the page with a plain request first. When that yields no items and Botasaurus is configured, it retries through the browser. You change nothing in the feed config. The production [Compose file](/guides/deploy/) starts Botasaurus beside the web app and sets `BOTASAURUS_SCRAPER_URL`.
 
-If a site still needs browser-specific navigation, waits, or scrolling, pin `strategy: botasaurus` and configure those advanced controls under `request.botasaurus`:
+Without `BOTASAURUS_SCRAPER_URL`, a page that needs a browser fails with `BotasaurusNotConfigured`.
+
+## Check the setup
+
+Point the CLI at the service and run the check:
+
+<Code
+  code={`
+  BOTASAURUS_SCRAPER_URL=http://localhost:4010 html2rss doctor botasaurus
+`}
+  lang="bash"
+/>
+
+It exits `0` when the service answers. Add `--sample <url>` to run a test scrape of a page. See [`doctor`](/reference/cli/#doctor).
+
+The production Compose file publishes the service on `127.0.0.1:4010`. From the host that URL works as shown. Inside the Compose network the web app reaches it at `http://botasaurus:4010`.
+
+## Pin the browser for one feed
+
+Keep `auto` unless a feed must always render in the browser. Then set `strategy: botasaurus`. Add `request.botasaurus` options only for what the page needs:
 
 <Code
   code={`
   strategy: botasaurus
   request:
-    max_redirects: 5
-    max_requests: 6
     botasaurus:
-      navigation_mode: google_get_bypass
       wait_for_selector: ".article-card"
       scroll: true
   channel:
@@ -33,78 +49,20 @@ If a site still needs browser-specific navigation, waits, or scrolling, pin `str
     url:
       selector: a
       extractor: href
-  `}
+`}
   lang="yaml"
 />
 
-## When to Use Botasaurus Extraction
+- `wait_for_selector` waits until the selector appears, for content that loads after the first paint.
+- `scroll` scrolls the page, for infinite lists.
+- `navigation_mode: google_get_bypass` opens the page through a search referrer, for sites that block direct visits.
 
-Botasaurus extraction is ideal when:
+Time spent in the browser counts against the scrape timeouts in [Environment variables](/reference/web/env-variables/#scraper-service). Every option, its range and the timeout behaviour are in [Strategy](/reference/config/strategy/#botasaurus).
 
-- **Content loads after page load** - JavaScript fetches data dynamically
-- **Single Page Applications (SPAs)** - React, Vue, Angular apps
-- **Anti-bot interstitials** - Cloudflare, Google search referrers, or challenge pages
-- **Scroll-triggered content** - Infinite scroll lists (`scroll: true`)
+## Data loaded over XHR
 
-## Botasaurus Request Controls
+A browser fetch captures the JSON the page loads in the background. [Auto source](/reference/config/auto-source/) reads articles from it, so a single-page app that fetches its article list over the network can produce a feed without selectors.
 
-Configure browser actions under `request.botasaurus`:
+## When it still fails
 
-### Wait for Elements
-
-<Code
-  code={`
-  strategy: botasaurus
-  request:
-    botasaurus:
-      wait_for_selector: ".content-loaded"
-      wait_timeout_seconds: 15
-  `}
-  lang="yaml"
-/>
-
-`wait_timeout_seconds` applies to selector wait on the scraper **after** the browser is ready. Slow Chrome or Xvfb boot consumes the scrape **total** wall (`SCRAPE_TIMEOUT_SECONDS`, default **45s**), not this work budget (`SCRAPE_WORK_TIMEOUT_SECONDS`, default **30s**).
-
-### Scroll for Infinite Content
-
-<Code
-  code={`
-  strategy: botasaurus
-  request:
-    botasaurus:
-      scroll: true
-  `}
-  lang="yaml"
-/>
-
-### Anti-Bot Bypass Navigation Modes
-
-<Code
-  code={`
-  strategy: botasaurus
-  request:
-    botasaurus:
-      navigation_mode: google_get_bypass
-      max_retries: 2
-  `}
-  lang="yaml"
-/>
-
-### JSON Loaded Over XHR
-
-Browser-rendered fetches can pass captured JSON XHR/fetch bodies to AutoSource `xhr_articles` automatically (enabled by default). With the companion scraper configured, keep `auto` for SPA listing pages that hydrate article lists over the network; pin `botasaurus` only when you need its browser-specific controls. See [Auto Source](/reference/config/auto-source/) and [Strategy](/reference/config/strategy/#botasaurus).
-
-## Performance Considerations
-
-Browser-based extraction uses more resources than static HTTP fetching because it:
-
-- Renders pages in an automated Chrome instance
-- Executes JavaScript and handles DOM events
-- Manages browser pools and network emulation
-
-Keep `auto` for normal use. Pin a concrete strategy only when diagnosing a site or configuring browser-specific behavior. See the [Strategy Reference](/reference/config/strategy/) for details.
-
-## Related Topics
-
-- **[Strategy Reference](/reference/config/strategy/)** - Complete strategy documentation
-- **[Troubleshooting](/troubleshooting/)** - Common issues with dynamic content
+If a feed stays empty or the fetch is blocked, see [Troubleshooting](/troubleshooting/).

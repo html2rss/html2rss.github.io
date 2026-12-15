@@ -1,15 +1,13 @@
 ---
 title: Channel
-description: "Learn about the channel configuration block for RSS feed metadata. Configure feed title, description, author, and other RSS channel properties."
+description: "The channel key: feed URL, title, description, language, time zone, TTL, author and image, and what html2rss reads from the page when you leave them out."
 sidebar:
   order: 7
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-The `channel` configuration block defines your feed metadata.
-
-This example is a complete feed config so you can see the `channel` block in context:
+`channel` holds the feed's metadata. Only `url` is required.
 
 <Code
   code={`
@@ -21,33 +19,28 @@ This example is a complete feed config so you can see the `channel` block in con
     ttl: 60
     language: "en"
     time_zone: "Europe/Berlin"
-  selectors:
-    items:
-      selector: "article"
-    title:
-      selector: "h2"
-    url:
-      selector: "a"
-      extractor: "href"
+    image: "https://example.com/logo.png"
+  auto_source: {}
   `}
   lang="yaml"
 />
 
-## Options
+## Keys
 
-| Attribute     | Required     | Description                                                                                                                                                                        |
-| :------------ | :----------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`         | **Required** | The URL of the website to scrape.                                                                                                                                                  |
-| `title`       | Optional     | The title of the RSS feed. Defaults to the website's title.                                                                                                                        |
-| `description` | Optional     | A description for the RSS feed. Defaults to the website's meta description.                                                                                                        |
-| `author`      | Optional     | The author of the feed, in the format `email (Name)`.                                                                                                                              |
-| `ttl`         | Optional     | The "time to live" for the feed in minutes. Defaults to the `max-age` from the response headers, or `360`.                                                                         |
+| Attribute     | Required     | Description                                                                                                                                                                      |
+| :------------ | :----------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`         | **Required** | The URL of the website to scrape.                                                                                                                                                |
+| `title`       | Optional     | The title of the RSS feed. Defaults to the website's title.                                                                                                                      |
+| `description` | Optional     | A description for the RSS feed. Defaults to the website's meta description.                                                                                                      |
+| `author`      | Optional     | The author of the feed, in the format `email (Name)`.                                                                                                                            |
+| `ttl`         | Optional     | The "time to live" for the feed in minutes. Defaults to the `max-age` from the response headers, or `360`.                                                                       |
 | `language`    | Optional     | The language of the feed. Defaults to the `Content-Language` header, then the `lang` attribute of the `<html>` tag. See [Language support](/reference/config/language-support/). |
-| `time_zone`   | Optional     | The time zone for dates that state none. See the [list of tz database time zones](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).                                   |
+| `image`       | Optional     | URL of the feed image. Defaults to the page image listed under [Metadata read from the page](#metadata-read-from-the-page).                                                      |
+| `time_zone`   | Optional     | The time zone for dates that state none. See the [list of tz database time zones](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).                                 |
 
 ## Notes
 
-- `language` is runtime-validated. Use a valid language code such as `en`, not an arbitrary string.
+- `language` must be a language tag in canonical case, such as `en`, `en-US` or `zh-Hant`.
 - `author` should follow the RSS-style `email (Name)` format when you set it explicitly. The RSS `managingEditor` element is written only when `author` is an email address (`editor@example.com` or `editor@example.com (Name)`); a plain name is omitted from `managingEditor`.
 - `time_zone` must be a TZ database identifier such as `UTC` or `Europe/Berlin`, spelled as in the database (`utc` is not one). An unknown identifier fails validation. A missing or empty `time_zone` reads as `UTC`.
 
@@ -80,7 +73,3 @@ A date that names a zone, such as `GMT` or `EST`, keeps its real instant and is 
   `}
   lang="yaml"
 />
-
----
-
-For detailed documentation on the Ruby API, see the [official YARD documentation](https://www.rubydoc.info/gems/html2rss).

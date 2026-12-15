@@ -1,34 +1,19 @@
 ---
-title: "Installation"
-description: "Install the html2rss Ruby gem on your system. Choose from multiple installation methods including gem install, Bundler, or GitHub Codespaces."
+title: Install the CLI
+description: Install the html2rss gem, point it at a browser scraper and check the setup with html2rss doctor.
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-Install the html2rss Ruby gem with `gem install`, Bundler or GitHub Codespaces.
+The gem needs Ruby 3.3 or later. Check with `ruby -v`.
 
----
+## Install
 
-### Prerequisites
-
-- **Ruby:** version 3.3 or later. Check with `ruby -v`. To install Ruby, see [ruby-lang.org](https://www.ruby-lang.org/en/documentation/installation/).
-- **Bundler (Recommended):** Manages your project's gems. Install it with `gem install bundler`.
-
----
-
-### Method 1: Gem Installation (Recommended for CLI Usage)
-
-Install the gem to use the command line.
+Install the gem:
 
 <Code code={`gem install html2rss`} lang="bash" />
 
-Confirm with `html2rss --version`.
-
----
-
-### Method 2: Using a Gemfile (For Ruby Projects)
-
-To use html2rss in a Ruby project, add it to your `Gemfile`:
+In a Ruby project, add it to your `Gemfile` and run `bundle install`:
 
 <Code
   code={`
@@ -38,30 +23,32 @@ To use html2rss in a Ruby project, add it to your `Gemfile`:
   lang="ruby"
 />
 
-Then, run `bundle install` in your project directory.
+Confirm the install by listing the commands:
 
----
+<Code code={`html2rss help`} lang="bash" />
 
-### Method 3: GitHub Codespaces (For Cloud Development)
+Then run a first scrape:
 
-Develop html2rss in your browser with GitHub Codespaces:
+<Code code={`html2rss scrape https://github.com/html2rss/html2rss/releases`} lang="bash" />
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?repo=html2rss/html2rss)
+## Add a browser for blocked and rendered pages
 
-The Codespace includes Ruby, the dependencies and VS Code extensions.
+Pages that block plain requests or render in JavaScript need the Botasaurus scraper. Start it with Docker, then export its URL for the shell that runs `html2rss`:
 
----
+<Code
+  code={`
+  docker run -d -p 127.0.0.1:4010:4010 html2rss/botasaurus-scrape-api:latest
+  export BOTASAURUS_SCRAPER_URL=http://127.0.0.1:4010
+`}
+  lang="bash"
+/>
 
-### Verifying Installation
+Check the setup:
 
-Run:
+<Code code={`html2rss doctor`} lang="bash" />
 
-<Code code={`html2rss --version`} lang="bash" />
+`doctor` prints a JSON result with one entry per check and exits non-zero when a check fails. Without `BOTASAURUS_SCRAPER_URL` it reports `Set BOTASAURUS_SCRAPER_URL to the scrape-api base URL.` Pass `--sample <url>` to run a sample scrape through the scraper. See [Sites that need a browser](/guides/sites-that-need-a-browser/) for when to use it.
 
-The command prints the installed version. If it fails, see [Troubleshooting](/troubleshooting/).
+## Next
 
----
-
-### Next Steps
-
-Create your [first feed](/guides/write-a-feed-config/).
+Write your first config in [Write a feed config](/guides/write-a-feed-config/). Every command is listed in the [CLI reference](/reference/cli/).

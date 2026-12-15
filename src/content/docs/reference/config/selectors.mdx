@@ -1,17 +1,17 @@
 ---
 title: "Selectors"
-description: "The selectors scraper gives you fine-grained control over content extraction using CSS selectors."
+description: "Reference for the selectors key: the item container, field selectors, extractors, post-processors, pagination, categories, GUIDs and enclosures."
 sidebar:
   order: 2
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-The `selectors` scraper gives you fine-grained control over content extraction using CSS selectors.
+The `selectors` key names the item container and, optionally, the CSS selector for each field. [`auto_source`](/reference/config/auto-source/) finds items without selectors; use `selectors` when you need a fixed container or field mapping. Use `auto_source` or `selectors` in a config, not both.
 
-> A valid RSS item requires at least a `title` or a `description`.
+An RSS item needs a `title` or a `description`, and every item needs a URL.
 
-## Basic Configuration
+## Item container
 
 Set `items.selector` to the element that wraps each article. With `enhance: true` (the default), html2rss fills the missing `title`, `url` and other fields from each item's markup, so this is a complete config:
 
@@ -23,7 +23,7 @@ Set `items.selector` to the element that wraps each article. With `enhance: true
     items:
       selector: ".article"
   `}
-  lang="yml"
+  lang="yaml"
 />
 
 If you omit `items.selector`, it defaults to `a[href]`: every link with a real `href`. Links to `#`, `javascript:`, `mailto:`, `tel:`, `file://`, `sms:` and `data:` are skipped. Add field selectors such as `title` or `url` when `enhance` picks the wrong value. Items without a resolvable link are left out of the feed.
@@ -38,7 +38,7 @@ Every item needs a URL. `enhance` never invents a link: `url` comes from the car
 
 Backslashes in the path of an `http(s)` link count as `/`, like browsers do: `files\a.pdf` resolves to `files/a.pdf`.
 
-Capture emits `items` + `enhance: true` only. Keep `enhance: true` unless page chrome leaks into items.
+Keep `enhance: true` unless page chrome leaks into items.
 
 <Code
   code={`
@@ -47,7 +47,7 @@ Capture emits `items` + `enhance: true` only. Keep `enhance: true` unless page c
       selector: ".article"
       enhance: true # default: true
   `}
-  lang="yml"
+  lang="yaml"
 />
 
 ## Excluding Items
@@ -61,33 +61,33 @@ Capture emits `items` + `enhance: true` only. Keep `enhance: true` unless page c
       selector: ".article"
       exclude: ".sponsored"
   `}
-  lang="yml"
+  lang="yaml"
 />
 
 To drop items by title or URL text instead, use the top-level [`filters.exclude`](/reference/config/#per-feed-option-filters).
 
 ## Item Ordering
 
-You can control the order of items in your feed:
+`items.order` sets the order of items in the feed:
 
 <Code
   code={`
   selectors:
     items:
       selector: ".article"
-      order: "reverse" # Reverse the order of items (newest first)
+      order: "reverse"
   `}
-  lang="yml"
+  lang="yaml"
 />
 
 Available options:
 
-- `"reverse"`: Reverses the order of items (useful when the website shows oldest items first)
-- Default: Items appear in the order they are found on the page
+- `"reverse"`: Reverses the order of items. Use it when the site lists the oldest first.
+- Omitted: items keep the page order.
 
 ## Paginated Feeds
 
-Configure `selectors.items.pagination` to fetch items across multiple pages. `html2rss` supports several pagination strategies to handle different website architectures.
+Configure `selectors.items.pagination` to fetch items across multiple pages. Choose the strategy that matches how the site links its pages.
 
 ### Common Options
 
@@ -111,7 +111,7 @@ Follows standard HTML next page relationships via `<link rel="next">` or `<a rel
       selector: "article"
       pagination: 5 # or { strategy: rel_next, max_pages: 5 }
   `}
-  lang="yml"
+  lang="yaml"
 />
 
 #### 2. `custom_selector`
@@ -130,7 +130,7 @@ Uses a custom CSS or XPath selector to locate the link pointing to the next page
         selector: "a.next-page-link"
         max_pages: 5
   `}
-  lang="yml"
+  lang="yaml"
 />
 
 #### 3. `url_template`
@@ -155,7 +155,7 @@ If the initial URL contains the `{page}` placeholder, `html2rss` replaces `{page
         step: 1
         max_pages: 5
   `}
-  lang="yml"
+  lang="yaml"
 />
 
 #### 4. `offset`
@@ -180,7 +180,7 @@ If the initial URL contains the `{offset}` placeholder, `html2rss` replaces `{of
         increment: 20
         max_pages: 5
   `}
-  lang="yml"
+  lang="yaml"
 />
 
 #### 5. `json_cursor`
@@ -204,7 +204,7 @@ Requires configuring **either** `cursor_path` or `next_url_path`:
         param: "cursor"
         max_pages: 5
   `}
-  lang="yml"
+  lang="yaml"
 />
 
 ---
@@ -223,19 +223,18 @@ Requires configuring **either** `cursor_path` or `next_url_path`:
 
 ## RSS 2.0 Selectors
 
-While you can define any named selector, only the following are used in the final RSS feed:
+You can define any named selector. These names become RSS fields:
 
-| RSS 2.0 Tag   | `html2rss` Name | Notes                          |
-| ------------- | --------------- | ------------------------------ |
-| `title`       | `title`         |                                |
-| `description` | `description`   |                                |
-| `link`        | `url`           |                                |
-| `author`      | `author`        |                                |
-| `category`    | `categories`    |                                |
-| `guid`        | `guid`          |                                |
-| `enclosure`   | `enclosure`     |                                |
-| `pubDate`     | `published_at`  |                                |
-| `comments`    | `comments`      | ⚠️ _Not currently implemented_ |
+| RSS 2.0 Tag   | `html2rss` Name | Notes |
+| ------------- | --------------- | ----- |
+| `title`       | `title`         |       |
+| `description` | `description`   |       |
+| `link`        | `url`           |       |
+| `author`      | `author`        |       |
+| `category`    | `categories`    |       |
+| `guid`        | `guid`          |       |
+| `enclosure`   | `enclosure`     |       |
+| `pubDate`     | `published_at`  |       |
 
 ## Selector Options
 
@@ -273,7 +272,7 @@ Post-processors manipulate the extracted value.
 
 > Always use the `sanitize_html` post-processor for any HTML content to prevent security risks.
 
-## Advanced Usage
+## Categories, GUID and enclosures
 
 ### Categories
 
@@ -290,7 +289,7 @@ To add categories to an item, provide a list of selector names to the `categorie
       - genre
       - branch
   `}
-  lang="yml"
+  lang="yaml"
 />
 
 ### Custom GUID
@@ -308,7 +307,7 @@ To create a custom GUID for an item, provide a list of selector names to the `gu
     guid:
       - url
   `}
-  lang="yml"
+  lang="yaml"
 />
 
 ### Enclosures
@@ -336,9 +335,5 @@ RSS `<enclosure>` uses the first audio or video file, else the first downloadabl
       attribute: "src"
       content_type: "audio/mp3"
   `}
-  lang="yml"
+  lang="yaml"
 />
-
----
-
-For detailed documentation on the Ruby API, see the [official YARD documentation](https://www.rubydoc.info/gems/html2rss).

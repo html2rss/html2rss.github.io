@@ -3,14 +3,14 @@ title: "Send pages from your browser and phone"
 description: "Send the page you are reading to your html2rss instance with a bookmarklet, an iOS Shortcut or the Android share sheet, then subscribe."
 ---
 
-import { Aside, Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+import { Aside, Code, Steps, TabItem, Tabs } from "@astrojs/starlight/components";
 
 From the page you are reading, one click or tap opens your html2rss instance with the page URL filled in. If the browser holds your access token, the feed is created right away. Then you subscribe.
 
 <Aside type="note" title="Access token">
-  Creating a feed needs the access token you set in [Deployment](/guides/deploy/). Enter it once
-  in each browser. The browser keeps it until you log out, or until the server rejects it. Without a saved
-  token, the page URL stays filled in and the app asks for the token first.
+  Creating a feed needs the access token you set in [Deployment](/guides/deploy/). Enter it once in each
+  browser. The browser keeps it until you log out, or until the server rejects it. Without a saved token, the
+  page URL stays filled in and the app asks for the token first.
 </Aside>
 
 ## Desktop browsers
@@ -35,11 +35,11 @@ From the page you are reading, one click or tap opens your html2rss instance wit
   </TabItem>
 </Tabs>
 
-Desktop Safari and Firefox have no install option for this. Use the bookmarklet.
+On desktop Safari and Firefox, use the bookmarklet.
 
 ## iPhone and iPad
 
-Build the Shortcut once. After that it appears in the Share Sheet of apps that share a link.
+Build the Shortcut once. It then appears in the Share Sheet of apps that share a link.
 
 <Steps>
 
@@ -65,13 +65,11 @@ Safari's Share menu also offers **Add to Home Screen**, which puts the app on yo
 
 Chrome on Android lists html2rss in the share sheet after you install it. Other browsers may not.
 
-## How it works
+## The URL format
 
 The bookmarklet and the Shortcut open your instance with the page URL attached:
 
-```text
-https://your-instance.example/#/create?url=<encoded page URL>
-```
+<Code code={`https://your-instance.example/#/create?url=<encoded page URL>`} lang="text" />
 
 The bookmarklet, the Shortcut prefix and your own launcher use this form. The Android share target sends the shared link as `url`, `text` or `title` in the query string; the app takes `url`, else the first `http` or `https` link in `text` or `title`.
 

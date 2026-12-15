@@ -1,25 +1,32 @@
 ---
 title: Versioning and releases
-description: Learn about versioning and release strategy for html2rss-web
+description: The Docker image tags html2rss-web publishes and which one to pin.
 sidebar:
   order: 5
 ---
 
+import { Code } from "@astrojs/starlight/components";
 import { dockerHubRepository, dockerHubUrl } from "../../../../data/docker";
 
-html2rss-web publishes versioned Docker images to <a href={dockerHubUrl}>Docker Hub: <code>{dockerHubRepository}</code></a>.
+html2rss-web publishes versioned images to <a href={dockerHubUrl}>Docker Hub: <code>{dockerHubRepository}</code></a>. Release `1.2.3` gets four tags:
 
-For release `1.2.3`, we publish these tags:
+| Tag                      | Moves                                         |
+| ------------------------ | --------------------------------------------- |
+| `html2rss/web:1.2.3`     | Never. The exact release.                     |
+| `html2rss/web:1`         | To the newest `1.x.y` release.                |
+| `html2rss/web:latest`    | To the newest release of any major version.   |
+| `html2rss/web:<git-sha>` | Never. The commit the release was built from. |
 
-- `html2rss/web:1.2.3`: exact release
-- `html2rss/web:1`: latest release in major version `1`
-- `html2rss/web:latest`: newest published release
-- `html2rss/web:<git-sha>`: release image pinned by source commit
+Pin `html2rss/web:1` for normal deployments: you get new releases of major version `1` and no major jump. Pin the exact version to freeze a deploy, or the commit tag to trace or reproduce one build.
 
-Use `html2rss/web:1` for normal deployments. It receives newer releases for major version `1` without moving across a future major release.
+Images carry SBOM and provenance metadata. The build sets [`BUILD_TAG`](/reference/web/env-variables/#build_tag) to the release version and [`GIT_SHA`](/reference/web/env-variables/#git_sha) to the commit.
 
-Use an exact version tag when you need fully pinned deploys. Use `latest` only when you intentionally want the newest published release. Use the commit SHA tag when you need to trace or reproduce one released build.
+To update, pull the tag you pinned and recreate the containers:
 
-Release images include SBOM and provenance metadata. The image build also sets `BUILD_TAG` to the release version and `GIT_SHA` to the released commit.
-
-If you use Docker Compose, pull newer images for the tag you selected on your update cadence (`docker compose pull` then `docker compose up -d`).
+<Code
+  code={`
+    docker compose pull
+    docker compose up -d
+`}
+  lang="bash"
+/>

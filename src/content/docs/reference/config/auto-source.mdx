@@ -1,15 +1,13 @@
 ---
 title: Auto Source
-description: "The auto_source scraper finds items on a page without CSS selectors."
+description: "The auto_source key: scraper tiers, cleanup, paging, native feeds, media enclosures, entry URL resolution and per-scraper options."
 sidebar:
   order: 3
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-The `auto_source` scraper finds items on a page. You write no CSS selectors.
-
-To enable it, add `auto_source: {}` to your configuration:
+`auto_source` finds the items on a page. You write no CSS selectors. Add `auto_source: {}` next to `channel`:
 
 <Code
   code={`
@@ -22,7 +20,7 @@ To enable it, add `auto_source: {}` to your configuration:
 
 ## How It Works
 
-One fetch, then scrapers run in **tiers**. Within a tier, results merge. The pipeline stops when Cleanup has admitted enough articles (`limit`, default `50`).
+One fetch, then scrapers run in **tiers**. Within a tier, results merge. The pipeline stops when Cleanup has admitted enough articles (`auto_source.limit`, default `50`).
 
 1. **Native syndication:** `native_feed` — discovers the site's own RSS/Atom (`rel=alternate` plus common feed paths), or a feed the page advertises on another host, and parses it before HTML heuristics (see [Native feeds](#native-feeds)). Direct feed entry URLs (Content-Type or body sniff) skip HTML AutoSource and parse immediately.
 2. **In-page structured:** `schema`, `microdata`, `microformats2`, `json_state`, `xhr_articles`
@@ -51,7 +49,7 @@ Drop reasons (counts) land on `Html2rss::Status#admission_drops`. Print them wit
 
 `auto_source` also prepends kicker/teaser labels to titles when present, and discovers channel-level `author` and `image` (favicon, touch-icon, or OpenGraph images) from the host page.
 
-Ruby `limit:` and CLI `--limit` cap kept articles (default `50`).
+`auto_source.limit` caps kept articles (default `50`). The CLI `--limit` and the Ruby `limit:` option set the same cap.
 
 **Dates from URL paths.** When an item has no date from any other source, html2rss uses a date in its URL if the path holds exactly one unambiguous date, such as `/2023/01/02/story` or `/2023-01-02-story`. The item gets midnight of that day in your [`channel.time_zone`](/reference/config/channel/#dates-without-a-time-zone). Bare numeric ids, paths without a day (`/2020/06/88083`) and a bare `/2024/01/01/` give no date. With [`enrich`](/reference/config/#per-feed-option-enrich) on, a date from the article page wins.
 
@@ -156,7 +154,9 @@ Inspect results with `html2rss scrape URL --explain` or `Html2rss::Status#to_h`:
 
 `entry_resolution.applied: true` means a winner was selected. The sticky rewrite still requires a successful retry extract.
 
-Defaults: `enabled: true`, `max_probes: 5`. Set `enabled: false` to keep the pasted URL only.
+Defaults: `enabled: true`, `max_probes: 5`, `scope: section`. Set `enabled: false` to keep the pasted URL only.
+
+`scope: section` lets a candidate replace the entry URL only when its path starts with the entry URL's directory (`/politik/` stays in `/politik/`). A root entry (`/`) covers the whole site. `scope: site` allows any same-domain candidate; use it when a section page has no feed or listing of its own.
 
 ## Fine-Tuning
 
@@ -200,7 +200,7 @@ Defaults: `enabled: true`, `max_probes: 5`. Set `enabled: false` to keep the pas
   lang="yaml"
 />
 
-Unknown scraper names or options fail validation with an error naming the key, so a typo or a removed option (such as `fallback_anchorless`) is reported instead of silently ignored.
+Unknown scraper names or options fail validation with an error naming the key.
 
 ### Entry Resolution Options
 
@@ -212,6 +212,7 @@ Unknown scraper names or options fail validation with an error naming the key, s
     entry_resolution:
       enabled: true # default: true
       max_probes: 5 # default: 5; must be > 0
+      scope: section # default: section; or site
   `}
   lang="yaml"
 />
@@ -229,7 +230,3 @@ Unknown scraper names or options fail validation with an error naming the key, s
   `}
   lang="yaml"
 />
-
----
-
-For detailed documentation on the Ruby API, see the [official YARD documentation](https://www.rubydoc.info/gems/html2rss).

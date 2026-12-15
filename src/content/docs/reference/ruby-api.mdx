@@ -11,23 +11,25 @@ The curation verbs follow one path: `inspect`, `recon`, `capture`, `validate`, `
 
 ## Overview
 
-| Method                                                         | Returns                          |
-| -------------------------------------------------------------- | -------------------------------- |
-| `Html2rss.inspect(url, strategy: :auto, deep: false)`          | `PageRecon::Diagnostics::Report` |
-| `Html2rss.recon(url, strategy: :auto)`                         | `Recon::Result`                  |
-| `Html2rss.capture(url, strategy: :auto, **options)`            | `Capture::CaptureResult`         |
-| `Html2rss.validate(config_input, feed_name = nil, params: {})` | `Config::ValidationReport`       |
-| `Html2rss.test(config_input, feed_name = nil, **options)`      | `Test::Result`                   |
-| `Html2rss.apply(raw_config)`                                   | `Apply::Result`                  |
-| `Html2rss.scrape(url, **options)`                              | `FeedResult`                     |
-| `Html2rss.batch_scrape` / `batch_inspect` / `batch_recon`      | `Batch::BatchResult`             |
-| `Html2rss.feed_result(raw_config)`                             | `FeedResult`                     |
-| `Html2rss.feed(raw_config)`                                    | `RSS::Rss`                       |
-| `Html2rss.config_from_yaml_file(file, feed_name = nil)`        | `Hash`                           |
-| `Html2rss.schema_json(pretty: true)`                           | `String`                         |
-| `Html2rss.configure` (block)                                   | `Html2rss::Defaults` (frozen)    |
+| Method                                                           | Returns                          |
+| ---------------------------------------------------------------- | -------------------------------- |
+| `Html2rss.inspect(url, strategy: :auto, deep: false)`            | `PageRecon::Diagnostics::Report` |
+| `Html2rss.recon(url, strategy: :auto)`                           | `Recon::Result`                  |
+| `Html2rss.capture(url, strategy: :auto, **options)`              | `Capture::CaptureResult`         |
+| `Html2rss.validate(config_input, feed_name = nil, params: {})`   | `Config::ValidationReport`       |
+| `Html2rss.test(config_input, feed_name = nil, **options)`        | `Test::Result`                   |
+| `Html2rss.apply(raw_config, save: false, id: nil, force: false)` | `Apply::Result`                  |
+| `Html2rss.feeds`                                                 | `Array` of saved feed entries    |
+| `Html2rss.remove(id)`                                            | the removed feed entry           |
+| `Html2rss.scrape(url, **options)`                                | `FeedResult`                     |
+| `Html2rss.batch_scrape` / `batch_inspect` / `batch_recon`        | `Batch::BatchResult`             |
+| `Html2rss.feed_result(raw_config)`                               | `FeedResult`                     |
+| `Html2rss.feed(raw_config)`                                      | `RSS::Rss`                       |
+| `Html2rss.config_from_yaml_file(file, feed_name = nil)`          | `Hash`                           |
+| `Html2rss.schema_json(pretty: true)`                             | `String`                         |
+| `Html2rss.configure { \|config\| ... }`                          | `Html2rss::Defaults` (frozen)    |
 
-`strategy` is `:auto` (default), `:default`, `:httpx` or `:botasaurus`. See [Strategy](/reference/config/strategy/).
+`strategy` is `:auto` (default), `:default` or `:botasaurus`. See [Strategy](/reference/config/strategy/).
 
 `inspect`, `recon`, `capture`, `scrape` and the three `batch_*` methods also take `request:`, a Hash in the shape of the config [`request`](/reference/config/strategy/#request-structure) key, for example `request: { botasaurus: { caller: 'create' } }`. Invalid options are rejected as in a config. `inspect` and `batch_inspect` accept `max_redirects` and `max_requests` like `recon` and `capture`.
 
@@ -125,6 +127,8 @@ Options:
 
 Builds the feed from a config Hash and returns an `Apply::Result`. This is the ship step.
 
+With `save: true` it also keeps the config of a non-empty feed in the feeds directory named by `HTML2RSS_FEEDS_DIR`. `id` names the saved feed (default: URL host and path). `force: true` replaces an existing id. `result.saved` describes the saved feed. Without `HTML2RSS_FEEDS_DIR` it raises `Html2rss::EnvironmentError`.
+
 | Method                        | Returns                                  |
 | ----------------------------- | ---------------------------------------- |
 | `to_rss`                      | the `RSS::Rss` document (built once)     |
@@ -144,6 +148,19 @@ Builds the feed from a config Hash and returns an `Apply::Result`. This is the s
   File.write('feed.xml', result.to_rss.to_s)
   result.item_count
   result.quality_report.to_h
+`}
+  lang="ruby"
+/>
+
+### `feeds` and `remove`
+
+`Html2rss.feeds` lists the feeds saved with `apply(save: true)`. `Html2rss.remove(id)` deletes one by the id `feeds` lists. Both need `HTML2RSS_FEEDS_DIR`.
+
+<Code
+  code={`
+  Html2rss.apply(config, save: true, id: 'example.com/blog')
+  Html2rss.feeds.map(&:id)
+  Html2rss.remove('example.com/blog')
 `}
   lang="ruby"
 />
@@ -188,29 +205,122 @@ Run one verb over many URLs on a thread pool. Each URL is isolated: one failure 
 
 ## Building feeds
 
-### `feed_result` and `feed`
-
-`feed_result(raw_config)` runs the pipeline once and returns an opaque, Marshal-cacheable `FeedResult` (`to_rss`, `to_json_feed(feed_url:)`, `empty?`, `channel_title`, `status`). `feed(raw_config)` is `feed_result(raw_config).to_rss`. See [Managing Feed Configs](/reference/ruby-api/#ruby-api-feedresult).
-
 ### `config_from_yaml_file`
 
-Loads a config Hash from a YAML file. Pass `feed_name` for a multi-feed file.
+Loads a config Hash from a YAML file. Pass `feed_name` to pick one feed from a file with a top-level `feeds` key. Other top-level keys in that file, such as `headers`, are merged into the chosen feed. A file without `feeds` is returned as one config and takes no feed name.
 
 <Code
   code={`
   config = Html2rss.config_from_yaml_file('feeds.yml', 'my-first-feed')
-  Html2rss.feed(config)
+  rss = Html2rss.feed(config)
+  puts rss
+  single = Html2rss.config_from_yaml_file('single.yml')
+`}
+  lang="ruby"
+/>
+
+### `feed_result` and `feed`
+
+`feed_result(raw_config)` runs the pipeline once and returns a Marshal-cacheable `FeedResult`. Use it when one scrape must render as both RSS and JSON Feed, or when you cache the scrape and render later. `feed(raw_config)` is `feed_result(raw_config).to_rss`.
+
+`FeedResult` responds to:
+
+- `empty?`: whether the scrape produced no items
+- `channel_title`: the channel title string
+- `to_rss`
+- `to_json_feed(feed_url:)`
+- `status`: scrape telemetry (`Html2rss::Status`)
+
+`status.to_h` always has `version` and `dedup_dropped`. When present it also has `scraper_tallies`, `selected_strategy`, `attempt_count`, `strategy_attempts`, `admission_drops`, `entry_url`, `scrape_url`, `entry_resolution`, `enriched`, `enrich_failed`, `enrich_skipped_cross_origin` and `pages_read`. The CLI prints the same hash on stderr with `--explain`.
+
+<Code
+  code={`
+  result = Html2rss.feed_result(config)
+  result.to_rss
+  result.to_json_feed(feed_url: 'https://example.com/feeds/my-first-feed.json')
+  result.status.to_h
 `}
   lang="ruby"
 />
 
 ### `schema_json`
 
-Returns the config JSON Schema as a String. `pretty: false` returns compact JSON.
+Returns the config JSON Schema as a String. `pretty: false` returns compact JSON. The CLI equivalent is [`html2rss schema`](/reference/cli/#schema).
 
-## Global defaults
+## Global configuration
 
-`Html2rss.configure` yields a copy of the defaults, then freezes it. Settings include `headers`, `stylesheets`, `logger` and `log_level`. See [Configuration](/reference/config/). `default_strategy` and `min_ttl` were removed in 0.36.0 ([Backward Compatibility](/reference/config/)).
+`Html2rss.configure` yields a copy of the current defaults, then freezes it and makes it the new global. Calls are safe across threads: readers always see a complete, frozen instance. Call it once at boot.
+
+<Code
+  code={`
+  require 'html2rss'
+  Html2rss.configure do |config|
+    config.log_level = :info
+    config.headers = { 'User-Agent' => 'MyCustomUserAgent/1.0' }
+  end
+`}
+  lang="ruby"
+/>
+
+Invalid values raise `Html2rss::InvalidOption`.
+
+### `log_level`
+
+A Symbol, String or Integer: `:debug`, `:info`, `:warn`, `:error`, `:fatal` or `:unknown`, or the matching `Logger` constant. Default: the `LOG_LEVEL` environment variable, else `:warn`.
+
+### `headers`
+
+Request headers added to every request. A Hash, or a callable that returns a Hash and runs on each request, for example for tokens that refresh. Default: `nil`. Per-feed [`headers`](/reference/config/requests/) win over these.
+
+<Code
+  code={`
+  Html2rss.configure do |config|
+    config.headers = -> { { 'X-Request-Timestamp' => Time.now.to_i.to_s } }
+  end
+`}
+  lang="ruby"
+/>
+
+### `stylesheets`
+
+An Array of Hashes, one XML stylesheet processing instruction each, added at the top of every RSS feed. Default: `[]`. See [Stylesheets](/reference/config/stylesheets/).
+
+<Code
+  code={`
+  Html2rss.configure do |config|
+    config.stylesheets = [{ href: '/global-style.css', type: 'text/css', media: 'all' }]
+  end
+`}
+  lang="ruby"
+/>
+
+### `logger`
+
+A `Logger` instance. Default: a `Logger` writing to `$stderr`. Setting it applies the current `log_level` and `logger_formatter` to it.
+
+<Code
+  code={`
+  Html2rss.configure do |config|
+    config.logger = Logger.new($stdout)
+  end
+`}
+  lang="ruby"
+/>
+
+### `logger_formatter`
+
+A `Proc` or `Logger::Formatter` with the standard formatter arguments (`severity`, `datetime`, `progname`, `msg`), or `nil`. Default: a Proc that prints `datetime [severity] msg`.
+
+<Code
+  code={`
+  Html2rss.configure do |config|
+    config.logger_formatter = proc do |severity, datetime, _progname, msg|
+      "#{datetime} [#{severity}] - #{msg}\n"
+    end
+  end
+`}
+  lang="ruby"
+/>
 
 ## Error handling
 

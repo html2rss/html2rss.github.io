@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { lint } from "./voice-lint.mjs";
+
+describe("voice-lint", () => {
+  it("flags banned words with line numbers", () => {
+    expect(lint("ok\nThis is Powerful and just fine")).toEqual([
+      { line: 2, phrase: "powerful" },
+      { line: 2, phrase: "just" },
+    ]);
+  });
+  it("skips inline code, Code templates and other frontmatter", () => {
+    const text =
+      "---\nsidebar: legacy\ntitle: Ok\n---\nUse `just` here\n<Code code={`\n  just legacy\n`} />\n";
+    expect(lint(text)).toEqual([]);
+  });
+  it("matches whole words only", () => {
+    expect(lint("justice and advancedly")).toEqual([]);
+    expect(lint("Whether you're new")).toEqual([{ line: 1, phrase: "whether you're" }]);
+  });
+});

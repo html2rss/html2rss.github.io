@@ -5,7 +5,7 @@ description: Model Context Protocol tools, resources, prompts, and transports fo
 
 import { Code } from "@astrojs/starlight/components";
 
-`html2rss` ships a built-in [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server for AI agents and IDEs (Cursor, Claude Desktop, Copilot).
+`html2rss mcp` starts a built-in [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server with 12 tools, 4 resources and 2 prompts. To connect a client, see [Agent workflows](/guides/agent-workflows/).
 
 ## Start
 
@@ -21,7 +21,7 @@ import { Code } from "@astrojs/starlight/components";
 
 | Transport | Command                                     | Notes                                                        |
 | --------- | ------------------------------------------- | ------------------------------------------------------------ |
-| `stdio`   | `html2rss mcp`                              | Recommended for Cursor / Claude Desktop                      |
+| `stdio`   | `html2rss mcp`                              | For desktop clients and editors                              |
 | `http`    | `html2rss mcp --transport http --port 8080` | Bound to `127.0.0.1` only; needs `rack`, `rackup`, `webrick` |
 
 The HTTP transport has no authentication. Do not expose it beyond loopback without your own auth and `Host`/`Origin` controls.
@@ -60,11 +60,9 @@ When `test` renders zero items from an HTML page, or `scrape` or `capture` fails
 
 `next_step` is one of: `done`, `inspect`, `recon`, `validate`, `apply`, `scrape`, `capture`, `read_runtime`, `test`, `stop`. On `stop`, do not call another tool.
 
-## Tools (9 verbs + batch trio)
+## Tools
 
-Keep the call count low. `scrape` is one call. A durable config is `capture` → `test` → `apply`.
-
-Golden path for durable YAML: `inspect` (optional) → `recon` → `capture` → `test` → `apply`. One-shot articles: `scrape`. Schema-only side door: `validate`.
+The server registers 12 tools: nine verbs that match the CLI (`scrape`, `inspect`, `recon`, `capture`, `validate`, `test`, `apply`, `feeds`, `remove`) and three batch tools. `scrape` is one call. A durable config is `capture` → `test` → `apply`; `inspect` and `recon` come first when a page is weak. `validate` checks the schema alone.
 
 ### `scrape`
 
@@ -174,4 +172,4 @@ The MCP process is long-lived, so an agent that runs `inspect`, `capture`, `vali
 
 ## Client setup
 
-See [AI Agent Workflows](/guides/agent-workflows/) for Cursor / Claude Desktop `mcp.json` examples and the `html2rss-config` skill.
+Client config lives in [Agent workflows](/guides/agent-workflows/#wire-your-client).

@@ -1,18 +1,17 @@
 ---
 title: Scraping JSON Responses
-description: "Learn how to scrape JSON APIs and responses with html2rss. Convert JSON to XML and use CSS selectors for data extraction."
+description: "How html2rss turns a JSON response into XML so CSS selectors can select its keys."
 sidebar:
   order: 8
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-When a website returns a JSON response (i.e., with a `Content-Type` of `application/json`), `html2rss` converts the JSON to XML, allowing you to use CSS selectors for data extraction.
+When a response is JSON (`Content-Type: application/json`), html2rss converts it to XML so CSS selectors can select its keys.
 
-> [!NOTE]
-> The JSON response must be an Array or a Hash for the conversion to work.
+The JSON must be an array or an object.
 
-## JSON to XML Conversion Examples
+## Conversion
 
 ### JSON Object
 
@@ -77,30 +76,7 @@ The converted document is parsed as XML, so every key is an element you can sele
 - **No `:scope`.** `:scope` does not work on JSON items. Write `> child` instead of `:scope > child`.
 - **Unusual keys.** A key that is not a plain ASCII XML name, such as `@id`, `0`, `a:b`, `é`, or one starting with `-` or `.`, becomes an `object` element. Its children stay selectable.
 
-## Configuration Examples
-
-### Ruby
-
-<Code
-  code={`
-  Html2rss.feed(
-    headers: {
-      Accept: 'application/json'
-    },
-    channel: {
-      url: 'https://domainname.tld/whatever.json'
-    },
-    selectors: {
-      items: { selector: 'array > object' },
-      title: { selector: 'title' },
-      url: { selector: 'url' }
-    }
-  )
-`}
-  lang="ruby"
-/>
-
-### YAML
+## Configuration
 
 <Code
   code={`
@@ -116,5 +92,7 @@ The converted document is parsed as XML, so every key is an element you can sele
     url:
       selector: "url"
   `}
-  lang="yml"
+  lang="yaml"
 />
+
+Send an `Accept` header when the API negotiates content. See [Headers and request options](/reference/config/requests/). A JSON response that holds a feed or article arrays can also run through [`auto_source`](/reference/config/auto-source/) with no selectors.

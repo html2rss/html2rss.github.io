@@ -1,37 +1,26 @@
 ---
-title: AI Agent Workflows with MCP
-description: Wire Cursor or Claude Desktop to html2rss MCP; use bare verbs and the html2rss-config skill.
+title: Agent workflows
+description: Connect an MCP client to html2rss, scrape articles, and capture, test and save a durable feed config.
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-`html2rss` includes a native [MCP](https://modelcontextprotocol.io/) server so agents can scrape pages, capture YAML, test, and ship RSS without parsing CLI stdout.
+`html2rss mcp` lets an MCP client scrape pages and build feed configs through tool calls. The tools, resources and result envelope are listed in the [MCP reference](/reference/mcp/).
 
-## Why MCP
+## Wire your client
 
-- Tools and schemas are discovered by the client.
-- Every result is an envelope: `ok`, `next_step`, `guidance`, `payload`.
-- `html2rss://runtime` reports whether Botasaurus is configured on **this** MCP process (`botasaurus_configured` only).
-
-Full tool schemas: [MCP Server Reference](/reference/mcp/).
-
-## Client setup
-
-Invoke through your version manager so Ruby and gem bins resolve correctly.
-
-### Cursor
-
-`~/.cursor/mcp.json` or `.cursor/mcp.json`:
+Install the gem first: [Install the CLI](/guides/install-the-cli/). Add the server to your client's MCP config. The same block works in Cursor (`~/.cursor/mcp.json` or `.cursor/mcp.json`), Claude Desktop (`claude_desktop_config.json`) and any client that takes an `mcpServers` map:
 
 <Code
   code={`
   {
     "mcpServers": {
       "html2rss": {
-        "command": "mise",
-        "args": ["exec", "--", "html2rss", "mcp"],
+        "command": "html2rss",
+        "args": ["mcp"],
         "env": {
-          "BOTASAURUS_SCRAPER_URL": "http://127.0.0.1:4010"
+          "BOTASAURUS_SCRAPER_URL": "http://127.0.0.1:4010",
+          "HTML2RSS_FEEDS_DIR": "/Users/you/html2rss-feeds"
         }
       }
     }
@@ -40,55 +29,35 @@ Invoke through your version manager so Ruby and gem bins resolve correctly.
   lang="json"
 />
 
-For `asdf`, use `"command": "asdf"` and `"args": ["exec", "html2rss", "mcp"]`.
-
-### Claude Desktop
-
-Same server block in Claude’s desktop config (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS).
-
-Put `BOTASAURUS_SCRAPER_URL` in the MCP `env` block — a shell export does not reach the MCP process. Confirm with `html2rss://runtime`.
-
-## Golden loops
-
-**Articles now:** `scrape` (or `batch_scrape`). Keep `strategy: "auto"` so html2rss can choose the available fetch path. Empty items can still be success; follow `next_step` instead of retrying with another strategy.
-
-**Durable YAML:** optional `inspect` → `recon` → `capture` → `test` → `apply`.
-
-- `capture` returns draft YAML in `payload.yaml`.
-- For html2rss-configs destinations, add `directory.topics` and explicit channel `title` / `url`.
-- `test` asserts live extraction; then `apply` ships RSS (`isError` on zero items).
-
-**Config already in hand:** `validate` → `test` → `apply`.
-
-Weak scrape/capture → `inspect`. When alternates warrant it, follow `next_step` to `recon`.
-
-## html2rss-config skill
-
-For curated configs in the [html2rss-configs](https://github.com/html2rss/html2rss-configs) repo, use the repo skill at `.agents/skills/html2rss-config/SKILL.md`. It routes `new` / `repair` / `expand` modes and points at:
-
-| Helper                 | Role                             |
-| ---------------------- | -------------------------------- |
-| `scripts/add_config`   | Create from a URL or file        |
-| `scripts/batch_recon`  | Parallel BUILD/DEFER/DROP ledger |
-| `scripts/check_config` | CLI `validate` + `test`          |
-| `scripts/probe_rss`    | Native RSS via `recon`           |
-
-YAML lives under `lib/html2rss/configs/<domain>/`. Quality gates stay in that repo’s `AGENTS.md`.
-
-## Botasaurus for agents
-
-Start the companion scraper (from `html2rss` or your web Compose stack), then point the MCP `env` at it:
+For Claude Code:
 
 <Code
-  code={`
-  # From the html2rss gem repo:
-  docker compose -f docker-compose.botasaurus.yml up -d
-`}
+  code={`claude mcp add html2rss -e BOTASAURUS_SCRAPER_URL=http://127.0.0.1:4010 -- html2rss mcp`}
   lang="bash"
 />
 
-Typical URL: `http://127.0.0.1:4010`.
+If your Ruby comes from a version manager, make `html2rss` resolve for GUI clients: use `mise` with `"args": ["exec", "--", "html2rss", "mcp"]` or the absolute path of the binary.
 
-## Daemon logs
+Environment variables belong in the `env` block. A shell export does not reach the server process. `BOTASAURUS_SCRAPER_URL` enables the browser fallback ([setup](/guides/install-the-cli/#add-a-browser-for-blocked-and-rendered-pages)); `HTML2RSS_FEEDS_DIR` enables saving feeds. Ask the client to read `html2rss://runtime` and check `botasaurus_configured` and `feeds_directory_configured`.
 
-`html2rss mcp` uses stdout for JSON-RPC and logs to stderr. Set `LOG_LEVEL=debug` for more detail or `LOG_LEVEL=warn` to quiet.
+## Get articles now
+
+Ask for the articles. The client calls `scrape` (`batch_scrape` for several URLs) and gets items back as JSON Feed entries. Keep `strategy` at `auto`. An empty result is still a success: follow its `next_step` and `guidance` instead of retrying with another strategy.
+
+## Build a durable feed
+
+For a feed you keep, the agent runs `capture`, `test`, `apply`:
+
+1. `capture` fetches the page and returns draft YAML in `payload.yaml`. If the page has a native feed, it says so; pass `force` to capture anyway.
+2. `test` validates the schema and extracts live items. Read `payload.quality_report`: warnings carry `suggestions` with a `patch` to merge into the config before testing again. When `test` finds zero items on an HTML page, `payload.dom_outline` lists candidate item selectors.
+3. `apply` with `save: true` builds the RSS and stores the config in `HTML2RSS_FEEDS_DIR`. It is an error when the feed has zero items.
+
+`feeds` lists saved feeds and `remove` deletes one by id. When a weak result needs diagnosis, `inspect` and `recon` come first. The CLI runs the same loop: [Write a feed config](/guides/write-a-feed-config/).
+
+## Serve the feed
+
+A saved feed lives on the machine that runs the MCP server. To get a feed URL for a reader, add the YAML to your html2rss-web instance ([Add a custom feed](/guides/add-a-custom-feed/)) or create the feed through the [web API](/reference/web/api/).
+
+## Contribute configs
+
+To add a config to the shared set, point a coding agent at the `html2rss-config` skill in the html2rss-configs repository. See [Get involved](/get-involved/).

@@ -10,7 +10,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "build:full": "npm run build",
-    "lint": "prettier --check .",
+    "lint": "prettier --check . && node scripts/voice-lint.mjs",
+    "lint:voice": "node scripts/voice-lint.mjs",
     "lintfix": "prettier --write .",
     "test": "vitest run"
   },

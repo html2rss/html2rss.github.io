@@ -1,8 +1,99 @@
 ---
 title: "How auto-source finds items"
-description: "TODO"
+description: "How the html2rss gem finds feed items on a page without selectors: fetch tiers, entry resolution, scraper tiers, scoring, cleanup, language, and why a page fails."
 sidebar:
   order: 2
 ---
 
-TODO
+import { Code } from "@astrojs/starlight/components";
+
+Auto-source finds the items on a page when you give it no selectors. It fetches the page once, lets an ordered ladder of scrapers read it, and keeps only items that pass cleanup. This page explains the order and the signals. The settings are in [auto-source](/reference/config/auto-source/); the overall flow is in [how html2rss works](/how-it-works/).
+
+<Code
+  lang="text"
+  code={`fetch (default, then Botasaurus)
+  weak result? try a better entry page
+scraper tiers, in order, merged within a tier
+  0 native feed
+  1 schema, microdata, microformats2, JSON state, XHR JSON
+  2 WordPress API, sitemap, oEmbed
+  3 semantic HTML
+  4 generic HTML
+page check, then cleanup, then trim to the limit`}
+/>
+
+## Fetch
+
+The fetch follows the strategy: plain HTTP first, Botasaurus when the plain fetch is blocked, times out or yields no items. See [strategy](/reference/config/strategy/).
+
+Two response types skip the page scrapers. A response that is itself a feed (RSS, Atom, RDF) is parsed directly. A JSON response is read by a JSON-document scraper only; the same cleanup applies, including the rule below that drops links to other domains.
+
+## Entry resolution: following to a better page
+
+A homepage often has few real items. When the first extraction is weak, html2rss tests nearby pages before it switches to the browser. It resolves the entry URL when all of these hold:
+
+- the config has no `selectors`, and entry resolution is enabled (it is by default)
+- the page is not a blocked surface
+- the page produced fewer than three items, or looks like a weak surface (see [Why a page fails](#why-a-page-fails)), or at least half of its items came from a native feed
+
+html2rss then builds up to five same-site candidates: one feed, found from the page's advertised alternates or common feed paths, and up to four listing pages, found from navigation links, repeated link groups on the page and common listing paths such as news or blog. It fetches each, scores it (ten points per item, a bonus for a listing page, a penalty for items that cleanup rejects) and takes the best. The new URL sticks only if extracting from it yields items.
+
+By default the candidates must live under the entry URL's directory, so a section page such as `/politik/` never jumps to a site-wide feed. A root URL covers the whole site. The `section` or `site` scope and the probe count are the `entry_resolution` settings in [auto-source](/reference/config/auto-source/).
+
+The feed that wins counts as a good listing: a native feed is a legitimate way to get items.
+
+## Scraper tiers
+
+Scrapers run in tiers, earlier tiers first. A scraper takes part only if it is enabled and the page has something for it. Items from scrapers in one tier are merged. After each tier, html2rss counts the items that survived cleanup. It stops once that reaches `limit` (50 by default).
+
+Two exceptions keep the count honest. An item that is not shown in the page's content does not count toward stopping. A media item on a page that is not a media page does not count either. A podcast's episode list is a media page: there only the media items count, in page order.
+
+1. A native feed: the page's advertised feed or a feed at a common path. Feed items come first, and the page tiers still run to fill the limit. A page copy of a feed article merges into the feed item, and the feed keeps its own fields.
+2. Structured data in the page: schema.org JSON-LD, microdata, microformats2, JSON state embedded in the page and JSON the page fetched while rendering. The last needs a browser fetch.
+3. Follow-up requests: the WordPress REST API, a sitemap and oEmbed metadata. These cost extra requests, which count against the request budget.
+4. Semantic HTML: cards found in `article`, `section` and list markup.
+5. Generic HTML: groups of similar links. It is skipped when earlier tiers already admitted at least one clean article.
+
+Structured items are checked against the rendered page. A URL the page shows as an article link keeps. One that only appears in navigation or footer chrome is dropped. One the page does not render at all is dropped when the page renders most of that scraper's items; otherwise it is scored with its absence counting against it. Dropped items never count toward stopping, so the later tiers still run.
+
+## How heuristic tiers choose
+
+The semantic and generic HTML tiers do not read declared data, so they rank candidates. The page is normalized, cut into candidate cards, and each card gets a score.
+
+How the cuts are made differs by layout: a leaf container with a primary link, cards grouped under one parent, or repeated structures with no anchors. A container that wraps another container of the same kind is a wrapper, not a card.
+
+The score adds signals that look like an article and subtracts signals that look like furniture. Signals for an article: a title of several words, a long link path, a content-like path such as `/news/`, a publish marker such as a date or `<time>`, a descriptive text block, an article container. Signals against: utility paths such as login or tag pages, short utility-prefixed titles, shallow cards, weak containers, junk tokens in the card. Cards below the score floor are dropped, and at most 99 ranked cards are kept.
+
+A card also gains a bounded bonus for belonging to a large group of cards that share one structure. The main list of a page outranks a sidebar rail that has fancier markup, while a long menu of low-scoring entries never outranks real stories.
+
+## Cleanup
+
+Everything that passed the tiers meets one cleanup:
+
+- items from the same article merge into one (the first copy keeps its fields, later copies fill gaps; tracking parameters and scheme are ignored when comparing URLs)
+- items explicitly marked as sponsored drop, whatever their source
+- items that link to another domain drop; a followed native feed may link to its own domain
+- destinations that are not articles drop
+- page-derived items with no title, a title under three words, or a junk title drop
+- the list is trimmed to `limit`
+
+Keep-flags for the domain and sponsored rules are in [auto-source](/reference/config/auto-source/). When cleanup empties a JSON response, html2rss logs a warning that names the rule that dropped the items.
+
+## Language
+
+html2rss tells articles from page furniture partly by words such as "read more" or "sponsored". It reads them in the page's language: `channel.language`, else the `Content-Language` header, else the page's root `lang` attribute. Supported languages and how to add one: [language support](/reference/config/language-support/).
+
+## Why a page fails
+
+When no tier yields items, html2rss classifies the page and reports why:
+
+- Blocked surface: the body matches an anti-bot interstitial (a Cloudflare, DataDome or Vercel challenge, or a bare 403 page). A browser fetch with Botasaurus may pass, or may not: some blocks are tied to the IP address of the host that fetches.
+- App shell: a client-rendered page with a single root element, almost no links and little text. Fetching it with a browser does not add article markup that the page does not serve. Point at a listing or update URL the site renders on the server.
+- High-entropy surface: a page with twenty or more links and no durable article destinations after cleanup, typical of news homepages. Point at a section or topic page.
+- Unsupported surface: anything else, including a response that is not HTML.
+
+What you do next:
+
+- Try a more specific listing URL. This is the fix for most empty homepages.
+- If the site needs a browser, configure Botasaurus: [sites that need a browser](/guides/sites-that-need-a-browser/).
+- If auto-source picks the wrong list or misses fields, state it yourself: [customize a feed](/guides/customize-a-feed/) in the web app, or [selectors](/reference/config/selectors/) in a config.
