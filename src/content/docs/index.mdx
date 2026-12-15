@@ -81,10 +81,6 @@ Only the episodes become items, each with its audio file attached. Menus and acc
   <Card title="Browser fallback" icon="laptop">
     A headless browser fetches the page when a plain fetch is blocked, times out or finds nothing.
   </Card>
-  <Card title="Self-hosted with Docker" icon="setting">
-    One compose file, an access token you set, health checks and JSON logs. See
-    [Monitoring](/web-application/reference/monitoring/).
-  </Card>
   <Card title="RSS, JSON Feed and podcasts" icon="rss">
     Every feed has a `.rss` and a `.json` link. Audio and video files on a page are attached as enclosures, so
     podcast apps can play them.
@@ -92,6 +88,10 @@ Only the episodes become items, each with its audio file attached. Menus and acc
   <Card title="29 languages and legacy encodings" icon="translate">
     Recognizes navigation, ads and "read more" labels in 29 languages. Decodes common legacy encodings,
     including Shift_JIS, GBK, Big5 and Windows-1250 to 1258.
+  </Card>
+  <Card title="One tap from the page you're reading" icon="puzzle">
+    A bookmarklet, an iOS Share Sheet shortcut and the Android share sheet open your instance with the URL
+    filled in. See [OS integration](/web-application/guides/os-integration/).
   </Card>
   <Card title="Customize first, YAML if needed" icon="pencil">
     Choose items in the browser workspace with [Customize](/web-application/guides/customize-feed/) and hide
@@ -104,6 +104,7 @@ Only the episodes become items, each with its audio file attached. Menus and acc
 ## Built for unattended operation
 
 - When the page shows no date, the publish date is read from the link if the URL contains one.
+- One compose file, an access token you set, health checks and JSON logs. See [Monitoring](/web-application/reference/monitoring/).
 - Rate-limited (429) and unavailable (503) responses are retried.
 - Sponsored items are dropped by default.
 - [Customize](/web-application/guides/customize-feed/) and YAML cover the pages auto-detection misses.
