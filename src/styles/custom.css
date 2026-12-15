@@ -79,9 +79,9 @@
   min-width: 0;
 }
 
-[data-has-hero] .landing-quickstart pre,
-[data-has-hero] .landing-preview pre {
-  font-size: 0.8rem;
+[data-has-hero] .landing-quickstart pre code,
+[data-has-hero] .landing-preview pre code {
+  font-size: 0.68rem;
 }
 
 [data-has-hero] .landing-preview {
@@ -102,18 +102,32 @@
   /* Desktop: hero left, quickstart right, everything else full width. */
   [data-has-hero] main {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    column-gap: 3rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
     align-items: center;
-    max-width: var(--sl-content-width);
+    width: min(var(--sl-content-width), 100% - 3rem);
     margin-inline: auto;
-    padding-inline: var(--sl-content-pad-x);
   }
 
   [data-has-hero] main .content-panel,
   [data-has-hero] main .sl-container,
   [data-has-hero] main .sl-markdown-content {
     display: contents;
+  }
+
+  [data-has-hero] main .hero h1 {
+    font-size: clamp(2rem, 3.4vw, 3.25rem);
+  }
+
+  [data-has-hero] main .hero .actions {
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+  }
+
+  [data-has-hero] main .hero .sl-link-button {
+    padding: 0.75rem 1rem;
+    font-size: var(--sl-text-sm);
+    white-space: nowrap;
   }
 
   [data-has-hero] main .hero {
@@ -250,4 +264,10 @@
   -webkit-mask: url("../assets/logo.png") left center / contain no-repeat;
   mask: url("../assets/logo.png") left center / contain no-repeat;
   pointer-events: none;
+}
+
+@media (min-width: 64rem) and (max-width: 71.99rem) {
+  [data-has-hero] .landing-quickstart pre code {
+    font-size: 0.64rem;
+  }
 }
