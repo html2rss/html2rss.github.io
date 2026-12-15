@@ -11,8 +11,8 @@ From the page you are reading, one click or tap opens your html2rss instance wit
 
 <Aside type="note" title="Access token">
   Creating a feed needs the access token you set in [Deployment](/web-application/deployment/). Enter it once
-  in each browser; it is kept in that browser's local storage until you log out. Without a saved token, the
-  page URL stays filled in and the app asks for the token first.
+  in each browser. The browser keeps it until you log out, or until the server rejects it. Without a saved
+  token, the page URL stays filled in and the app asks for the token first.
 </Aside>
 
 ## Desktop browsers
@@ -30,7 +30,7 @@ From the page you are reading, one click or tap opens your html2rss instance wit
 
   </TabItem>
   <TabItem label="Install as app">
-    Chrome and Edge can install the instance as an app. Use the install icon in the address bar, or the browser menu entry for installing the site. The app opens in its own window.
+    Chrome and Edge can install it. Use the install icon in the address bar, or the browser menu entry for installing the site. The app opens in its own window.
 
     Installing does not add a share action on desktop. Pair it with the bookmarklet.
 
@@ -54,27 +54,27 @@ Build the Shortcut once. After that it appears in the Share Sheet of apps that s
 
 </Steps>
 
-To open the app itself in one tap, use Share, then **Add to Home Screen** in Safari.
+Safari's Share menu also offers **Add to Home Screen**, which puts the app on your Home Screen.
 
 ## Android
 
 <Steps>
 
-1. In Chrome or Edge, open your instance and install it from the browser menu.
+1. In Chrome, open your instance and choose **Install app** (or **Add to Home screen**) from the menu.
 2. In an app that shares links, tap Share and choose html2rss. The shared link is prefilled.
 
 </Steps>
 
-Android lists html2rss in the share sheet only after the install, and only for Chromium browsers such as Chrome and Edge. iOS and desktop browsers do not support share targets.
+Chrome on Android lists html2rss in the share sheet after you install it. Other browsers may not.
 
 ## How it works
 
-Every path opens your instance with the page URL attached:
+The bookmarklet and the Shortcut open your instance with the page URL attached:
 
 ```text
 https://your-instance.example/#/create?url=<encoded page URL>
 ```
 
-The Shortcut prefix and the bookmarklet use this form. The Android share target sends the shared link as `url`, `text` or `title`; the app takes `url`, else the first `http` or `https` link in `text` or `title`.
+The bookmarklet, the Shortcut prefix and your own launcher use this form. The Android share target sends the shared link as `url`, `text` or `title` in the query string; the app takes `url`, else the first `http` or `https` link in `text` or `title`.
 
-You can build your own launcher with the same URL. In Raycast, Alfred or a launcher app, open `https://your-instance.example/#/create?url=` followed by the encoded page URL.
+You can build your own launcher with the same URL. In Raycast, Alfred or a launcher app: URL-encode the page URL, then open `https://your-instance.example/#/create?url=` followed by it.
