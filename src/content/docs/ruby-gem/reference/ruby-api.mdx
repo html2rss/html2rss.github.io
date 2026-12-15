@@ -29,6 +29,8 @@ The curation verbs follow one path: `inspect`, `recon`, `capture`, `validate`, `
 
 `strategy` is `:auto` (default), `:default`, `:httpx` or `:botasaurus`. See [Strategy](/ruby-gem/reference/strategy/).
 
+`inspect`, `recon`, `capture`, `scrape` and the three `batch_*` methods also take `request:`, a Hash in the shape of the config [`request`](/ruby-gem/reference/strategy/#request-structure) key, for example `request: { botasaurus: { caller: 'create' } }`. Invalid options are rejected as in a config. `inspect` and `batch_inspect` accept `max_redirects` and `max_requests` like `recon` and `capture`.
+
 ## Curation verbs
 
 ### `inspect`
@@ -228,19 +230,25 @@ Every error html2rss raises on purpose is an `Html2rss::Error`. Rescue that clas
   lang="ruby"
 />
 
-| Member         | Meaning                                                                                                   |
-| -------------- | --------------------------------------------------------------------------------------------------------- |
-| `#kind`        | Stable failure class: `:timeout`, `:blocked`, `:connection`, `:invalid_url`, `:budget` or `:other`        |
-| `#retryable?`  | `true` only for `:timeout` and `:connection`. Other kinds fail the same way again                         |
-| `#diagnostics` | Sparse telemetry Hash (strategy attempts, transport metadata, timeout phase, surface category) when known |
+| Member         | Meaning                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#kind`        | Stable failure class: `:timeout`, `:blocked`, `:private_network`, `:connection`, `:scraper_unavailable`, `:upstream_status`, `:invalid_url`, `:config`, `:budget`, `:empty`, `:environment` or `:other` |
+| `#retryable?`  | `true` only for `:timeout`, `:connection` and `:scraper_unavailable`. Other kinds fail the same way again                                                                                               |
+| `#diagnostics` | Sparse telemetry Hash (strategy attempts, transport metadata, timeout phase, surface category) when known                                                                                               |
 
 `#kind` and `#retryable?` exist since 0.34.0. Branch on them instead of on class names.
 
+Every error belongs to one category, so you can rescue by what to do next:
+
+- `Html2rss::ConfigError` (`:config`): your config, option, selector or URL is wrong. Fix the input. `Html2rss::InvalidUrl` (`:invalid_url`) and `Html2rss::InvalidOption` are subclasses.
+- `Html2rss::FetchError`: fetching failed. `kind` says how: `:timeout`, `:connection`, `:upstream_status`, `:budget` or `:scraper_unavailable`.
+- `Html2rss::BlockedError` (`:blocked`): the site or the request policy refused the fetch. A denied private target has the kind `:private_network`.
+- `Html2rss::EnvironmentError` (`:environment`): the deployment lacks something, such as `BOTASAURUS_SCRAPER_URL` or `HTML2RSS_FEEDS_DIR`.
+- `Html2rss::NoItemsError` (`:empty`): the page was fetched but no items could be extracted. `attempts` lists each try, and `dom_outline` lists the page's repeated containers.
+
 Classes you will meet:
 
-- `Html2rss::InvalidOption`: a caller-supplied option is malformed or out of range, for example `min_items: -1` or a `concurrency` above 10.
-- `Html2rss::Url::InvalidUrlError` (since 0.33.0): a string is not a valid URL. Its `kind` is `:invalid_url`.
-- `Html2rss::RequestService::PrivateNetworkDenied`: the target is a private or local address. `kind` is `:blocked`. See [Network safeguards](/ruby-gem/reference/strategy/#network-safeguards).
+- `Html2rss::RequestService::PrivateNetworkDenied`: the target is a private or local address. See [Network safeguards](/ruby-gem/reference/strategy/#network-safeguards).
 - `Html2rss::RequestService::RequestTimedOut`: `kind` is `:timeout`. It may carry `timeout_phase`.
-- `Html2rss::NoFeedItemsExtracted`: auto fallback tried every strategy and found no items. `attempts` lists each try.
+- `Html2rss::RequestService::BotasaurusConnectionFailed`: the scrape API is unreachable. `kind` is `:scraper_unavailable`.
 - `Html2rss::ContractError`: a programmer error. Something was built from wrong parts, or a component broke its contract. It is a subclass of `Html2rss::Error`, but html2rss never swallows it in its own broad rescues. Fix the code rather than retrying.
