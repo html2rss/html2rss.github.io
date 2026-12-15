@@ -59,7 +59,12 @@ export default defineConfig({
     }),
     starlight({
       title: "html2rss",
-      customCss: ["./src/styles/custom.css"],
+      customCss: [
+        "@fontsource-variable/manrope",
+        "@fontsource/ibm-plex-mono/400.css",
+        "@fontsource/ibm-plex-mono/500.css",
+        "./src/styles/custom.css",
+      ],
       favicon: "/brand/mark.svg",
       description:
         "html2rss brings back RSS. It's an open source project with decentralised instances. These instances generate RSS feeds for websites which do not offer them.",
