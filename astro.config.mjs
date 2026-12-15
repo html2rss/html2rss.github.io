@@ -65,7 +65,7 @@ export default defineConfig({
       logo: {
         src: "./src/assets/logo.png",
         replacesTitle: true,
-        alt: "html2rss logo - Turn any website into RSS",
+        alt: "html2rss logo",
       },
       head: [
         {
@@ -240,7 +240,7 @@ export default defineConfig({
             programmingLanguage: "Ruby",
             keywords: "RSS, feed, web scraping, automation, open source, Ruby, Astro, Starlight",
             featureList: [
-              "Create RSS feeds from any website",
+              "Create RSS feeds from web pages",
               "No coding required",
               "Open source",
               "Decentralized instances",

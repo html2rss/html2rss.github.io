@@ -21,7 +21,7 @@ Each point is an outcome. The example under it comes from a test fixture in the 
 - **29 languages.** It recognises navigation, ads and "read more" labels in 29 languages. It does not translate. [Language support](/ruby-gem/reference/language-support/).
   - Input: the same page in Arabic, Hebrew, Thai or Korean.
   - Output: the same 16 headlines as items.
-  - _Fixture: `spec/fixtures/auto_source/corpus/language_chrome_<code>.html`, one per page-only language.\_
+  - _Fixture:_ `spec/fixtures/auto_source/corpus/language_chrome_<code>.html`, one per page-only language.
 - **Legacy encodings.** Old pages come out readable, not as garbled text. It decodes the encodings browsers support, such as Shift_JIS, GBK, Big5, Windows-1250 to Windows-1258 and KOI8-R. A few rare ones (such as HZ and ISO-2022-KR) are not decoded.
   - Input: a Vietnamese page sent as Windows-1258.
   - Output: the heading reads "Tiếng Việt Đă €".
