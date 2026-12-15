@@ -140,6 +140,23 @@ Specifies a custom formatter for the default logger. This must be a callable obj
   lang="ruby"
 />
 
+## Per-feed option: `registry`
+
+`registry` names a feed in a feeds directory, the folder of custom feeds that html2rss-web serves. Set it at the top level of a feed config. `capture` writes it for you. With [`registry add`](/creating-custom-feeds/), html2rss-web uses it as the feed's path, or derives an id from the channel URL when it is absent.
+
+<Code
+  code={`
+  registry:
+    id: example.com/news
+    aliases:
+      - old-news-feed # optional: earlier names that still resolve
+  `}
+  lang="yaml"
+/>
+
+- `id` (required inside `registry`): the feed's identity and its path in the directory. Allowed characters are lowercase letters, digits, `.`, `_`, `-` and `/`. No segment may be empty or only dots, end in `.yml`, or contain `.tmp-`.
+- `aliases` (optional): earlier names after a rename. Each is a name, not a path: letters, digits, `.`, `_` and `-`, starting with a letter or digit, at most 128 characters. An alias must not repeat the `id` or another alias.
+
 ## Per-feed option: `enrich`
 
 `enrich` is not a `Html2rss.configure` option. Set it at the top level of a feed config.

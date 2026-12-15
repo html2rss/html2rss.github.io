@@ -108,7 +108,8 @@ Schema validation plus live extraction.
 - **Parameters:** exactly one of `config` or `yaml`; `min_items` (default `1`); `strict_quality` (default `false`); `compare_enhance` (default `false`); `strategy`
 - Success `next_step` is `apply`
 - A schema failure returns the same issue shape as `validate`, under `payload.validation_issues`, and `next_step` is `validate`. Any other failure points back to `capture`
-- Payload includes `sample_items`, `items`, timing, `failure_kind` and `quality_report` when present
+- Payload includes `sample_items`, `items`, timing, `failure_kind`, `error_kind` (the core error kind, such as `private_network` or `scraper_unavailable`, when an execution failure raised one) and `quality_report` when present
+- `quality_report.suggestions` maps a warning code to fixes, each `{ patch, summary }`. Deep-merge the `patch` into the config and run `test` again. The `enhance_*` warnings suggest `selectors.items.enhance: false` when enhance added no `title`, `url` or `published_at`; the summary names the cost (item guids change unless the config has an `id` selector)
 - The MCP tool does not expose the Ruby `sample_limit` option; it uses the default of 3
 
 ### `apply`
@@ -144,12 +145,12 @@ By default the MCP server denies private, loopback and link-local targets. Set `
 
 ## Resources
 
-| URI                     | Description                                                                                                                                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `html2rss://schema`     | Feed config JSON Schema                                                                                                                                                                                |
-| `html2rss://extractors` | Extractor names                                                                                                                                                                                        |
-| `html2rss://strategies` | Published strategy names: `auto`, `default`, `httpx`, `botasaurus`; prefer `auto`                                                                                                                      |
-| `html2rss://runtime`    | `version`, `mcp_contract_version` (currently `6`), `catalog_fingerprint`, `tools`, `botasaurus_configured`, `private_networks_allowed`, `response_cache_ttl` (`null` when off) — never the scraper URL |
+| URI                     | Description                                                                                                                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `html2rss://schema`     | Feed config JSON Schema                                                                                                                                                                                                               |
+| `html2rss://extractors` | Extractor names                                                                                                                                                                                                                       |
+| `html2rss://strategies` | Published strategy names: `auto`, `default`, `httpx`, `botasaurus`; prefer `auto`                                                                                                                                                     |
+| `html2rss://runtime`    | `version`, `mcp_contract_version` (currently `13`), `catalog_fingerprint`, `tools`, `botasaurus_configured`, `feeds_directory_configured`, `private_networks_allowed`, `response_cache_ttl` (`null` when off) — never the scraper URL |
 
 `validate` / `apply` reject `strategy: local_file` and `request.local_file_path`. Use CLI `--input` for fixtures.
 

@@ -47,7 +47,21 @@ This example is a complete feed config so you can see the `channel` block in con
 
 - `language` is runtime-validated. Use a valid language code such as `en`, not an arbitrary string.
 - `author` should follow the RSS-style `email (Name)` format when you set it explicitly. The RSS `managingEditor` element is written only when `author` is an email address (`editor@example.com` or `editor@example.com (Name)`); a plain name is omitted from `managingEditor`.
-- `time_zone` should be a TZ database identifier such as `UTC` or `Europe/Berlin`. An unknown or missing zone reads as `UTC`.
+- `time_zone` must be a TZ database identifier such as `UTC` or `Europe/Berlin`, spelled as in the database (`utc` is not one). An unknown identifier fails validation. A missing or empty `time_zone` reads as `UTC`.
+
+## Metadata read from the page
+
+Config values always win. Without them, html2rss reads each field from the page and takes the first source that has a value:
+
+| Field         | Sources, in order                                                                                                                                         |
+| :------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | A non-blank `<title>`, then `og:title`, `twitter:title`, the first `h1` (a trailing site name is cut), the site name, the URL                             |
+| `description` | `og:description`, `twitter:description`, `meta[name=description]`, JSON-LD `description`                                                                  |
+| `image`       | `og:image`, `twitter:image`, `link[rel=image_src]`, JSON-LD `image`. Tracking pixels and video or audio URLs are skipped                                  |
+| `language`    | `<html lang>`, `og:locale`, JSON-LD `inLanguage`                                                                                                          |
+| `author`      | The followed native feed's author, then `a[rel~=author]` (only when every byline names the same person), `dc.creator`, `meta[name=author]`, the site name |
+
+The page's best link icon (`link[rel~=icon]`) is the RSS `<image>` fallback and the JSON Feed `favicon`. It is never used as `itunes:image`, which needs large artwork.
 
 ## Dates without a time zone
 

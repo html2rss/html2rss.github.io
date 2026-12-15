@@ -154,6 +154,8 @@ Common configuration-related errors:
 - **`BOTASAURUS_SCRAPER_URL is invalid`:** Fix the URL format and retry.
 - **`Configuration must include at least 'selectors' or 'auto_source'`:** You need to specify either manual selectors or enable auto-source.
 - **`stylesheet.type invalid`:** Types other than `text/css` and `text/xsl` are rejected. Use `text/css`. `text/xsl` still validates but is deprecated: its `<?xml-stylesheet?>` line is omitted from the feed. See [Stylesheets](/ruby-gem/reference/stylesheets/#deprecated-textxsl).
+- **`auto_source` value type errors:** Values under `auto_source` need the exact type: `limit`, `max_pages` and `entry_resolution.max_probes` are integers, and `cleanup.keep_sponsored`, `cleanup.keep_different_domain` and `entry_resolution.enabled` are `true` or `false`. A quoted `"10"` or `"yes"` is rejected.
+- **`gsub` pattern flags:** A `gsub` pattern that starts with `/` and ends in letters other than `i`, `m` or `x` fails validation. Write literal slash-led text as `//news/de/`. See [Selectors](/ruby-gem/reference/selectors/).
 - **`request.botasaurus` validation:** Unknown keys are rejected. Valid scroll, window size, and wait-timeout shapes are documented in [Strategy — Botasaurus](/ruby-gem/reference/strategy/#botasaurus).
 
 ### Empty Feeds On IPv6-Only Hosts
@@ -179,7 +181,7 @@ If parts of your items (e.g., title, link) are missing, check the following:
 If you are having issues with date/time parsing, check the following:
 
 - **Date Format:** The `parse_time` post-processor automatically detects common date formats using Ruby's `Time.parse`. Ensure your date strings are in a recognizable format.
-- **`time_zone`:** Specify the correct `time_zone` if the website uses a specific time zone.
+- **`time_zone`:** Specify the correct `time_zone` if the website uses a specific time zone. An identifier that is not in the tz database, or is spelled in the wrong case (`utc`), fails validation.
 
 ### `html2rss` Command Not Found
 

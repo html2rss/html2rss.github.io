@@ -33,7 +33,7 @@ Breaking Ruby API removals, with no deprecation period:
 
 1. **Sponsored items are dropped** — Auto-source removes items the page marks as sponsored. Set `auto_source.cleanup.keep_sponsored: true`, or pass `--keep-sponsored`, to keep them.
 2. **Unknown `auto_source.scraper.*` keys fail validation** — The message names the key. `fallback_anchorless` is removed.
-3. **Items need their own link** — Selector items without a URL are left out of the feed, and `enhance` no longer invents a `page#id` link. `Html2rss.test` reports them as `items_without_url`. Add a `url` selector when the items are not anchors and contain none.
+3. **Items need their own link** — Selector items without a URL are left out of the feed, and `enhance` no longer invents a `page#id` link. `Html2rss.test` reports them as `dropped_without_url` (a count of matched nodes dropped for having no URL). Add a `url` selector when the items are not anchors and contain none.
 4. **Errors are `Html2rss::Error` subclasses** — `Html2rss.configure` setters raise `Html2rss::InvalidOption` and loading a YAML config raises `Html2rss::Config::InvalidConfig`; both raised `ArgumentError` before. Rescue `Html2rss::Error`, or branch on `#kind`. See [Ruby API: Error handling](/ruby-gem/reference/ruby-api/#error-handling).
 
 ## 0.31.0
