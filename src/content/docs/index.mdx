@@ -34,7 +34,7 @@ import { Card, CardGrid, Code, LinkButton } from "@astrojs/starlight/components"
   title="quickstart"
 />
 
-This starts `html2rss-web` on port 4000, plus a browser service. Open `http://localhost:4000`, paste a page URL and enter the demo token `CHANGE_ME_ADMIN_TOKEN`. The demo token is for local use only. [Deployment](/web-application/deployment/) covers setting a real access token.
+This starts `html2rss-web` on port 4000, plus a browser service. Open `http://localhost:4000`, paste a page URL and enter the demo token `CHANGE_ME_ADMIN_TOKEN`. The demo token is for local use only. [Deployment](/guides/deploy/) covers setting a real access token.
 
 </div>
 
@@ -91,11 +91,11 @@ Only the episodes become items, each with its audio file attached. Menus and acc
   </Card>
   <Card title="One tap from the page you're reading" icon="external">
     A bookmarklet, an iOS Share Sheet shortcut and the Android share sheet open your instance with the URL
-    filled in. See [OS integration](/web-application/guides/os-integration/).
+    filled in. See [OS integration](/guides/browser-and-phone/).
   </Card>
   <Card title="Customize first, YAML if needed" icon="pencil">
-    Choose items in the browser workspace with [Customize](/web-application/guides/customize-feed/) and hide
-    items by keyword. For anything else, write a [YAML config](/creating-custom-feeds/).
+    Choose items in the browser workspace with [Customize](/guides/customize-a-feed/) and hide
+    items by keyword. For anything else, write a [YAML config](/guides/write-a-feed-config/).
   </Card>
 </CardGrid>
 
@@ -104,10 +104,10 @@ Only the episodes become items, each with its audio file attached. Menus and acc
 ## Built for unattended operation
 
 - When the page shows no date, the publish date is read from the link if the URL contains one.
-- One compose file, an access token you set, health checks and JSON logs. See [Monitoring](/web-application/reference/monitoring/).
+- One compose file, an access token you set, health checks and JSON logs. See [Monitoring](/reference/web/monitoring/).
 - Rate-limited (429) and unavailable (503) responses are retried.
 - Sponsored items are dropped by default.
-- [Customize](/web-application/guides/customize-feed/) and YAML cover the pages auto-detection misses.
+- [Customize](/guides/customize-a-feed/) and YAML cover the pages auto-detection misses.
 
 </div>
 
@@ -123,10 +123,10 @@ Use `scrape` to get articles now. To save a reusable feed, call `capture`, then 
 Every result is one JSON envelope whose `next_step` tells the agent what to call next.
 
 <div class="landing-actions">
-  <LinkButton href="/ruby-gem/guides/ai-agent-workflows/" variant="primary">
+  <LinkButton href="/guides/agent-workflows/" variant="primary">
     Connect an agent
   </LinkButton>
-  <LinkButton href="/ruby-gem/reference/mcp-server/" variant="minimal">
+  <LinkButton href="/reference/mcp/" variant="minimal">
     MCP reference
   </LinkButton>
 </div>
@@ -160,7 +160,7 @@ Every result is one JSON envelope whose `next_step` tells the agent what to call
     <a href="/feed-directory/">Feed Directory</a>
   </li>
   <li>
-    <a href="/ruby-gem/">Ruby Gem &amp; CLI</a>
+    <a href="/reference/cli/">Ruby Gem &amp; CLI</a>
   </li>
   <li>
     <a href="https://github.com/orgs/html2rss/discussions">GitHub Discussions</a>

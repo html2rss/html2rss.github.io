@@ -1,6 +1,8 @@
 ---
 title: Contributing
 description: Learn how to contribute to the html2rss project
+sidebar:
+  order: 2
 ---
 
 import { Code } from "@astrojs/starlight/components";
@@ -27,17 +29,17 @@ Steps on GitHub:
 
 1. Go to [html2rss-configs on GitHub](https://github.com/html2rss/html2rss-configs)
 2. Click "Fork" → "Add file" → Create `domain.com/name.yml` under `lib/html2rss/configs/`
-3. Include top-level `directory.topics` (non-empty) from the controlled vocabulary (`tech`, `news`, `security`, `research`, … — see [Creating Custom Feeds](/creating-custom-feeds/#contribute-to-the-feed-directory))
+3. Include top-level `directory.topics` (non-empty) from the controlled vocabulary (`tech`, `news`, `security`, `research`, … — see [Creating Custom Feeds](/guides/write-a-feed-config/#contribute-to-the-feed-directory))
 4. Prefer setting `channel.language` when the page language is clear
 5. Paste your config → "Commit new file" → "Open pull request"
 
 **No time to write one?** [Suggest the site](https://github.com/html2rss/html2rss-configs/issues/new?template=suggest_site.yml) and a maintainer takes a look.
 
-**Need help writing a config?** Start from [Capturing Feed Configs](/ruby-gem/guides/capturing-feed-configs/) or the [Creating Custom Feeds](/creating-custom-feeds/) guide.
+**Need help writing a config?** Start from [Capturing Feed Configs](/guides/write-a-feed-config/) or the [Creating Custom Feeds](/guides/write-a-feed-config/) guide.
 
-**Using an agent?** Run MCP `capture` → `test` → `apply` ([golden loops](/ruby-gem/guides/ai-agent-workflows/#golden-loops)) and follow the [`html2rss-config` skill](/ruby-gem/guides/ai-agent-workflows/#html2rss-config-skill).
+**Using an agent?** Run MCP `capture` → `test` → `apply` ([golden loops](/guides/agent-workflows/#golden-loops)) and follow the [`html2rss-config` skill](/guides/agent-workflows/#html2rss-config-skill).
 
-**Test the config first.** Install the [Ruby gem](/ruby-gem/installation/) and run:
+**Test the config first.** Install the [Ruby gem](/guides/install-the-cli/) and run:
 
 <Code code={`html2rss apply your-config.yml`} lang="bash" />
 
@@ -49,7 +51,7 @@ Steps on GitHub:
 
 [`html2rss-web`](https://github.com/html2rss/html2rss-web) serves feeds at stable URLs. You can run a public instance for other people.
 
-[**Learn how to host a public instance**](/web-application/deployment/)
+[**Learn how to host a public instance**](/guides/deploy/)
 
 ### 3. Improve the Website
 
@@ -61,13 +63,13 @@ This site uses Astro and Starlight and is hosted on GitHub Pages. Send documenta
 
 Fix bugs and add features in the core `html2rss` gem.
 
-[**Check out the documentation for the `html2rss` Gem**](/ruby-gem/)
+[**Check out the documentation for the `html2rss` Gem**](/reference/cli/)
 
 ### 5. Help Improve a Language
 
 Native speaker? `html2rss` reads page words like "read more" and "sponsored" in 29 languages, and those word lists need review. Fix a word list with the Edit button on GitHub and open a pull request. No setup needed.
 
-[**See how in Language Support**](/ruby-gem/reference/language-support/#help-improve-a-language)
+[**See how in Language Support**](/reference/config/language-support/#help-improve-a-language)
 
 ### 6. Work on Several Repos at Once
 

@@ -1,0 +1,211 @@
+---
+title: "Advanced Feeds (Escape Hatch)"
+description: "Write YAML configs when auto-source is not enough; add feeds to html2rss-web; contribute to html2rss-configs."
+sidebar:
+  label: "Overview"
+  order: 1
+---
+
+import { Aside, Code } from "@astrojs/starlight/components";
+
+Prefer [Getting Started](/getting-started/) (URL paste) and the [Feed Directory](/feed-directory/) first. Use a custom YAML config when auto-source misses items you care about, or when you need reviewable selectors.
+
+<Aside type="tip" title="Escape hatch">
+  Agents can draft configs via MCP (`capture` → `test` → `apply`) or the
+  [`html2rss-config`](https://github.com/html2rss/html2rss-configs/tree/master/.agents/skills/html2rss-config)
+  skill. You still add or publish the YAML yourself.
+</Aside>
+
+## Recommended workflow
+
+1. Inspect the live page (browser DevTools).
+2. Optionally draft: `html2rss capture https://example.com/articles > your-config.yml`
+3. Validate: `html2rss validate your-config.yml`
+4. Live-check: `html2rss test your-config.yml`, then ship with `html2rss apply your-config.yml`
+5. Add to `html2rss-web` with `registry add` or contribute to html2rss-configs
+6. Keep `strategy: auto`; if results are incomplete, confirm the companion scraper is configured before adding site-specific controls
+
+`html2rss feed` is a Thor alias for `apply`. `html2rss auto` aliases `scrape` (one-shot, no YAML).
+
+## Minimal config
+
+<Code
+  code={`
+  channel:
+    url: https://example.com/blog
+    title: My Blog
+  selectors:
+    items:
+      selector: "article.post"
+    title:
+      selector: "h2 a"
+    url:
+      selector: "h2 a"
+      extractor: "href"
+`}
+  lang="yaml"
+/>
+
+Details: [Selectors](/reference/config/selectors/), [Strategy](/reference/config/strategy/).
+
+## Test locally
+
+<Code
+  code={`
+  html2rss validate your-config.yml && \\
+  html2rss apply your-config.yml && \\
+  html2rss apply your-config.yml --input sample.html
+`}
+  lang="bash"
+/>
+
+Raise `--max-redirects` / `--max-requests` only when the site needs more budget.
+
+## Add it to html2rss-web
+
+A custom feed is one YAML file in the instance's feeds directory (`HTML2RSS_FEEDS_DIR`, a `feeds` volume in the shipped Compose file). Once you have a config that passes `html2rss test`, add it from the host:
+
+<Code
+  code={`
+  docker compose exec -T html2rss-web bin/html2rss-web registry add - < your-config.yml && \
+  docker compose exec html2rss-web bin/html2rss-web registry status
+`}
+  lang="bash"
+/>
+
+- The feed is served at `/<registry.id>.rss` without a restart. Without `registry.id`, the id is derived from the channel URL (or the file name) and printed.
+- `registry add` validates first. An invalid feed is rejected and nothing is written.
+- An id that already exists is refused; pass `--force` to replace it.
+- Add `directory.title` to list the feed in your instance's catalog (`GET /api/v1/configs`). Without it the feed is still served at `/<id>.rss`, only unlisted. Set `CONFIG_CATALOG_ENABLED=false` to turn the catalog off.
+- Files you place in `<dir>/configs/*.yml` yourself are served too and need `registry.id`. One invalid file is logged and listed by `registry status`; every other feed keeps serving.
+- Feeds survive image pulls only when `/app/data/feeds` is a volume. The current quickstart Compose file declares it; if you use your own or an older Compose file, add it before running `registry add`, or bind-mount a host directory at `/app/data/feeds`:
+
+  ```yaml
+  services:
+    html2rss-web:
+      volumes:
+        - feeds:/app/data/feeds
+  volumes:
+    feeds:
+  ```
+
+- Accounts and headers stay in `config/config.yml`. A `feeds:` entry there wins over a directory feed with the same name; `registry status` lists shadowed names.
+
+Already use `feeds.yml`? See [Migrate from feeds.yml](#migrate-from-feedsyml).
+
+### Use a third-party configs repository
+
+Clone any configs fork and add its files:
+
+<Code
+  code={`
+  git clone https://github.com/example/my-configs.git && \
+  for f in my-configs/lib/html2rss/configs/*/*.yml; do
+    docker compose exec -T html2rss-web bin/html2rss-web registry add - < "$f"
+  done
+`}
+  lang="bash"
+/>
+
+You opt in to every file you add: configs are data that make your instance fetch URLs, so read them first.
+
+### Migrate from feeds.yml
+
+`config/feeds.yml` still works: it is read when `config/config.yml` is absent, and boot logs a warning for it and for a non-empty `feeds:` key. Nothing breaks if you do nothing. To move over and keep every feed URL (old keys stay as aliases), go in this order.
+
+First make sure `/app/data/feeds` is a volume (see [above](#add-it-to-html2rss-web)) and recreate the container. Without it, imported feeds are lost on the next recreate; `--apply` refuses until the directory is a volume.
+
+1. Preview the import. Nothing is written:
+
+<Code
+  code={`
+  docker compose exec html2rss-web bin/html2rss-web registry import-feeds-yml
+`}
+  lang="bash"
+/>
+
+2. Write the feeds (`--force` replaces existing ids). `--apply` writes all other feeds or none: an invalid feed, or an id that already exists without `--force`, aborts the import. `--ephemeral` overrides the volume check for tests and development:
+
+<Code
+  code={`
+  docker compose exec html2rss-web bin/html2rss-web registry import-feeds-yml --apply
+`}
+  lang="bash"
+/>
+
+3. Point the mount at the new name and rename the host file. If you bind-mount the file, set both source and target to `config/config.yml` (target `/app/config/config.yml`) in `docker-compose.yml`, then:
+
+<Code
+  code={`
+  mv config/feeds.yml config/config.yml
+`}
+  lang="bash"
+/>
+
+4. Recreate the container so it picks up the new mount:
+
+<Code
+  code={`
+  docker compose up -d
+`}
+  lang="bash"
+/>
+
+5. Delete the imported entries from `feeds:` in `config/config.yml`. Keep any entries the import skipped (see below); delete the `feeds:` key once it is empty.
+
+Renaming the host file before changing the mount breaks the next recreate, because the old source path no longer exists.
+
+Feeds whose `feeds:` key does not start with a letter or digit, has characters outside letters, digits, `.`, `_` and `-`, or is longer than 128 characters, or that use ERB tags like `<%= ENV[...] %>`, are not imported. The import reads the file as plain text and never evaluates ERB. They stay in `feeds:` and keep working; the preview names them. The bundled `example` feed is no longer shipped, so `/example.rss` returns 404.
+
+A later 1.x release, at least three months after the one that introduces this, imports remaining `feeds:` entries once at boot and then ignores the key. The release notes will announce it.
+
+## Contribute to the Feed Directory
+
+1. Fork [html2rss-configs](https://github.com/html2rss/html2rss-configs)
+2. Add `lib/html2rss/configs/<domain>/<name>.yml`
+3. Include `directory.topics`, `directory.title`, and matching `channel.title`
+4. Open a pull request
+
+Example metadata:
+
+<Code
+  code={`
+  directory:
+    topics:
+      - tech
+    title: Example — News
+    summary: Short description of what this feed covers.
+  channel:
+    url: https://example.com/blog
+    title: Example — News
+    language: en
+  selectors:
+    items:
+      selector: "article.post"
+    title:
+      selector: "h2 a"
+    url:
+      selector: "h2 a"
+      extractor: "href"
+`}
+  lang="yaml"
+/>
+
+Allowed topics: `sports`, `energy`, `tech`, `science`, `news`, `entertainment`, `jobs`, `finance`, `security`, `travel`, `environment`, `consumer`, `civic`, `product`, `research`, `health`, `culture`, `education`, `rights`, `transport`.
+
+Put the file in a folder named after the site's registrable domain, such as `example.com/` or `bbc.co.uk/`. Older configs sit in subdomain folders; new ones should not.
+
+### Validate before the pull request
+
+Run `make validate` in html2rss-configs. To validate one config, run `bundle exec html2rss validate lib/html2rss/configs/<domain>/<name>.yml`. The JSON Schema (`make schema`) gives editor hints only. Runtime validation is authoritative for merged defaults and cross-field rules.
+
+### Editor setup
+
+Every config starts with a `# yaml-language-server: $schema=...` line. Editors with yaml-language-server support (VS Code with the YAML extension, Neovim, Helix) then validate and autocomplete the config. `make schema` writes the schema locally for offline use.
+
+## Next
+
+- [Getting Started](/getting-started/)
+- [MCP / AI workflows](/guides/agent-workflows/)
+- [Contributing](/get-involved/contributing/)
+- [Troubleshooting](/troubleshooting/)

@@ -1,0 +1,29 @@
+---
+title: "How It Works"
+description: "How html2rss-web turns a page URL into a feed, and what the access token and browser service do."
+sidebar:
+  label: "The pipeline"
+  order: 1
+---
+
+Optional reading. You can use html2rss without it.
+
+## Auto-source (URL to RSS)
+
+With `AUTO_SOURCE_ENABLED=true`, the web UI accepts a page URL and builds a feed without a YAML config. It works best on listing pages: newsrooms, changelogs, releases and category archives. Homepages and search pages are weaker inputs. The production compose file enables it by default.
+
+It reads each page in the page's own language. See [language support](/reference/config/language-support/).
+
+## Browser service (Botasaurus)
+
+`html2rss-web` calls the browser service at `BOTASAURUS_SCRAPER_URL` (compose sets `http://botasaurus:4010`). It renders JavaScript-heavy pages in a browser when plain fetching finds no items.
+
+## Tokens
+
+| Variable                | Role                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `HTML2RSS_SECRET_KEY`   | Signs session cookies and state (at least 32 characters).                                              |
+| `HTML2RSS_ACCESS_TOKEN` | Gates feed creation and the API (at least 16 characters). It does not gate `/<name>.rss` custom feeds. |
+| `HEALTH_CHECK_TOKEN`    | Optional. Gates the authenticated `GET /api/v1/health` probe.                                          |
+
+Generate each with `openssl rand -hex 32`. The quickstart uses the demo token `CHANGE_ME_ADMIN_TOKEN`; replace it before any shared or public host.

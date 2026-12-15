@@ -1,0 +1,344 @@
+---
+title: "Selectors"
+description: "The selectors scraper gives you fine-grained control over content extraction using CSS selectors."
+sidebar:
+  order: 2
+---
+
+import { Code } from "@astrojs/starlight/components";
+
+The `selectors` scraper gives you fine-grained control over content extraction using CSS selectors.
+
+> A valid RSS item requires at least a `title` or a `description`.
+
+## Basic Configuration
+
+Set `items.selector` to the element that wraps each article. With `enhance: true` (the default), html2rss fills the missing `title`, `url` and other fields from each item's markup, so this is a complete config:
+
+<Code
+  code={`
+  channel:
+    url: "https://example.com"
+  selectors:
+    items:
+      selector: ".article"
+  `}
+  lang="yml"
+/>
+
+If you omit `items.selector`, it defaults to `a[href]`: every link with a real `href`. Links to `#`, `javascript:`, `mailto:`, `tel:`, `file://`, `sms:` and `data:` are skipped. Add field selectors such as `title` or `url` when `enhance` picks the wrong value. Items without a resolvable link are left out of the feed.
+
+## Automatic Item Enhancement
+
+With `enhance: true` (the default), `html2rss` fills **missing** fields on each matched item from the card HTML: `title`, `url`, `description`, `published_at`, `image`, `categories`, and enclosures. Explicit selectors still win when they produce a value.
+
+Description leftover text drops listing chrome (CTA lines such as “read more”, date-shaped chips, type chips, title echoes, section names). When the `items` selector is a heading or wrapping link with no date or description, extraction can climb to the parent card — it aborts if that parent looks like a listing (multiple headings or article links).
+
+Every item needs a URL. `enhance` never invents a link: `url` comes from the card's own anchor `href` (fragment stripped) or from an explicit `url` selector. An item without a resolvable URL (no anchor, or an empty `href`) is not emitted, the same as in `auto`. To fix it, add a `url` selector with the `href` extractor, or a static URL (a relative one resolves against the page URL). `html2rss test` reports such items as `dropped_without_url` (a count of matched nodes dropped for having no URL).
+
+Backslashes in the path of an `http(s)` link count as `/`, like browsers do: `files\a.pdf` resolves to `files/a.pdf`.
+
+Capture emits `items` + `enhance: true` only. Keep `enhance: true` unless page chrome leaks into items.
+
+<Code
+  code={`
+  selectors:
+    items:
+      selector: ".article"
+      enhance: true # default: true
+  `}
+  lang="yml"
+/>
+
+## Excluding Items
+
+`items.exclude` is a CSS selector. An item that matches it, or contains a match, is dropped. The value must be valid CSS, or validation fails.
+
+<Code
+  code={`
+  selectors:
+    items:
+      selector: ".article"
+      exclude: ".sponsored"
+  `}
+  lang="yml"
+/>
+
+To drop items by title or URL text instead, use the top-level [`filters.exclude`](/reference/config/#per-feed-option-filters).
+
+## Item Ordering
+
+You can control the order of items in your feed:
+
+<Code
+  code={`
+  selectors:
+    items:
+      selector: ".article"
+      order: "reverse" # Reverse the order of items (newest first)
+  `}
+  lang="yml"
+/>
+
+Available options:
+
+- `"reverse"`: Reverses the order of items (useful when the website shows oldest items first)
+- Default: Items appear in the order they are found on the page
+
+## Paginated Feeds
+
+Configure `selectors.items.pagination` to fetch items across multiple pages. `html2rss` supports several pagination strategies to handle different website architectures.
+
+### Common Options
+
+- **`strategy`**: The pagination strategy name (default: `rel_next`).
+- **`max_pages`**: The total page budget for the item selector chain, including the initial page (default: `5`).
+
+If you specify `pagination` as a simple integer (e.g., `pagination: 5`), it defaults to the `rel_next` strategy with the specified `max_pages`.
+
+---
+
+### Strategies
+
+#### 1. `rel_next` (Default)
+
+Follows standard HTML next page relationships via `<link rel="next">` or `<a rel="next">` tags.
+
+<Code
+  code={`
+  selectors:
+    items:
+      selector: "article"
+      pagination: 5 # or { strategy: rel_next, max_pages: 5 }
+  `}
+  lang="yml"
+/>
+
+#### 2. `custom_selector`
+
+Uses a custom CSS or XPath selector to locate the link pointing to the next page. It reads the element's `href` attribute or text content as the next URL.
+
+- **`selector`** (String, required): The CSS selector or XPath expression for the next-page element.
+
+<Code
+  code={`
+  selectors:
+    items:
+      selector: "article"
+      pagination:
+        strategy: custom_selector
+        selector: "a.next-page-link"
+        max_pages: 5
+  `}
+  lang="yml"
+/>
+
+#### 3. `url_template`
+
+Increments a page number in a query parameter or replaces a `{page}` token inside the URL template.
+
+- **`param`** (String, default: `page`): The name of the query parameter representing the page number.
+- **`start_page`** (Integer, default: `1`): The initial page number.
+- **`step`** (Integer, default: `1`): The step value to increment by for each subsequent page.
+
+If the initial URL contains the `{page}` placeholder, `html2rss` replaces `{page}` with the calculated page number. Otherwise, it appends/replaces the query parameter specified by `param`.
+
+<Code
+  code={`
+  selectors:
+    items:
+      selector: "article"
+      pagination:
+        strategy: url_template
+        param: "page"
+        start_page: 1
+        step: 1
+        max_pages: 5
+  `}
+  lang="yml"
+/>
+
+#### 4. `offset`
+
+Increments a numeric offset in a query parameter or replaces an `{offset}` token inside the URL template.
+
+- **`param`** (String, default: `offset`): The name of the query parameter representing the offset.
+- **`start_offset`** (Integer, default: `0`): The initial offset value.
+- **`increment`** (Integer, default: `20`): The offset value to add for each subsequent page.
+
+If the initial URL contains the `{offset}` placeholder, `html2rss` replaces `{offset}` with the calculated offset. Otherwise, it appends/replaces the query parameter specified by `param`.
+
+<Code
+  code={`
+  selectors:
+    items:
+      selector: "article"
+      pagination:
+        strategy: offset
+        param: "offset"
+        start_offset: 0
+        increment: 20
+        max_pages: 5
+  `}
+  lang="yml"
+/>
+
+#### 5. `json_cursor`
+
+Digs next-page URLs or cursor tokens directly from JSON response payloads.
+
+Requires configuring **either** `cursor_path` or `next_url_path`:
+
+- **`cursor_path`** (String): Dot-notation path to the cursor value in the JSON payload (e.g., `meta.next_cursor`). When present, `html2rss` appends/updates the query parameter specified by `param` (defaults to `cursor`) with the cursor value.
+- **`next_url_path`** (String): Dot-notation path to the next page URL in the JSON payload (e.g., `links.next`).
+- **`param`** (String, default: `cursor`): The query parameter name used with `cursor_path`.
+
+<Code
+  code={`
+  selectors:
+    items:
+      selector: "items"
+      pagination:
+        strategy: json_cursor
+        cursor_path: "meta.next_cursor" # or next_url_path: "links.next"
+        param: "cursor"
+        max_pages: 5
+  `}
+  lang="yml"
+/>
+
+---
+
+### Behavior & Request Budgeting
+
+- **Auto-budgeting**: The request budget (`max_requests`) is automatically calculated and adjusted based on your `max_pages` configuration so you do not need to manually configure `request.max_requests` under normal circumstances.
+- **System ceiling**: The absolute request limit is capped at `10` requests per build. If `max_pages` exceeds the system request ceiling, it will be clamped to the ceiling, and a warning will be logged.
+- **Stop conditions**: Pagination stops automatically if:
+  - The configured `max_pages` is reached.
+  - The request budget is exhausted.
+  - A page yields 0 new items.
+  - An already visited URL is encountered (loop protection).
+  - A network or extraction error occurs.
+- **Request safeguards**: All request safeguards apply to pagination (such as redirect limits, timeout boundaries, private-network denial, and response-size limits).
+
+## RSS 2.0 Selectors
+
+While you can define any named selector, only the following are used in the final RSS feed:
+
+| RSS 2.0 Tag   | `html2rss` Name | Notes                          |
+| ------------- | --------------- | ------------------------------ |
+| `title`       | `title`         |                                |
+| `description` | `description`   |                                |
+| `link`        | `url`           |                                |
+| `author`      | `author`        |                                |
+| `category`    | `categories`    |                                |
+| `guid`        | `guid`          |                                |
+| `enclosure`   | `enclosure`     |                                |
+| `pubDate`     | `published_at`  |                                |
+| `comments`    | `comments`      | ⚠️ _Not currently implemented_ |
+
+## Selector Options
+
+Each selector can be configured with the following options:
+
+| Name           | Description                                              |
+| -------------- | -------------------------------------------------------- |
+| `selector`     | The CSS selector for the target element.                 |
+| `extractor`    | The extractor to use for this selector.                  |
+| `attribute`    | The attribute name (required for `attribute` extractor). |
+| `static`       | The static value (required for `static` extractor).      |
+| `post_process` | A list of post-processors to apply to the value.         |
+
+### Extractors
+
+Extractors define how to get the value from a selected element.
+
+- `text`: The inner text of the element (default).
+- `html`: The outer HTML of the element.
+- `href`: The value of the `href` attribute.
+- `attribute`: The value of a specified attribute.
+- `static`: A static value.
+
+### Post-Processors
+
+Post-processors manipulate the extracted value.
+
+- `gsub`: Performs a global substitution on a string. Validation rejects a `pattern` longer than 256 characters or one with nested quantifiers such as `(a+)+`. A pattern written as `/source/flags` honors the flags `i`, `m` and `x`, alone or combined (`/foo/i`). Any other letters after the last `/` fail validation; to match literal text such as `/news/de`, write it as `//news/de/`. `g` is not needed: `gsub` replaces every match.
+- `markdown_to_html`: Converts Markdown to HTML.
+- `parse_time`: Parses a string into a `Time` object.
+- `parse_uri`: Resolves a relative URL against `channel.url` and returns the normalized URL string.
+- `sanitize_html`: Sanitizes HTML to prevent security vulnerabilities.
+- `substring`: Extracts a substring from a string.
+- `template`: Creates a new string from a template and other selector values. Use `%{self}` for the current selector value.
+
+> Always use the `sanitize_html` post-processor for any HTML content to prevent security risks.
+
+## Advanced Usage
+
+### Categories
+
+To add categories to an item, provide a list of selector names to the `categories` selector.
+
+<Code
+  code={`
+  selectors:
+    genre:
+      selector: ".genre"
+    branch:
+      selector: ".branch"
+    categories:
+      - genre
+      - branch
+  `}
+  lang="yml"
+/>
+
+### Custom GUID
+
+To create a custom GUID for an item, provide a list of selector names to the `guid` selector.
+
+<Code
+  code={`
+  selectors:
+    title:
+      selector: "h1"
+    url:
+      selector: "a"
+      extractor: "href"
+    guid:
+      - url
+  `}
+  lang="yml"
+/>
+
+### Enclosures
+
+Use the `enclosure` selector to attach media (audio, video, or other non-image files) to an item. The selector is wired into each article and rendered into the feed.
+
+RSS `<enclosure>` uses the first audio or video file, else the first downloadable file (such as a PDF or ZIP). Images are never the RSS `<enclosure>`; if the item has no `image`, the first image enclosure becomes the item image.
+
+- Only absolute `http(s)` URLs are kept.
+- An untyped URL with no file extension (and no declared length) is not the RSS enclosure; it stays a JSON Feed attachment. Set `content_type` or point at a URL with a file extension.
+- An `<iframe>` is never an enclosure, and watch/player pages and stream playlists are skipped.
+- JSON Feed lists enclosures as attachments, with `size_in_bytes` only when positive.
+- A feed whose items mostly (more than half) carry audio or video also gets podcast tags; see [Podcast tags](/reference/config/auto-source/#podcast-tags).
+
+<Code
+  code={`
+  selectors:
+    items:
+      selector: ".post"
+    title:
+      selector: "h2"
+    enclosure:
+      selector: "audio"
+      extractor: "attribute"
+      attribute: "src"
+      content_type: "audio/mp3"
+  `}
+  lang="yml"
+/>
+
+---
+
+For detailed documentation on the Ruby API, see the [official YARD documentation](https://www.rubydoc.info/gems/html2rss).
