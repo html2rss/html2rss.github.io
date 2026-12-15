@@ -40,6 +40,8 @@ Moving past the demo? Switch to the production compose file with your own secret
 
 All other settings are optional. See [Environment variables](/web-application/reference/env-variables/).
 
+The production `docker-compose.yml` sets `AUTO_SOURCE_ENABLED=true`, so pasting a page URL creates a feed. The app itself defaults to `false` in production, so keep that line if you write your own Compose file.
+
 The token also unlocks the [Customize](/web-application/guides/customize-feed/) controls in the feed workspace when `CUSTOMIZE_ENABLED=true`. It is off by default in production. Turning it off later makes feeds with signed selectors or options return `403`.
 
 3. Start:
