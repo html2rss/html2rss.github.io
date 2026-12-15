@@ -29,7 +29,8 @@ Still on the `gilcreator/html2rss-web` image? See [Migrate from gilcreator/html2
   code={`
   sed -i.bak "s|^HTML2RSS_SECRET_KEY=.*|HTML2RSS_SECRET_KEY=$(openssl rand -hex 32)|" .env
   sed -i.bak "s|^HTML2RSS_ACCESS_TOKEN=.*|HTML2RSS_ACCESS_TOKEN=$(openssl rand -hex 32)|" .env && rm .env.bak
-  echo "HEALTH_CHECK_TOKEN=$(openssl rand -hex 16)" >> .env
+  grep -q '^HEALTH_CHECK_TOKEN=' .env || echo "HEALTH_CHECK_TOKEN=" >> .env
+  sed -i.bak "s|^HEALTH_CHECK_TOKEN=.*|HEALTH_CHECK_TOKEN=$(openssl rand -hex 32)|" .env && rm .env.bak
 `}
   lang="bash"
 />
