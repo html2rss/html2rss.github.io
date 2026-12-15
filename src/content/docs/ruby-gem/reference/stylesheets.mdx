@@ -1,11 +1,11 @@
 ---
 title: Stylesheets
-description: "Learn how to add CSS and XSLT stylesheets to your RSS feeds. Customize the appearance and formatting of your generated RSS feeds."
+description: "Learn how to add CSS stylesheets to your RSS feeds. XSLT (text/xsl) stylesheets are deprecated."
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-The `stylesheets` key allows you to add CSS or XSLT stylesheets to your RSS feed, improving its appearance in web browsers. This makes your RSS feeds look professional and branded when viewed directly in a browser.
+The `stylesheets` key allows you to add CSS stylesheets to your RSS feed, improving its appearance in web browsers. This makes your RSS feeds look professional and branded when viewed directly in a browser.
 
 ## Why Style Your RSS Feed?
 
@@ -23,9 +23,9 @@ You can add multiple stylesheets to a normal feed configuration:
 <Code
   code={`
   stylesheets:
-    - href: "/path/to/style.xsl"
+    - href: "/path/to/style.css"
       media: "all"
-      type: "text/xsl"
+      type: "text/css"
     - href: "https://example.com/rss.css"
       media: "all"
       type: "text/css"
@@ -43,10 +43,20 @@ You can add multiple stylesheets to a normal feed configuration:
   lang="yaml"
 />
 
+## Deprecated: `text/xsl`
+
+Stylesheets with `type: text/xsl` are deprecated. Browsers removed XSLT support, so these stylesheets no longer style a feed. See [Chrome's XSLT deprecation notice](https://developer.chrome.com/docs/web-platform/deprecating-xslt).
+
+- html2rss drops `text/xsl` entries from the feed output.
+- html2rss logs a deprecation warning for each dropped entry.
+- Configs that list `text/xsl` still validate.
+- The next major release will reject them.
+
+Remove `text/xsl` entries from your configs now and use `text/css` instead. `text/css` stays supported.
+
 ## Further Reading
 
 - [How to Format RSS with CSS](https://www.lifewire.com/how-to-format-rss-3469302)
-- [XSLT: Extensible Stylesheet Language Transformations](https://developer.mozilla.org/en-US/docs/Web/XSLT)
 
 ---
 
