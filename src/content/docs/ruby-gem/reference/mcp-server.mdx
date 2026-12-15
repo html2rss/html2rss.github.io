@@ -24,6 +24,8 @@ import { Code } from "@astrojs/starlight/components";
 | `stdio`   | `html2rss mcp`                              | Recommended for Cursor / Claude Desktop                      |
 | `http`    | `html2rss mcp --transport http --port 8080` | Bound to `127.0.0.1` only; needs `rack`, `rackup`, `webrick` |
 
+The HTTP transport has no authentication. Do not expose it beyond loopback without your own auth and `Host`/`Origin` controls.
+
 Daemon logs go to **stderr** (stdout is JSON-RPC). Default `LOG_LEVEL` for the MCP process is `info` unless you set it.
 
 ## Strategy
@@ -58,7 +60,9 @@ When `test` renders zero items from an HTML page, or `scrape` or `capture` fails
 
 `next_step` is one of: `done`, `inspect`, `recon`, `validate`, `apply`, `scrape`, `capture`, `read_runtime`, `test`, `stop`. On `stop`, do not call another tool.
 
-## Tools (7 bare verbs + batch trio)
+## Tools (9 verbs + batch trio)
+
+Keep the call count low. `scrape` is one call. A durable config is `capture` → `test` → `apply`.
 
 Golden path for durable YAML: `inspect` (optional) → `recon` → `capture` → `test` → `apply`. One-shot articles: `scrape`. Schema-only side door: `validate`.
 
@@ -111,9 +115,18 @@ Schema validation plus live extraction.
 
 Ship gate: build RSS from a config. Required `url` plus exactly one of `config` or `yaml`.
 
-- **Payload:** `rss`, `item_count`, `quality_report`
+- **Payload:** `rss`, `item_count`, `quality_report`, and `saved` when `save: true`
+- `save: true` keeps the config of a non-empty feed in your local feeds directory (needs `HTML2RSS_FEEDS_DIR` on the MCP process). `payload.saved` names it. `id` defaults to the URL host and path; `force` replaces an existing id
 - `isError` when zero items; `next_step` is then `stop`
 - A missing `channel.url` is filled from `url`
+
+### `feeds`
+
+Lists the feeds saved with `apply save: true`. **Payload:** `feeds` (`id`, `url`, `title`, `saved_at`, `digest`). `isError` when `HTML2RSS_FEEDS_DIR` is unset on the MCP process. The directory is for your own instance, not for html2rss-configs.
+
+### `remove`
+
+Deletes a saved feed by `id`. **Payload:** `removed`. `isError` for an unknown id or when `HTML2RSS_FEEDS_DIR` is unset.
 
 ### Batch trio
 
@@ -124,6 +137,10 @@ Ship gate: build RSS from a config. Required `url` plus exactly one of `config` 
 | `batch_recon`   | Parallel recon                         |
 
 All three take `urls` (1 to 25), `strategy` and `concurrency` (worker threads, `1..10`, default `5`). `batch_scrape` also takes `limit` (default `10` per URL) and `resolution_scope`.
+
+## Private networks
+
+By default the MCP server denies private, loopback and link-local targets. Set `HTML2RSS_ALLOW_PRIVATE_NETWORKS=1` (or `true`) on the MCP process to allow them, for example for LAN hosts. A request cannot turn it on. Cloud metadata endpoints stay denied even then. `html2rss://runtime` reports `private_networks_allowed`.
 
 ## Resources
 

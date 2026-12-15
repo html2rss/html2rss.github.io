@@ -38,6 +38,25 @@ description: "Configuration reference for html2rss-web environment variables."
 | `HTML2RSS_TOTAL_TIMEOUT_SECONDS`         | optional; internal gem feed-build timeout in seconds; default `50`                                                                                                                             |
 | `HTML2RSS_ALLOW_PRIVATE_NETWORKS`        | optional; `1` or `true` lets feeds fetch private, loopback and link-local targets such as LAN hosts; default deny; cloud metadata endpoints stay denied                                        |
 
+## Scraper service (botasaurus-scrape-api)
+
+Set these on the botasaurus-scrape-api container. `SCRAPE_TIMEOUT_SECONDS`, `SCRAPE_WORK_TIMEOUT_SECONDS`, `SCRAPE_DEFAULT_TIMEZONE` and `SENTRY_DSN` (mapped from `BOTASAURUS_SENTRY_DSN`) are listed above.
+
+| Variable                                | Default                          | Meaning                                                                                                                                                      |
+| --------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SCRAPE_MAX_WORKERS`                    | `4`                              | Threadpool limit for browser work. On low-RAM hosts (for example `--memory=768m` or 1-2 vCPU) use `1` or `2`; more workers add queue wait and swap pressure. |
+| `SCRAPE_MAX_PER_HOST`                   | `2`                              | Concurrent scrapes admitted per target host (minimum 1).                                                                                                     |
+| `SCRAPE_RUNTIME_MIN_FREE_BYTES`         | `268435456`                      | Prune orphan runtime directories when free space under `/tmp` drops below this.                                                                              |
+| `SCRAPE_PREWARM`                        | `false`                          | Keep one spare Chromium ready. Needs a single uvicorn worker. Keep off until a canary on `--shm-size=1gb` with `--init` shows stable memory.                 |
+| `SCRAPE_PREWARM_IDLE_TTL_SECONDS`       | `600`                            | Close an unused spare after this long. `0` never reaps it.                                                                                                   |
+| `SCRAPE_PREWARM_MIN_REFILL_SECONDS`     | `30`                             | Minimum interval between spare rebuilds.                                                                                                                     |
+| `SCRAPE_RUNTIME_STATS_INTERVAL_SECONDS` | `60`                             | Interval of the `runtime_stats` heartbeat. `0` disables it.                                                                                                  |
+| `LOG_FORMAT`                            | `text`                           | `json` emits one JSON object per line.                                                                                                                       |
+| `ENVIRONMENT`                           | `production`                     | Deployment name. `SENTRY_ENVIRONMENT` falls back to it.                                                                                                      |
+| `SENTRY_ENVIRONMENT`                    | `ENVIRONMENT`, then `production` | Sentry environment tag.                                                                                                                                      |
+| `SENTRY_RELEASE`                        | image commit SHA                 | Sentry release tag. The image bakes in the commit SHA.                                                                                                       |
+| `SENTRY_SEND_DEFAULT_PII`               | `false`                          | Send default PII to Sentry when `true`.                                                                                                                      |
+
 ## Timeout Chain
 
 When fetching feeds from complex websites, multiple components work together. Configure timeouts so outer layers wait longer than inner layers and the scraper exhausts its budget before the web tier aborts the request.
