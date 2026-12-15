@@ -90,9 +90,19 @@ Useful alerts:
 
 ### Log fields
 
-- `scrape_finished`: `request_id`, `host`, modes, tier, status, `error_category`, `timeout_phase`, `attempts`, `warm_hit`, `cookies_sent`, `proxy_configured`, `render_ms`, `duration_ms`, `strategy_used`, and the optional client `caller` label (sanitized, at most 64 characters). Flat per-phase milliseconds `queue_ms`, `http_tier_ms`, `boot_ms`, `navigate_ms`, `wait_ms`, `bypass_ms` and `harvest_ms` are omitted when the phase did not run. On `challenge_block` only: `vendor` (`datadome`, `cloudflare`, `vercel`, `unknown`) and `signal` (`html`, `header`, `status`, `driver`, `surface`). `request_tier_escalating` and `scrape_challenge_detected` carry the same `marker`, `vendor` and `signal`.
+- `scrape_finished`: `request_id`, `host`, modes, tier, status, `error_category`, `timeout_phase`, `attempts`, `warm_hit`, `cookies_sent`, `proxy_configured`, `render_ms`, `duration_ms`, `strategy_used`, `engine` (`botasaurus` or `camoufox`; browser tier only), and the optional client `caller` label (sanitized, at most 64 characters). Flat per-phase milliseconds `queue_ms`, `http_tier_ms`, `boot_ms`, `navigate_ms`, `wait_ms`, `bypass_ms` and `harvest_ms` are omitted when the phase did not run. On `challenge_block` only: `vendor` (`datadome`, `cloudflare`, `vercel`, `unknown`) and `signal` (`html`, `header`, `status`, `driver`, `surface`). `request_tier_escalating` and `scrape_challenge_detected` carry the same `marker`, `vendor` and `signal`.
 - `egress_blocked`: `dest_host`, `dest_port`, `reason`, plus `request_id` and `host`.
 - `egress_summary`: `lookups`, `blocked_connections`, `blocked_unrecorded`, `dns_timeouts`, `dns_failures`, `connect_failures`, `upstream_refused`, `upstream_status`, `upstream_configured`, plus `request_id` and `host`.
+
+### Camoufox engine signals
+
+With [`SCRAPE_ENGINE=camoufox`](/reference/web/env-variables/#scrape_engine), these signals matter:
+
+- `scrape_finished` carries `engine`, and `bypass_ms` holds the time spent in a bypass attempt. Both are omitted when they do not apply.
+- `scrape_challenge_escalated` (INFO): a Cloudflare challenge, or a driver bot signal, led to a retry with `google_get_bypass`. Fields: `request_id`, `host`, `attempt`, `strategy`, `next_strategy`, `marker`, `vendor`, `signal` and `step_budget_left_s`. DataDome, unknown vendors and hard blocks never escalate.
+- `scrape_strategy_degraded` (WARNING): the config asked for `google_get_bypass`, which the camoufox engine does not serve yet, so the scrape ran as `google_get`. Fields: `requested`, `used`, `engine`.
+- An overloaded sidecar is not retried. The scrape ends as `navigation_error` after one request, and the `scrape_attempt_failed` WARNING carries `error_type=RenderOverloadedError`. Lower the load or add sidecar capacity.
+- On camoufox a Cloudflare challenge ends in `challenge_block`; there is no Turnstile bypass yet.
 
 ### Timeouts and blocks
 
