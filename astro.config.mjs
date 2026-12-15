@@ -60,11 +60,12 @@ export default defineConfig({
     starlight({
       title: "html2rss",
       customCss: ["./src/styles/custom.css"],
-      favicon: "/assets/favicon-32x32.png",
+      favicon: "/brand/mark.svg",
       description:
         "html2rss brings back RSS. It's an open source project with decentralised instances. These instances generate RSS feeds for websites which do not offer them.",
       logo: {
-        src: "./src/assets/logo.png",
+        light: "./public/brand/wordmark-on-light.svg",
+        dark: "./public/brand/wordmark-on-dark.svg",
         replacesTitle: true,
         alt: "html2rss logo",
       },
@@ -101,7 +102,7 @@ export default defineConfig({
           tag: "meta",
           attrs: {
             name: "theme-color",
-            content: "#111111",
+            content: "#FF8800",
           },
         },
         {
@@ -148,6 +149,41 @@ export default defineConfig({
           },
         },
         {
+          tag: "meta",
+          attrs: {
+            property: "og:image",
+            content: "https://html2rss.github.io/assets/og-image.png",
+          },
+        },
+        {
+          tag: "meta",
+          attrs: {
+            property: "og:image:width",
+            content: "1200",
+          },
+        },
+        {
+          tag: "meta",
+          attrs: {
+            property: "og:image:height",
+            content: "630",
+          },
+        },
+        {
+          tag: "meta",
+          attrs: {
+            name: "twitter:card",
+            content: "summary_large_image",
+          },
+        },
+        {
+          tag: "meta",
+          attrs: {
+            name: "twitter:image",
+            content: "https://html2rss.github.io/assets/og-image.png",
+          },
+        },
+        {
           tag: "link",
           attrs: {
             rel: "apple-touch-icon",
@@ -183,25 +219,8 @@ export default defineConfig({
         {
           tag: "link",
           attrs: {
-            rel: "mask-icon",
-            href: "/assets/safari-pinned-tab.svg",
-            color: "#111111",
-          },
-        },
-        {
-          tag: "link",
-          attrs: {
             rel: "shortcut icon",
             href: "/assets/favicon.ico",
-          },
-        },
-        {
-          tag: "link",
-          attrs: {
-            rel: "preload",
-            href: "/assets/logo.png",
-            as: "image",
-            type: "image/png",
           },
         },
         {

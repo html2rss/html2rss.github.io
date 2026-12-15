@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://html2rss.github.io/brand/wordmark-on-dark.svg">
+  <img alt="html2rss" src="https://html2rss.github.io/brand/wordmark-on-light.svg" height="48">
+</picture>
+
 # html2rss.github.io
 
 Source of the [html2rss documentation site](https://html2rss.github.io): guides, reference pages and the Feed Directory
