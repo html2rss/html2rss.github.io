@@ -1,0 +1,283 @@
+/* Brand tokens: values are owned by public/brand/TOKENS.md. */
+:root {
+  /* Dark: #FF8800 is 7.41:1 on #17181c; black text on it is 8.77:1. */
+  --brand-accent: #ff8800;
+  --brand-accent-hover: #ffa033;
+  --brand-accent-on: #000000;
+  --brand-rule: #ff8800;
+  --brand-border: var(--sl-color-gray-5);
+  --sl-color-accent-low: #3d2000;
+  --sl-color-accent: var(--brand-accent);
+  --sl-color-accent-high: var(--brand-accent-hover);
+  --sl-color-text-accent: var(--brand-accent);
+  --sl-color-text-invert: var(--brand-accent-on);
+}
+
+:root[data-theme="light"] {
+  /* Light: #B84C00 is 5.16:1 on white and 4.77:1 on #f5f6f8; white text on it is 5.16:1. */
+  --brand-accent: #b84c00;
+  --brand-accent-hover: #963d00;
+  --brand-accent-on: #ffffff;
+  --brand-rule: #d95d00;
+  --sl-color-accent-low: #ffe8d6;
+  --sl-color-accent: var(--brand-accent);
+  --sl-color-accent-high: var(--brand-accent-hover);
+  --sl-color-text-accent: var(--brand-accent);
+  --sl-color-text-invert: var(--brand-accent-on);
+}
+
+/* Landing page only: every rule below is scoped to [data-has-hero] (the splash hero page). */
+
+[data-has-hero] .hero {
+  padding-block: clamp(2rem, 6vw, 4.5rem) clamp(1.5rem, 3vw, 2.5rem);
+}
+
+[data-has-hero] .hero h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+[data-has-hero] .sl-link-button.primary {
+  background: var(--brand-accent);
+  border-color: var(--brand-accent);
+  color: var(--brand-accent-on);
+  font-weight: 600;
+}
+
+[data-has-hero] .sl-link-button.primary:hover {
+  background: var(--brand-accent-hover);
+  border-color: var(--brand-accent-hover);
+}
+
+[data-has-hero] .sl-link-button.minimal {
+  padding: 0.9rem 1.25rem;
+  border: 1px solid var(--brand-border);
+  color: var(--sl-color-white);
+}
+
+[data-has-hero] .sl-link-button.minimal:hover {
+  border-color: var(--brand-accent);
+}
+
+[data-has-hero] .sl-markdown-content a:not(.sl-link-button) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+[data-has-hero] .sl-markdown-content h2 {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+  padding-top: 0.75rem;
+  border-top: 2px solid var(--brand-rule);
+  font-size: var(--sl-text-2xl);
+  letter-spacing: -0.01em;
+}
+
+/* Quickstart (beside the hero on desktop) and input to output preview. */
+[data-has-hero] .sl-markdown-content .landing-quickstart h2,
+[data-has-hero] .landing-preview h3 {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+  font-size: var(--sl-text-lg);
+}
+
+[data-has-hero] .sl-markdown-content .landing-quickstart,
+[data-has-hero] .sl-markdown-content .landing-preview {
+  min-width: 0;
+}
+
+[data-has-hero] .landing-quickstart pre code,
+[data-has-hero] .landing-preview pre code {
+  font-size: 0.68rem;
+}
+
+[data-has-hero] .landing-preview {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-has-hero] .landing-preview > div {
+  min-width: 0;
+}
+
+@media (min-width: 64rem) {
+  [data-has-hero] .landing-preview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Desktop: hero left, quickstart right, everything else full width. */
+  [data-has-hero] main {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+    align-items: center;
+    width: min(var(--sl-content-width), 100% - 3rem);
+    margin-inline: auto;
+  }
+
+  [data-has-hero] main .content-panel,
+  [data-has-hero] main .sl-container,
+  [data-has-hero] main .sl-markdown-content {
+    display: contents;
+  }
+
+  [data-has-hero] main .hero h1 {
+    font-size: clamp(2rem, 3.4vw, 3.25rem);
+  }
+
+  [data-has-hero] main .hero .actions {
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+  }
+
+  [data-has-hero] main .hero .sl-link-button {
+    padding: 0.75rem 1rem;
+    font-size: var(--sl-text-sm);
+    white-space: nowrap;
+  }
+
+  [data-has-hero] main .hero {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  [data-has-hero] main .sl-markdown-content > * {
+    grid-column: 1 / -1;
+  }
+
+  [data-has-hero] main .sl-markdown-content > .landing-quickstart {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+  }
+}
+
+[data-has-hero] .landing-input {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--brand-border);
+  border-left: 3px solid var(--brand-rule);
+  font-size: var(--sl-text-sm);
+  overflow-wrap: anywhere;
+}
+
+[data-has-hero] .landing-input p {
+  margin: 0;
+}
+
+[data-has-hero] .landing-input p + p {
+  margin-top: 0.25rem;
+  color: var(--sl-color-gray-3);
+}
+
+/* Card grid: 3 columns desktop, 2 tablet, 1 mobile. */
+[data-has-hero] .card-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 50rem) {
+  [data-has-hero] .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 72rem) {
+  [data-has-hero] .card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+[data-has-hero] .card-grid .card {
+  border: 1px solid var(--brand-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-has-hero] .card-grid .card .title {
+  font-size: var(--sl-text-base);
+  font-weight: 600;
+}
+
+[data-has-hero] .card-grid .card .icon {
+  border-color: var(--brand-border);
+  border-radius: 0;
+  color: var(--brand-accent);
+}
+
+/* Reliability strip. */
+[data-has-hero] .landing-strip {
+  margin-top: 2rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--brand-border);
+  border-left: 3px solid var(--brand-rule);
+}
+
+[data-has-hero] .sl-markdown-content .landing-strip h2 {
+  margin: 0 0 0.5rem;
+  padding-top: 0;
+  border-top: 0;
+  font-size: var(--sl-text-base);
+}
+
+[data-has-hero] .landing-strip ul {
+  display: grid;
+  gap: 0.25rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--sl-text-sm);
+}
+
+[data-has-hero] .landing-strip li {
+  margin: 0;
+}
+
+/* Link bar: one row on desktop, wraps on small screens. */
+[data-has-hero] .landing-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 2.5rem 0 0;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--brand-border);
+  list-style: none;
+  font-weight: 600;
+}
+
+[data-has-hero] .landing-links li {
+  margin: 0;
+}
+
+@media (min-width: 64rem) and (max-width: 71.99rem) {
+  [data-has-hero] .landing-quickstart pre code {
+    font-size: 0.64rem;
+  }
+}
+
+/* Agents section. */
+[data-has-hero] .landing-agents {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 1rem;
+}
+
+[data-has-hero] .landing-agents > div {
+  min-width: 0;
+}
+
+[data-has-hero] .landing-agents .landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 50rem) {
+  [data-has-hero] .landing-agents {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+  }
+}

@@ -116,6 +116,7 @@ In docs content (`src/content/docs/**`) and docs-supporting components:
 
 ### Accuracy Rules
 
+- Docs: a change to a user-facing surface (config keys or defaults, env vars or flags, CLI/MCP verbs, feed output, user-visible error kinds, operator signals such as logs, health, metrics) updates its page on https://html2rss.github.io in a linked docs PR. The README is an entry point: keep only what a reader needs before a first run or first PR; depth lives on the docs site. Rule owner: html2rss/workspace AGENTS.md.
 - Prefer concrete, verifiable statements over aspirational wording.
 - Keep repo and path references explicit when guidance is cross-repo.
 - When referencing commands that belong to another repo, include that repo directory in the command example.

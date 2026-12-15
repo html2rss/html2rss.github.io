@@ -20,7 +20,9 @@ Needs Docker. Takes about two minutes.
   lang="bash"
 />
 
-This starts `html2rss-web` on port 4000 and a browser service (Botasaurus) for JavaScript-rendered pages.
+This starts `html2rss-web` on port 4000 and a browser service (Botasaurus). The compose file sets `AUTO_SOURCE_ENABLED=true`, which lets you paste a page URL. Without it, production builds default to `false` and feed creation from a URL is refused. The browser service is used when a plain request is blocked or finds no items.
+
+For operators: `html2rss-web` writes one JSON log line per request to stdout, with a request ID echoed in the `X-Request-Id` response header. The browser service logs JSON when `LOG_FORMAT=json`. Both can report errors to Sentry. See [Monitoring](/web-application/reference/monitoring/).
 
 ## Step 2: Create a feed
 
