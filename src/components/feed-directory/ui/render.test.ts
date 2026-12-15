@@ -94,6 +94,19 @@ describe('scannable results', () => {
     copiedEntryId: null,
   };
 
+  it('opens the instance feed page from the RSS button and keeps the raw URL for parameterized feeds', () => {
+    const html = renderResults({
+      ...base,
+      pageItems: [
+        entry('a.example/one'),
+        entry('a.example/two', { path: '/a.example/two.rss', parameterSchema: { q: { type: 'string' } } }),
+      ],
+      parametersById: { 'a.example/two': { q: 'x' } },
+    });
+    expect(html).toContain('href="https://example.test/#/feed/a.example/one.rss"');
+    expect(html).toContain('href="https://example.test/a.example/two.rss?q=x"');
+  });
+
   it('shows live topic counts and disables zero-count chips unless selected', () => {
     const html = renderFilters(base);
     expect(html).toMatch(/data-topic="one"[^>]*>one <span class="fd-chip-count">4<\/span>/);
