@@ -2,6 +2,7 @@
 title: "Turn web pages into RSS feeds"
 description: "Paste a page URL, get an RSS or JSON Feed for your reader. Works on sites without a feed. Self-hosted with Docker."
 template: splash
+editUrl: false
 hero:
   tagline: Self-host html2rss with Docker. Paste a page URL, get an RSS or JSON Feed. You write no CSS selectors.
   actions:
@@ -17,24 +18,27 @@ hero:
 
 import { Card, CardGrid, Code } from "@astrojs/starlight/components";
 
-<div class="landing-proof">
-  <div>
+<div class="landing-quickstart">
 
 ### Run it in two minutes
 
 <Code
   code={`
+  RAW=https://raw.githubusercontent.com/html2rss/html2rss-web/main
   mkdir html2rss-web && cd html2rss-web && \\
-  curl -o docker-compose.yml https://raw.githubusercontent.com/html2rss/html2rss-web/main/docker-compose.quickstart.yml && \\
+  curl -o docker-compose.yml \\
+    "$RAW/docker-compose.quickstart.yml" && \\
   docker compose up -d
 `}
   lang="bash"
-  wrap
+  title="quickstart"
 />
 
 Starts `html2rss-web` on port 4000 and a browser service. Open `http://localhost:4000`, paste a listing URL and enter the demo token `CHANGE_ME_ADMIN_TOKEN`. It is for local use only. [Deployment](/web-application/deployment/) sets a real access token.
 
-  </div>
+</div>
+
+<div class="landing-preview">
   <div>
 
 ### A page goes in, a feed item comes out
@@ -46,6 +50,11 @@ Starts `html2rss-web` on port 4000 and a browser service. Open `http://localhost
   <p>Episode cards, menus, account and privacy links.</p>
 </div>
 
+Only the episodes become items, each with its audio file attached. Menus and account links stay out. The same feed is also served as JSON Feed.
+
+  </div>
+  <div>
+
 <Code
   code={`
   <item>
@@ -56,10 +65,9 @@ Starts `html2rss-web` on port 4000 and a browser service. Open `http://localhost
   </item>
 `}
   lang="xml"
+  title="rss+xml"
   wrap
 />
-
-Only the episodes become items, each with its audio file attached. Menus and account links stay out. The same feed is also served as JSON Feed.
 
   </div>
 </div>
@@ -74,8 +82,8 @@ Only the episodes become items, each with its audio file attached. Menus and acc
     A real browser takes over when a plain fetch is blocked, times out or finds nothing.
   </Card>
   <Card title="Self-hosted with Docker" icon="setting">
-    One compose file, an access token you set, and retries on 429 and 503. JSON logs cover
-    [monitoring](/web-application/reference/monitoring/).
+    One compose file, an access token you set, health checks, and structured JSON logs. See
+    [Monitoring](/web-application/reference/monitoring/).
   </Card>
   <Card title="RSS, JSON Feed and podcasts" icon="rss">
     Every feed has a `.rss` and a `.json` link. Episode pages keep their audio and video files as enclosures.
