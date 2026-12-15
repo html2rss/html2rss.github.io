@@ -125,48 +125,49 @@ A minimal pair, with the sidecar built from a checkout of `botasaurus-scrape-api
 
 <Code
   code={`
-services:
-  scraper:
-    image: html2rss/botasaurus-scrape-api:latest
-    init: true
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    tmpfs:
-      - /tmp:size=512m
-      - /home/appuser:size=128m,uid=1000,gid=1000,mode=700
-    environment:
-      SCRAPE_ENGINE: camoufox
-      CAMOUFOX_URL: http://camoufox:8080
-      EGRESS_BIND_HOST: 172.29.0.10
-      EGRESS_ADVERTISE_HOST: scraper
-    networks:
-      internal:
-        ipv4_address: 172.29.0.10
-      default: {}
-
-camoufox:
-build:
-context: ./botasaurus-scrape-api
-dockerfile: engines/camoufox/Dockerfile
-init: true
-read_only: true
-cap_drop: [ALL]
-security_opt: ["no-new-privileges:true"]
-tmpfs: - /tmp:size=256m
-deploy:
-resources:
-limits:
-memory: 2G
-networks: [internal]
-
-networks:
-internal:
-internal: true
-ipam:
-config: - subnet: 172.29.0.0/24
+  services:
+    scraper:
+      image: html2rss/botasaurus-scrape-api:latest
+      init: true
+      read_only: true
+      cap_drop: [ALL]
+      security_opt: ["no-new-privileges:true"]
+      tmpfs:
+        - /tmp:size=512m
+        - /home/appuser:size=128m,uid=1000,gid=1000,mode=700
+      environment:
+        SCRAPE_ENGINE: camoufox
+        CAMOUFOX_URL: http://camoufox:8080
+        EGRESS_BIND_HOST: 172.29.0.10
+        EGRESS_ADVERTISE_HOST: scraper
+      networks:
+        internal:
+          ipv4_address: 172.29.0.10
+        default: {}
+    camoufox:
+      build:
+        context: ./botasaurus-scrape-api
+        dockerfile: engines/camoufox/Dockerfile
+      init: true
+      read_only: true
+      cap_drop: [ALL]
+      security_opt: ["no-new-privileges:true"]
+      shm_size: 1g
+      tmpfs:
+        - /tmp:size=256m
+      deploy:
+        resources:
+          limits:
+            memory: 2G
+      networks: [internal]
+  networks:
+    internal:
+      internal: true
+      ipam:
+        config:
+          - subnet: 172.29.0.0/24
 `}
-lang="yaml"
+  lang="yaml"
 />
 
 The sidecar has no `ports:` entry and its only network is `internal`. The scraper joins both networks. To keep `botasaurus` as the engine and only prepare the sidecar, leave `SCRAPE_ENGINE` unset.
@@ -182,7 +183,7 @@ Tuning, set as environment variables on the sidecar:
 
 Not configurable on the sidecar: each render's time budget comes from the scraper's request (30 seconds by default, 120 at most). The sidecar adds a fixed 5 seconds of grace for the whole render and 5 seconds to close a context. A context that will not close forces a browser restart.
 
-Memory: the sidecar runs one Firefox for all renders, so memory grows with `SIDECAR_MAX_CONCURRENCY` and falls at each restart. The repository states no measured figure. Set a container memory limit as in the example, watch real usage, and size from that. The reference smoke runs give the container `--shm-size=1g`; the reference compose file sets none.
+Memory: the sidecar runs one Firefox for all renders, so memory grows with `SIDECAR_MAX_CONCURRENCY` and falls at each restart. The repository states no measured figure. Set a container memory limit as in the example, watch real usage, and size from that. Set `shm_size: 1g` on the sidecar, as the example and the reference smoke runs do: Firefox content processes use `/dev/shm`, and the 64M default is a known crash source. The reference compose file sets none.
 
 Limits:
 
