@@ -20,11 +20,11 @@ Needs Docker. Takes about two minutes.
   lang="bash"
 />
 
-This starts `html2rss-web` on port 4000 and a browser service (Botasaurus) for JavaScript-rendered pages.
+This starts `html2rss-web` behind Caddy (HTTPS on port 4000) and a browser service (Botasaurus) for JavaScript-rendered pages.
 
 ## Step 2: Create a feed
 
-1. Open `http://localhost:4000`. Nothing there? Run `docker compose logs`.
+1. Open `https://localhost:4000` and accept the browser's self-signed certificate warning (Caddy's local CA). Nothing there? Run `docker compose logs`.
 2. Paste a listing URL, such as `https://github.com/html2rss/html2rss/releases`. A listing page shows many items, such as a blog index, changelog or category. A homepage rarely works.
 3. Enter the demo token `CHANGE_ME_ADMIN_TOKEN` (local use only; [Deployment](/web-application/deployment/) sets a real one).
 4. Copy the feed URL (`.rss` or `.json`) into your reader.
