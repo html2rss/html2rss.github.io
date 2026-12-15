@@ -32,7 +32,7 @@ With `enhance: true` (the default), `html2rss` fills **missing** fields on each 
 
 Description leftover text drops listing chrome (CTA lines such as “read more”, date-shaped chips, type chips, title echoes, section names). When the `items` selector is a heading or wrapping link with no date or description, extraction can climb to the parent card — it aborts if that parent looks like a listing (multiple headings or article links).
 
-Every item needs a URL. `enhance` never invents a link: `url` comes from the card's own anchor `href` (fragment stripped) or from an explicit `url` selector. An item without a resolvable URL (no anchor, or an empty `href`) is not emitted, the same as in `auto`. To fix it, add a `url` selector with the `href` extractor, or a static URL (a relative one resolves against the page URL). `html2rss test` reports such items as `items_without_url`.
+Every item needs a URL. `enhance` never invents a link: `url` comes from the card's own anchor `href` (fragment stripped) or from an explicit `url` selector. An item without a resolvable URL (no anchor, or an empty `href`) is not emitted, the same as in `auto`. To fix it, add a `url` selector with the `href` extractor, or a static URL (a relative one resolves against the page URL). `html2rss test` reports such items as `dropped_without_url` (a count of matched nodes dropped for having no URL).
 
 Backslashes in the path of an `http(s)` link count as `/`, like browsers do: `files\a.pdf` resolves to `files/a.pdf`.
 
@@ -261,7 +261,7 @@ Extractors define how to get the value from a selected element.
 
 Post-processors manipulate the extracted value.
 
-- `gsub`: Performs a global substitution on a string. Validation rejects a `pattern` longer than 256 characters or one with nested quantifiers such as `(a+)+`.
+- `gsub`: Performs a global substitution on a string. Validation rejects a `pattern` longer than 256 characters or one with nested quantifiers such as `(a+)+`. A pattern written as `/source/flags` honors the flags `i`, `m` and `x`, alone or combined (`/foo/i`). Any other letters after the last `/` fail validation; to match literal text such as `/news/de`, write it as `//news/de/`. `g` is not needed: `gsub` replaces every match.
 - `markdown_to_html`: Converts Markdown to HTML.
 - `parse_time`: Parses a string into a `Time` object.
 - `parse_uri`: Resolves a relative URL against `channel.url` and returns the normalized URL string.
