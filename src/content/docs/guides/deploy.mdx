@@ -107,13 +107,13 @@ For container hardening (read-only filesystem, capabilities, memory), see the [b
 
 The service refuses non-http(s) URLs and private, loopback, link-local, multicast and reserved destinations. That includes redirects, sub-resources and websockets inside the browser. A request `proxy` must be `http://`. Host-level egress filtering of the container network is out of scope. Tuning variables are in [Environment variables](/reference/web/env-variables/#scraper-service).
 
-### Camoufox sidecar
+### Camoucat sidecar
 
-Set [`SCRAPE_ENGINE=camoufox`](/reference/web/env-variables/#scrape_engine) to render through a Camoufox (Firefox) sidecar instead of the service's own Chrome. `botasaurus` stays the default. The variables are [`CAMOUFOX_URL`](/reference/web/env-variables/#camoufox_url), [`EGRESS_BIND_HOST`](/reference/web/env-variables/#egress_bind_host) and [`EGRESS_ADVERTISE_HOST`](/reference/web/env-variables/#egress_advertise_host).
+Set [`SCRAPE_ENGINE=camoucat`](/reference/web/env-variables/#scrape_engine) to render through a Camoucat (Firefox) sidecar instead of the service's own Chrome. `botasaurus` stays the default. The variables are [`CAMOUCAT_URL`](/reference/web/env-variables/#camoucat_url), [`EGRESS_BIND_HOST`](/reference/web/env-variables/#egress_bind_host) and [`EGRESS_ADVERTISE_HOST`](/reference/web/env-variables/#egress_advertise_host).
 
-The botasaurus-scrape-api repository ships a working layout in `deploy/compose.camoufox.yml`:
+The botasaurus-scrape-api repository ships a working layout in `deploy/compose.camoucat.yml`:
 
-<Code code={`docker compose -f deploy/compose.camoufox.yml up --build`} lang="bash" />
+<Code code={`docker compose -f deploy/compose.camoucat.yml up --build`} lang="bash" />
 
 Keep these properties when you adapt it:
 
@@ -121,12 +121,80 @@ Keep these properties when you adapt it:
 - The egress port is open to anyone who can reach it, with a per-request credential as the only gate. Make it reachable only on the internal network: set `EGRESS_BIND_HOST` to the scraper's fixed address there, never `0.0.0.0`.
 - `/v1/render` on the sidecar has no authentication by design. Never publish its port.
 
+A minimal pair using the published sidecar image `html2rss/camoucat-sidecar` (multi-arch, tagged `latest` and the full commit SHA). Pin a commit tag plus digest, as in `html2rss/camoucat-sidecar:<commit-sha>@sha256:<digest>`, instead of `latest`:
+
+<Code
+  code={`
+  services:
+    scraper:
+      image: html2rss/botasaurus-scrape-api:latest
+      init: true
+      read_only: true
+      cap_drop: [ALL]
+      security_opt: ["no-new-privileges:true"]
+      tmpfs:
+        - /tmp:size=512m
+        - /home/appuser:size=128m,uid=1000,gid=1000,mode=700
+      environment:
+        SCRAPE_ENGINE: camoucat
+        CAMOUCAT_URL: http://camoucat:8080
+        EGRESS_BIND_HOST: 172.29.0.10
+        EGRESS_ADVERTISE_HOST: scraper
+      networks:
+        internal:
+          ipv4_address: 172.29.0.10
+        default: {}
+    camoucat:
+      image: html2rss/camoucat-sidecar:latest
+      init: true
+      read_only: true
+      cap_drop: [ALL]
+      security_opt: ["no-new-privileges:true"]
+      shm_size: 1g
+      tmpfs:
+        - /tmp:size=256m
+      deploy:
+        resources:
+          limits:
+            memory: 2G
+      networks: [internal]
+  networks:
+    internal:
+      internal: true
+      ipam:
+        config:
+          - subnet: 172.29.0.0/24
+`}
+  lang="yaml"
+/>
+
+The sidecar has no `ports:` entry and its only network is `internal`. The scraper joins both networks. To keep `botasaurus` as the engine and only prepare the sidecar, leave `SCRAPE_ENGINE` unset.
+
+#### Canary
+
+To try Camoucat on a share of scrapes first, leave `SCRAPE_ENGINE` unset and set [`CAMOUCAT_CANARY_PERCENT`](/reference/web/env-variables/#camoucat_canary_percent) (0 to 100, default `0`, off). It needs `CAMOUCAT_URL` and a non-loopback `EGRESS_BIND_HOST`, or the service stops at startup. With `SCRAPE_ENGINE=camoucat` the canary setting is ignored and the service logs a `camoucat_canary_ignored` warning.
+
+Engine order: a scrape picked by the canary, or any scrape with `SCRAPE_ENGINE=camoucat`, tries Camoucat first and Botasaurus second. Selection hashes the request ID with a per-process random salt, so a client-supplied `X-Request-Id` cannot choose the engine. The fallback runs once when Camoucat ends in `challenge_block` or `navigation_error`, or crashes. Timeouts and rejected destinations do not fall back. A time gate applies: at least 8 seconds must remain on the total clock, or 15 seconds when Botasaurus has no ready warm spare. The caller gets the fallback's result. The per-engine fields are under [Scraper log events](/reference/web/monitoring/#camoucat-engine-signals). The flip decision and its queries are in the [canary runbook](https://github.com/html2rss/botasaurus-scrape-api/blob/main/docs/camoucat-canary.md).
+
+Tuning, set as environment variables on the sidecar:
+
+| Variable                  | Default | Change it when                                                                                                                                           |
+| ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SIDECAR_MAX_CONCURRENCY` | `2`     | Renders run in parallel in one Firefox. Above the cap the sidecar answers `overloaded`. Raise it only with more memory; lower it to `1` on a small host. |
+| `SIDECAR_RESTART_AFTER`   | `100`   | Renders served before the browser restarts. The restart waits for in-flight renders. Lower it if memory grows between restarts.                          |
+| `SIDECAR_BYPASS_WAIT_S`   | `30`    | Seconds the Cloudflare bypass waits for clearance after the click. Raise it for slow challenges; it never exceeds the request's remaining time.          |
+| `SIDECAR_PORT`            | `8080`  | The control port. Keep `CAMOUCAT_URL` in step.                                                                                                           |
+
+Not configurable on the sidecar: each render's time budget comes from the scraper's request (30 seconds by default, 120 at most). The sidecar adds a fixed 5 seconds of grace for the whole render and 5 seconds to close a context. A context that will not close forces a browser restart.
+
+Memory: the sidecar runs one Firefox for all renders, so memory grows with `SIDECAR_MAX_CONCURRENCY` and falls at each restart. The repository states no measured figure. Set a container memory limit as in the example, watch real usage, and size from that. Set `shm_size: 1g` on the sidecar, as the example and the reference smoke runs do: Firefox content processes use `/dev/shm`, and the 64M default is a known crash source. The reference compose file sets none.
+
 Limits:
 
-- On camoufox, the Cloudflare bypass clicks the Turnstile checkbox once. A challenge it cannot clear ends in `challenge_block`.
+- On camoucat, the Cloudflare bypass clicks the Turnstile checkbox once. A challenge it cannot clear ends in `challenge_block`.
 - The sidecar image is about 3.2 GB.
 
-Camoufox log signals are under [Scraper log events](/reference/web/monitoring/#camoufox-engine-signals).
+Camoucat log signals are under [Scraper log events](/reference/web/monitoring/#camoucat-engine-signals).
 
 ## Next
 
