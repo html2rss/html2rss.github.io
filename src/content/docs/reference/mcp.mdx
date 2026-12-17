@@ -56,7 +56,7 @@ When a result was built from cached pages, the envelope also carries `cache: { h
 
 When `test` renders zero items from an HTML page, or `scrape` or `capture` fails with an empty extraction, `payload.dom_outline` lists the page's repeated containers. Each entry has `selector`, `count`, `sample` and, when present, `href`, best candidates first (at most 20). Pick an items selector from it instead of fetching the page again. Results with items carry no outline.
 
-`next_step` is one of: `done`, `inspect`, `recon`, `validate`, `apply`, `scrape`, `capture`, `read_runtime`, `test`, `stop`. On `stop`, do not call another tool.
+`next_step` is one of: `done`, `inspect`, `recon`, `validate`, `apply`, `scrape`, `capture`, `read_runtime`, `test`, `stop`. On `stop`, do not call another tool with the same input. Errors an agent can repair never stop: a config error, a bad tool argument or an exhausted request budget routes to `validate` (the guidance names the offending key, or says to raise `max_requests`; a tool that takes no config is told to fix the input and call that tool again). An unreachable Botasaurus service (`kind: scraper_unavailable`) and a missing environment setting route to `read_runtime`: start the service or set the variable, then retry the same call.
 
 ## Tools
 
@@ -103,7 +103,7 @@ Schema validation plus live extraction.
 
 - **Parameters:** exactly one of `config` or `yaml`; `min_items` (default `1`); `strict_quality` (default `false`); `compare_enhance` (default `false`); `strategy`
 - Success `next_step` is `apply`
-- A schema failure returns the same issue shape as `validate`, under `payload.validation_issues`, and `next_step` is `validate`. Any other failure points back to `capture`
+- A schema failure returns the same issue shape as `validate`, under `payload.validation_issues`, and `next_step` is `validate`. A failure on `min_items`, quality or an empty extraction also routes to `validate`: revise the config and test again. Every such guidance carries an advisory cap of two failed revisions, after which capture again or report. The server does not count revisions. A raised error follows the error routes above
 - Payload includes `sample_items`, `items`, timing, `failure_kind`, `error_kind` (the core error kind, such as `private_network` or `scraper_unavailable`, when an execution failure raised one) and `quality_report` when present
 - `quality_report.suggestions` maps a warning code to fixes, each `{ patch, summary }`. Deep-merge the `patch` into the config and run `test` again. The `enhance_*` warnings suggest `selectors.items.enhance: false` when enhance added no `title`, `url` or `published_at`; the summary names the cost (item guids change unless the config has an `id` selector)
 - The MCP tool does not expose the Ruby `sample_limit` option; it uses the default of 3
@@ -114,7 +114,7 @@ Ship gate: build RSS from a config. Required `url` plus exactly one of `config` 
 
 - **Payload:** `rss`, `item_count`, `quality_report`, and `saved` when `save: true`
 - `save: true` keeps the config of a non-empty feed in your local feeds directory (needs `HTML2RSS_FEEDS_DIR` on the MCP process). `payload.saved` names it. `id` defaults to the URL host and path; `force` replaces an existing id
-- `isError` when zero items; `next_step` is then `stop`
+- `isError` when zero items; `next_step` is then `validate`: revise the selectors, then `test` again. The same two-revision cap applies
 - A missing `channel.url` is filled from `url`
 
 ### `feeds`

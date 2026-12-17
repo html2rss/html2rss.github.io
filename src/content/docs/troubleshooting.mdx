@@ -77,6 +77,10 @@ Try a more specific URL first. See [why a page fails](/how-it-works/auto-source/
 
 If it still fails, set `BOTASAURUS_SCRAPER_URL` so `auto` can use the browser service. Blocked pages, including Cloudflare and DataDome challenges, raise a blocked-surface error and a plain fetch will not pass them. [Strategy](/reference/config/strategy/) covers the strategies, the `BOTASAURUS_SCRAPER_URL` errors and a local Botasaurus setup. [Sites that need a browser](/guides/sites-that-need-a-browser/) walks through a blocked site.
 
+### Botasaurus service unreachable
+
+`BOTASAURUS_SCRAPER_URL` is set, but nothing answers. The error kind is `scraper_unavailable`, and an MCP call routes to `read_runtime`. Start the service, check it with `html2rss doctor botasaurus`, then retry the same call. See [Sites that need a browser](/guides/sites-that-need-a-browser/).
+
 ### The feed is empty
 
 - **URL:** check that `url` is correct and reachable.
