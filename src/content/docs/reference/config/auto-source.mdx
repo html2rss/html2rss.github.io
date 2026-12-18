@@ -55,7 +55,7 @@ Drop reasons (counts) land on `Html2rss::Status#admission_drops`. Print them wit
 
 **Date plausibility.** A value only becomes `published_at` when it reads as a date: text longer than 128 characters, version strings and phone-number shapes are skipped. Unix epoch seconds and milliseconds are accepted. A date before 1995 or more than one day in the future is dropped. An all-numeric date with a two-digit year, such as `13/05/24`, is read day first.
 
-**Clean output.** Relative `srcset` image candidates in item descriptions become absolute URLs, and characters that XML 1.0 forbids are removed from every feed field, so strict feed readers accept the feed.
+**Clean output.** Relative `srcset` image candidates in item descriptions become absolute URLs, a lazy-loaded image shows its real source (its `<noscript>` fallback or `data-*` image URL) instead of a placeholder, hidden and screen-reader-only text is left out of descriptions, and characters that XML 1.0 forbids are removed from every feed field, so strict feed readers accept the feed.
 
 Invisible Unicode tag characters are also stripped from item titles, descriptions, authors and categories.
 
