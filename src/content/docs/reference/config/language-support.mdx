@@ -58,6 +58,10 @@ A word that is also a common word or name in some language, such as the Swedish 
 - **Unknown encodings.** A page that declares a character set Ruby cannot convert is cleaned up instead of failing.
 - **Broken encodings.** When a few bytes break a page's declared character set, only those bytes are replaced instead of the whole page. A page that is mislabeled or unlabeled (for example Shift_JIS, Latin-1 or Windows-1250) is decoded with the character set that fits its bytes. When several Chinese, Japanese or Korean character sets fit equally well, the page is left as before rather than guessed.
 
+## Dates
+
+- **Month names.** Dates written with month names in German, French, Spanish, Italian, Dutch, Portuguese, Swedish, Danish or Polish (for example `30. Oktober 2026` or `15 de agosto de 2026`) are read in auto-source items and by `parse_time`. A date whose month word is not recognized gets no date rather than a wrong one.
+
 ## Help improve a language
 
 No native speaker has reviewed the word lists of these 18 languages: Arabic (`ar`), Chinese (`zh`), Czech (`cs`), Danish (`da`), Finnish (`fi`), Greek (`el`), Hebrew (`he`), Hindi (`hi`), Hungarian (`hu`), Indonesian (`id`), Korean (`ko`), Norwegian (`no`), Persian (`fa`), Romanian (`ro`), Thai (`th`), Turkish (`tr`), Ukrainian (`uk`) and Vietnamese (`vi`). If you read one of them, please check its file. You may spot a missing "read more", a wrong "sponsored", or a word that misfires.
