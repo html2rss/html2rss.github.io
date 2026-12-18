@@ -11,7 +11,7 @@ Some pages build their content in the browser, or serve a challenge page to plai
 
 With `strategy: auto`, the default, html2rss fetches the page with a plain request first. When that yields no items and Botasaurus is configured, it retries through the browser. You change nothing in the feed config. The production [Compose file](/guides/deploy/) starts Botasaurus beside the web app and sets `BOTASAURUS_SCRAPER_URL`.
 
-Without `BOTASAURUS_SCRAPER_URL`, a page that needs a browser fails with `BotasaurusNotConfigured`.
+Without `BOTASAURUS_SCRAPER_URL`, a page that needs a browser fails with `BotasaurusNotConfigured`. When `BOTASAURUS_SCRAPER_URL` is set but the service is down, an MCP call returns `kind: scraper_unavailable` with `next_step: read_runtime`: start the service, then retry the same call.
 
 ## Run it for the CLI
 
