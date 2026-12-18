@@ -115,7 +115,7 @@ Schema validation plus live extraction.
 Ship gate: build RSS from a config. Pass exactly one of `config` or `yaml`. `url` is optional when the config carries `channel.url`, which is then the only URL source.
 
 - **Payload:** `rss`, `item_count`, `quality_report`, and `saved` when `save: true`
-- `save: true` keeps the config of a non-empty feed in your local feeds directory (needs `HTML2RSS_FEEDS_DIR` on the MCP process). `payload.saved` names it. `id` defaults to the URL host and path; `force` replaces an existing id
+- `save: true` keeps the config of a non-empty feed in your local feeds directory (needs `HTML2RSS_FEEDS_DIR` on the MCP process). `payload.saved` names it. `id` defaults to the config's `registry.id`, else the host and path of `channel.url` with the query dropped; `force` replaces an existing id
 - `isError` when zero items; `next_step` is then `validate`: revise the selectors, then `test` again. The same two-revision cap applies
 - `url` only fills in a missing `channel.url`. With neither, `apply` returns an error with `next_step: validate`
 

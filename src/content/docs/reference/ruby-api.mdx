@@ -127,7 +127,7 @@ Options:
 
 Builds the feed from a config Hash and returns an `Apply::Result`. This is the ship step.
 
-With `save: true` it also keeps the config of a non-empty feed in the feeds directory named by `HTML2RSS_FEEDS_DIR`. `id` names the saved feed (default: URL host and path). `force: true` replaces an existing id. `result.saved` describes the saved feed. Without `HTML2RSS_FEEDS_DIR` it raises `Html2rss::EnvironmentError`.
+With `save: true` it also keeps the config of a non-empty feed in the feeds directory named by `HTML2RSS_FEEDS_DIR`. `id` names the saved feed (default: the config's `registry.id`, else the host and path of `channel.url` with the query dropped). `force: true` replaces an existing id. `result.saved` describes the saved feed. Without `HTML2RSS_FEEDS_DIR` it raises `Html2rss::EnvironmentError`.
 
 | Method                        | Returns                                  |
 | ----------------------------- | ---------------------------------------- |
