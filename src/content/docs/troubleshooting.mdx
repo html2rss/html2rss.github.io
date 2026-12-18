@@ -108,7 +108,7 @@ Check that the selector for the missing part is relative to `items.selector` and
 
 ### Dates are wrong
 
-`parse_time` reads common formats with Ruby's `Time.parse`. Set `time_zone` when the site uses a specific zone.
+`parse_time` reads common formats with Ruby's `Time.parse`, plus month names in German, French, Spanish, Italian, Dutch, Portuguese, Swedish, Danish and Polish (for example `30. Oktober 2026`). A month word it does not know is an error, not a guess. Set `time_zone` when the site uses a specific zone.
 
 ### `html2rss: command not found`
 

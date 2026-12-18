@@ -264,7 +264,7 @@ Post-processors manipulate the extracted value.
 
 - `gsub`: Performs a global substitution on a string. Validation rejects a `pattern` longer than 256 characters or one with nested quantifiers such as `(a+)+`. A pattern written as `/source/flags` honors the flags `i`, `m` and `x`, alone or combined (`/foo/i`). Any other letters after the last `/` fail validation; to match literal text such as `/news/de`, write it as `//news/de/`. `g` is not needed: `gsub` replaces every match.
 - `markdown_to_html`: Converts Markdown to HTML.
-- `parse_time`: Parses a string into a `Time` object.
+- `parse_time`: Parses a string into a `Time` object. Month names in German, French, Spanish, Italian, Dutch, Portuguese, Swedish, Danish and Polish are read too.
 - `parse_uri`: Resolves a relative URL against `channel.url` and returns the normalized URL string.
 - `sanitize_html`: Sanitizes HTML to prevent security vulnerabilities.
 - `substring`: Extracts a substring from a string.
