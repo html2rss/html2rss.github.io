@@ -57,6 +57,15 @@ Drop reasons (counts) land on `Html2rss::Status#admission_drops`. Print them wit
 
 **Clean output.** Relative `srcset` image candidates in item descriptions become absolute URLs, and characters that XML 1.0 forbids are removed from every feed field, so strict feed readers accept the feed.
 
+Invisible Unicode tag characters are also stripped from item titles, descriptions, authors and categories.
+
+**Item images.** html2rss picks one image per item from the markup it already fetched; it never downloads an image to decide.
+
+- Lazy-load attributes (`data-src`, `data-lazy-src`, `data-original`, `data-srcset`) are read before `src`, so a placeholder does not hide the real image.
+- From a `srcset`, the best candidate wins: the widest, or the highest density (such as `2x`) when no widths are given.
+- An image inside a `<noscript>` right after a placeholder `<img>` replaces it.
+- Tracking pixels and spacer images are rejected: file names that look like a beacon, spacer or `1x1` pixel, and images whose `width` and `height` attributes give an aspect ratio outside 1:10 to 10:1.
+
 ### What gets kept and merged
 
 html2rss then filters the items before they reach the feed:

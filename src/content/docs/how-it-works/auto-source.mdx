@@ -49,7 +49,7 @@ Scrapers run in tiers, earlier tiers first. A scraper takes part only if it is e
 Two exceptions keep the count honest. An item that is not shown in the page's content does not count toward stopping. A media item on a page that is not a media page does not count either. A podcast's episode list is a media page: there only the media items count, in page order.
 
 1. A native feed: the page's advertised feed or a feed at a common path. Feed items come first, and the page tiers still run to fill the limit. A page copy of a feed article merges into the feed item, and the feed keeps its own fields.
-2. Structured data in the page: schema.org JSON-LD, microdata, microformats2, JSON state embedded in the page and JSON the page fetched while rendering. The last needs a browser fetch.
+2. Structured data in the page: schema.org JSON-LD, microdata, microformats2, JSON state embedded in the page and JSON the page fetched while rendering. The last needs a browser fetch. Malformed JSON-LD is repaired before it is skipped.
 3. Follow-up requests: the WordPress REST API, a sitemap and oEmbed metadata. These cost extra requests, which count against the request budget.
 4. Semantic HTML: cards found in `article`, `section` and list markup.
 5. Generic HTML: groups of similar links. It is skipped when earlier tiers already admitted at least one clean article.
