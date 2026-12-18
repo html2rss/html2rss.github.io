@@ -35,7 +35,7 @@ A plain-fetch timeout is remembered for five minutes per URL. While a Botasaurus
 
 Two paths lead to items:
 
-- Auto-source needs no config. It runs a ladder of scrapers over the page: a native feed the page advertises, structured data, site APIs, then layout heuristics. [How auto-source finds items](/how-it-works/auto-source/) walks through it; the knobs are in [auto-source](/reference/config/auto-source/).
+- Auto-source needs no config. It runs a ladder of scrapers over the page: a native feed (RSS, Atom or JSON Feed) the page advertises, structured data, site APIs, then layout heuristics. [How auto-source finds items](/how-it-works/auto-source/) walks through it; the knobs are in [auto-source](/reference/config/auto-source/).
 - A config's `selectors` name the item container and each field with CSS selectors. Use them when auto-source picks the wrong list or misses fields: [selectors](/reference/config/selectors/), [write a feed config](/guides/write-a-feed-config/).
 
 ## 3. Build the feed
