@@ -49,6 +49,14 @@ Scrapers run in tiers, earlier tiers first. A scraper takes part only if it is e
 Two exceptions keep the count honest. An item that is not shown in the page's content does not count toward stopping. A media item on a page that is not a media page does not count either. A podcast's episode list is a media page: there only the media items count, in page order.
 
 1. A native feed: the page's advertised feed or a feed at a common path. Feed items come first, and the page tiers still run to fill the limit. A page copy of a feed article merges into the feed item, and the feed keeps its own fields.
+
+   The feed can be RSS, Atom or JSON Feed (1.0 and 1.1). Discovery looks in this order:
+
+   - `<link rel="alternate">` feed links anywhere in the page, matched case-insensitively. Head links are tried first, then a few body links.
+   - Comment feeds and REST endpoints such as `/wp-json/` are skipped.
+   - If the page advertises nothing, same-origin `<a href>` links that look like feeds (`.rss`, `.atom`, `.xml`, `?feed=rss2`) are tried, then common feed paths.
+   - As a last resort, one same-origin `<meta http-equiv="refresh">` target is checked.
+
 2. Structured data in the page: schema.org JSON-LD, microdata, microformats2, JSON state embedded in the page and JSON the page fetched while rendering. The last needs a browser fetch. Malformed JSON-LD is repaired before it is skipped.
 3. Follow-up requests: the WordPress REST API, a sitemap and oEmbed metadata. These cost extra requests, which count against the request budget.
 4. Semantic HTML: cards found in `article`, `section` and list markup.
