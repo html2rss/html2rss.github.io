@@ -56,6 +56,7 @@ A word that is also a common word or name in some language, such as the Swedish 
 - **Right-to-left text.** Invisible direction marks in Arabic, Hebrew and Persian text are ignored, so they do not break title and sponsorship matching.
 - **Chinese encodings.** Pages labeled `gbk` or `big5` decode the way browsers decode them.
 - **Unknown encodings.** A page that declares a character set Ruby cannot convert is cleaned up instead of failing.
+- **Broken encodings.** When a few bytes break a page's declared character set, only those bytes are replaced instead of the whole page. A page that is mislabeled or unlabeled (for example Shift_JIS, Latin-1 or Windows-1250) is decoded with the character set that fits its bytes. When several Chinese, Japanese or Korean character sets fit equally well, the page is left as before rather than guessed.
 
 ## Help improve a language
 
