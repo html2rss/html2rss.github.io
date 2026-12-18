@@ -89,6 +89,7 @@ Derive a reusable YAML draft (`payload.yaml`). Same serializer as CLI `html2rss 
 
 - **Parameters:** `url` (required); `strategy`; `items_selector`; `force` (skip native feed detection); `topics` (array of directory topics); `title`; `summary`; `enhance` (force on or off); `limit`; `max_pages`; `max_redirects`; `max_requests`
 - Typical `next_step`: `test` (selectors found), `scrape` (no selectors), `done` (native feed) or `stop` (no articles)
+- When auto-source reads more usable items than the derived CSS selectors do, capture returns an `auto_source` draft with no `selectors:`. `has_selectors` is `false`, `segment_strategy` is `auto_source` and `next_step` is `test`. Test and apply the draft as it is. An item is usable when it has a link and a title that is not junk or too short; archive calendar tiles and titles that are only numbers are junk. A tie keeps the selectors.
 
 ### `validate`
 
@@ -102,7 +103,7 @@ Schema-only check against `html2rss://schema`. Exactly one of `config` or `yaml`
 Schema validation plus live extraction.
 
 - **Parameters:** exactly one of `config` or `yaml`; `min_items` (default `1`); `strict_quality` (default `false`); `compare_enhance` (default `false`); `strategy`
-- Success `next_step` is `apply`
+- Success `next_step` is `apply`. A passing run that dropped more items for a missing URL (`dropped_without_url`) than it kept (`item_count`) routes to `validate` instead, with reason `mostly_dropped_without_url`: narrow `selectors.items`, fix `selectors.url`, or capture again. The two-revision cap below applies
 - A schema failure returns the same issue shape as `validate`, under `payload.validation_issues`, and `next_step` is `validate`. A failure on `min_items`, quality or an empty extraction also routes to `validate`: revise the config and test again. Every such guidance carries an advisory cap of two failed revisions, after which capture again or report. The server does not count revisions. A raised error follows the error routes above
 - Payload includes `sample_items`, `items`, timing, `failure_kind`, `error_kind` (the core error kind, such as `private_network` or `scraper_unavailable`, when an execution failure raised one) and `quality_report` when present
 - `quality_report.suggestions` maps a warning code to fixes, each `{ patch, summary }`. Deep-merge the `patch` into the config and run `test` again. The `enhance_*` warnings suggest `selectors.items.enhance: false` when enhance added no `title`, `url` or `published_at`; the summary names the cost (item guids change unless the config has an `id` selector)
@@ -146,7 +147,7 @@ By default the MCP server denies private, loopback and link-local targets. Set `
 | `html2rss://schema`     | Feed config JSON Schema                                                                                                                                                                                                               |
 | `html2rss://extractors` | Extractor names                                                                                                                                                                                                                       |
 | `html2rss://strategies` | Published strategy names, listed in [Strategy](/reference/config/strategy/)                                                                                                                                                           |
-| `html2rss://runtime`    | `version`, `mcp_contract_version` (currently `14`), `catalog_fingerprint`, `tools`, `botasaurus_configured`, `feeds_directory_configured`, `private_networks_allowed`, `response_cache_ttl` (`null` when off) — never the scraper URL |
+| `html2rss://runtime`    | `version`, `mcp_contract_version` (currently `16`), `catalog_fingerprint`, `tools`, `botasaurus_configured`, `feeds_directory_configured`, `private_networks_allowed`, `response_cache_ttl` (`null` when off) — never the scraper URL |
 
 `validate` / `apply` reject `strategy: local_file` and `request.local_file_path`. Use CLI `--input` for fixtures.
 
