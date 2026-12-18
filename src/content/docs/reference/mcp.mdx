@@ -88,6 +88,7 @@ Curation verdict and `native_feed` preference (`BUILD` / `DEFER` / `DROP`).
 Derive a reusable YAML draft (`payload.yaml`). Same serializer as CLI `html2rss capture`. Feed Directory configs still need `directory.topics` and explicit channel `title` / `url`.
 
 - **Parameters:** `url` (required); `strategy`; `items_selector`; `force` (skip native feed detection); `topics` (array of directory topics); `title`; `summary`; `enhance` (force on or off); `limit`; `max_pages`; `max_redirects`; `max_requests`
+- `max_redirects` and `max_requests`, when set, are written into the draft's `request:` section, so `test` and `apply` fetch with the same limits. Defaults stay out of the draft.
 - Typical `next_step`: `test` (selectors found), `scrape` (no selectors), `done` (native feed) or `stop` (no articles)
 - When auto-source reads more usable items than the derived CSS selectors do, capture returns an `auto_source` draft with no `selectors:`. `has_selectors` is `false`, `segment_strategy` is `auto_source` and `next_step` is `test`. Test and apply the draft as it is. An item is usable when it has a link and a title that is not junk or too short; archive calendar tiles and titles that are only numbers are junk. A tie keeps the selectors.
 
