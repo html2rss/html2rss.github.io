@@ -49,9 +49,11 @@ import { Code } from "@astrojs/starlight/components";
 | `request.local_file_path`       | HTML file to read with `strategy: local_file`. See [Strategy](/reference/config/strategy/#local_file).  |
 | `request.botasaurus.*`          | Browser options for `strategy: botasaurus`. See [Strategy](/reference/config/strategy/#botasaurus).     |
 
-Without `request.max_requests`, html2rss reserves the slots the config needs (the page, extra pages, enabled `auto_source` follow-ups, entry probes, fallback steps), at least `1` and never more than `10`. The CLI `--max-requests` flag and the Ruby `max_requests:` option set the budget explicitly; `Html2rss.scrape` without that option sets `4`.
+Without `request.max_requests`, html2rss reserves the slots the config needs (the page, extra pages, enabled `auto_source` follow-ups, entry probes, fallback steps, a meta-refresh follow), at least `1` and never more than `10`. The CLI `--max-requests` flag and the Ruby `max_requests:` option set the budget explicitly; `Html2rss.scrape` without that option sets `4`.
 
 ### Meta refresh
+
+A meta-refresh follow uses one request slot. The default budget reserves it; with an explicit `request.max_requests` it still counts against the budget.
 
 A page that yields no articles but carries `<meta http-equiv="refresh">` is followed to its target, the way a browser would, so placeholder and "moved" pages still produce a feed. A page that yields articles is scraped as it is, even when it refreshes itself.
 

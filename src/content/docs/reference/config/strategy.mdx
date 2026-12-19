@@ -23,6 +23,8 @@ When the config uses `auto_source` (no custom `selectors`), each strategy attemp
 1. Runs AutoSource scrapers, starting with `native_feed` for the site's own RSS/Atom, or a feed the page advertises on another host (direct feed URLs parse without HTML AutoSource).
 2. If the first result is weak, it tries nearby listing pages on the same site before it switches to the browser.
 
+An `application/json` body that does not parse raises `MalformedResponse`. `auto` treats it like other malformed responses, so a block page served as JSON falls through to the browser fetch.
+
 Gates, defaults, and Status fields: [Auto Source — Entry URL resolution](/reference/config/auto-source/#entry-url-resolution).
 
 Auto fallback shares one request budget across all strategy attempts. The baseline reserves a NativeFeed follow-up slot and, when entry resolution is enabled, `max_probes` probe slots. Raise `request.max_requests` (or `--max-requests`) when builds exhaust the budget.
@@ -48,6 +50,7 @@ html2rss decides whether a response is HTML, a feed or JSON by the WHATWG MIME S
 - Feeds served as `text/xml` or `application/xml` still work. `application/rss` and `application/atom` are not feed types.
 - JSON is decided by the header alone: `application/json`, `text/json` or `*+json`. A JSON Feed served as `text/plain` or without a header is rejected. An `application/json` body that does not parse raises `MalformedResponse`.
 - `application/xhtml+xml` is read as HTML.
+- Charset parameters that the standard drops, such as single-quoted values, are ignored.
 
 It retries a request that failed transiently: HTTP `408`, `429` and `5xx` (except `501` and `505`), a reset connection, and a truncated body. It waits 1, 2, then 4 seconds, for up to 3 retries. A `Retry-After` header can lengthen the wait, up to 60 seconds. A retry runs only when the wait fits in the time left of the request deadline; otherwise the last outcome stands (a `429` raises `BlockedSurfaceDetected`). A retry does not use another slot of `request.max_requests`.
 

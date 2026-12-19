@@ -272,7 +272,7 @@ Post-processors manipulate the extracted value.
 
 ### `datetime` attributes
 
-On `<time>`, `<ins>` and `<del>`, html2rss reads the `datetime` attribute by the HTML Standard's date and time formats: a date, local date-time, global date-time or week string. The same rule applies to auto-source dates, microdata (`datePublished`, `dateCreated`, `uploadDate`) and microformats2.
+On `<time>`, `<ins>` and `<del>`, html2rss reads the `datetime` attribute by the HTML Standard's date and time formats: a date, local date-time, global date-time or week string (for example `2019-W27`). The same rule applies to auto-source dates, page dates, microdata (`datePublished`, `dateCreated`, `uploadDate`) and microformats2.
 
 If the value is not one of those formats, html2rss reads the element's visible text instead, and `parse_time` parses that text leniently. The attribute is never parsed leniently. The text fallback applies to:
 
@@ -281,7 +281,7 @@ If the value is not one of those formats, html2rss reads the element's visible t
 - values with surrounding spaces, epoch seconds or milliseconds, durations, and values that name no day (`12:00`, `2019-07`);
 - an empty `datetime=""`.
 
-The fallback also applies to `attribute: datetime` without `parse_time`. A `datetime` attribute on any other element is unchanged.
+The fallback also applies to `attribute: datetime` without `parse_time`. A `datetime` attribute on any other element, and microdata values such as `cookTime`, are unchanged.
 
 > Always use the `sanitize_html` post-processor for any HTML content to prevent security risks.
 
