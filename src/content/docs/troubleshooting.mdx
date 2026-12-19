@@ -100,7 +100,7 @@ Check that the selector for the missing part is relative to `items.selector` and
 - **`gsub` pattern flags:** a pattern that starts with `/` and ends in letters other than `i`, `m` or `x` fails. Write literal slash-led text as `//news/de/`. See [Selectors](/reference/config/selectors/).
 - **`stylesheet.type invalid`:** use `text/css`. See [Stylesheets](/reference/config/stylesheets/).
 - **`time_zone`:** use an identifier from the tz database in its exact case; `utc` fails.
-- **`UnsupportedResponseContentType`:** the site returned something other than HTML or JSON.
+- **`UnsupportedResponseContentType`:** the response's `Content-Type` is not HTML, a feed or JSON, or it labels HTML as something else (for example `application/xml`). html2rss trusts the header and has no override. See [Response types](/reference/config/strategy/#response-types).
 - **`PrivateNetworkDenied`:** the URL is a local or private address. See [Network safeguards](/reference/config/strategy/#network-safeguards).
 - **`Url::InvalidUrlError`:** the URL is malformed, for example an IPv4 host with leading zeros (`01.2.3.4`) or an IPv6 host with a zone id.
 
@@ -108,7 +108,7 @@ Check that the selector for the missing part is relative to `items.selector` and
 
 ### Dates are wrong
 
-`parse_time` reads common formats with Ruby's `Time.parse`, plus month names in German, French, Spanish, Italian, Dutch, Portuguese, Swedish, Danish and Polish (for example `30. Oktober 2026`). A month word it does not know is an error, not a guess. Set `time_zone` when the site uses a specific zone.
+`parse_time` reads common formats with Ruby's `Time.parse`, plus month names in German, French, Spanish, Italian, Dutch, Portuguese, Swedish, Danish and Polish (for example `30. Oktober 2026`). A month word it does not know is an error, not a guess. Set `time_zone` when the site uses a specific zone. A `<time datetime>` value that is not a valid HTML date or time is ignored and the element's text is parsed instead, see [`datetime` attributes](/reference/config/selectors/#datetime-attributes).
 
 ### `html2rss: command not found`
 

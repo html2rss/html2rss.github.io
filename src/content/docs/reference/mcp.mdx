@@ -62,6 +62,8 @@ When `test` renders zero items from an HTML page, or `scrape` or `capture` fails
 
 The server registers 12 tools: nine verbs that match the CLI (`scrape`, `inspect`, `recon`, `capture`, `validate`, `test`, `apply`, `feeds`, `remove`) and three batch tools. `scrape` is one call. A durable config is `capture` → `test` → `apply`; `inspect` and `recon` come first when a page is weak. `validate` checks the schema alone.
 
+`validate`, `test` and `apply` publish a plain object input schema so Claude-backed clients can load them. Exactly one of `config` or `yaml` is still enforced, with the same error.
+
 ### `scrape`
 
 One-shot article extraction as JSON Feed items (no saved config).

@@ -58,4 +58,8 @@ The customization is signed into the feed link. It does not change the Feed Dire
 
 If an operator turns Customize off, links that carry selectors or options stop rendering and return `403`. Links with only a fetch method still render. Recreate the feed without customizing it to get a link that does not depend on Customize.
 
+Links created before version 2 of the Customize format that carry selectors answer `422` with `FEED_RECREATE_REQUIRED` and ask you to recreate the feed, because two changes can alter what a selector matches: the HTML5 parser, and strict parsing of `<time datetime>` values. No page is fetched. Open Customize on the same page and create the feed again. Older links without selectors keep working.
+
+When Customize is off, such a link answers `403` "Customize is disabled" first.
+
 If the preview fails, see [Troubleshooting](/troubleshooting/#errors-when-creating-a-feed).
