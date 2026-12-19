@@ -255,7 +255,7 @@ Extractors define how to get the value from a selected element.
 - `text`: The inner text of the element (default).
 - `html`: The outer HTML of the element.
 - `href`: The value of the `href` attribute.
-- `attribute`: The value of a specified attribute.
+- `attribute`: The value of a specified attribute. On `<time>`, `<ins>` and `<del>`, `attribute: datetime` is read strictly, see [`datetime` attributes](#datetime-attributes).
 - `static`: A static value.
 
 ### Post-Processors
@@ -264,11 +264,24 @@ Post-processors manipulate the extracted value.
 
 - `gsub`: Performs a global substitution on a string. Validation rejects a `pattern` longer than 256 characters or one with nested quantifiers such as `(a+)+`. A pattern written as `/source/flags` honors the flags `i`, `m` and `x`, alone or combined (`/foo/i`). Any other letters after the last `/` fail validation; to match literal text such as `/news/de`, write it as `//news/de/`. `g` is not needed: `gsub` replaces every match.
 - `markdown_to_html`: Converts Markdown to HTML.
-- `parse_time`: Parses a string into a `Time` object. Month names in German, French, Spanish, Italian, Dutch, Portuguese, Swedish, Danish and Polish are read too.
+- `parse_time`: Parses a string into a `Time` object. Month names in German, French, Spanish, Italian, Dutch, Portuguese, Swedish, Danish and Polish are read too. A `datetime` attribute on `<time>`, `<ins>` or `<del>` must be a valid HTML date or time, otherwise the element's text is parsed, see [`datetime` attributes](#datetime-attributes).
 - `parse_uri`: Resolves a relative URL against `channel.url` and returns the normalized URL string.
 - `sanitize_html`: Sanitizes HTML to prevent security vulnerabilities.
 - `substring`: Extracts a substring from a string.
 - `template`: Creates a new string from a template and other selector values. Use `%{self}` for the current selector value.
+
+### `datetime` attributes
+
+On `<time>`, `<ins>` and `<del>`, html2rss reads the `datetime` attribute by the HTML Standard's date and time formats: a date, local date-time, global date-time or week string. The same rule applies to auto-source dates, microdata (`datePublished`, `dateCreated`, `uploadDate`) and microformats2.
+
+If the value is not one of those formats, html2rss reads the element's visible text instead, and `parse_time` parses that text leniently. The attribute is never parsed leniently. The text fallback applies to:
+
+- free-form values such as `2019-7-1`, `July 1 2019`, lowercase `t` or `z`, or a space before the offset;
+- impossible values such as `2019-02-30` or `24:00`;
+- values with surrounding spaces, epoch seconds or milliseconds, durations, and values that name no day (`12:00`, `2019-07`);
+- an empty `datetime=""`.
+
+The fallback also applies to `attribute: datetime` without `parse_time`. A `datetime` attribute on any other element is unchanged.
 
 > Always use the `sanitize_html` post-processor for any HTML content to prevent security risks.
 

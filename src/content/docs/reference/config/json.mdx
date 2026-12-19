@@ -7,7 +7,7 @@ sidebar:
 
 import { Code } from "@astrojs/starlight/components";
 
-When a response is JSON (`Content-Type: application/json`), html2rss converts it to XML so CSS selectors can select its keys.
+When a response is JSON (`Content-Type: application/json`, `text/json` or `*+json`; the header alone decides, see [Response types](/reference/config/strategy/#response-types)), html2rss converts it to XML so CSS selectors can select its keys.
 
 The JSON must be an array or an object.
 
