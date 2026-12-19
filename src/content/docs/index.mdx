@@ -76,7 +76,14 @@ Only the episodes become items, each with its audio file attached. Menus and acc
 
 <CardGrid>
   <Card title="No selectors to write" icon="rocket">
-    Paste a page URL. html2rss finds the article list itself and leaves menus and account links out.
+    Paste a page URL. html2rss finds the article list itself and leaves menus and account links out. It
+    recognizes 29 languages and common regional encodings.
+  </Card>
+  <Card title="Reads pages like a browser" icon="seti:html">
+    Pages are parsed the way the HTML Standard says, so a selector copied from your browser's devtools matches.
+    Dates come from `<time datetime>` as written, and a bad value falls back to the visible date. A placeholder
+    page that refreshes to the real listing still produces a feed, and a response served with the wrong type
+    fails with a clear error instead of an empty feed.
   </Card>
   <Card title="Browser fallback" icon="laptop">
     A headless browser fetches the page when a plain fetch is blocked, times out or finds nothing.
@@ -84,10 +91,6 @@ Only the episodes become items, each with its audio file attached. Menus and acc
   <Card title="RSS, JSON Feed and podcasts" icon="rss">
     Every feed has a `.rss` and a `.json` link. Audio and video files on a page are attached as enclosures, so
     podcast apps can play them.
-  </Card>
-  <Card title="29 languages and regional encodings" icon="translate">
-    Recognizes navigation, ads and "read more" labels in 29 languages. Decodes common regional encodings,
-    including Shift_JIS, GBK, Big5 and Windows-1250 to 1258.
   </Card>
   <Card title="One tap from the page you're reading" icon="external">
     A bookmarklet, an iOS Share Sheet shortcut and the Android share sheet open your instance with the URL
