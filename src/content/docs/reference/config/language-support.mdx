@@ -60,7 +60,7 @@ A word that is also a common word or name in some language, such as the Swedish 
 
 ## Dates
 
-- **Month names.** Dates written with month names in German, French, Spanish, Italian, Dutch, Portuguese, Swedish, Danish or Polish (for example `30. Oktober 2026` or `15 de agosto de 2026`) are read in auto-source items and by `parse_time`. A date whose month word is not recognized gets no date rather than a wrong one.
+- **Month names.** Dates written with month names in German, French, Spanish, Italian, Dutch, Portuguese, Swedish, Danish or Polish (for example `30. Oktober 2026` or `15 de agosto de 2026`) are read in auto-source items and by `parse_time`. In auto-source, a date whose month word is not recognized gets no date rather than a wrong one. `parse_time` raises an error for it.
 
 ## Help improve a language
 
