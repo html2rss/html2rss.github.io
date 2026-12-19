@@ -80,10 +80,8 @@ Only the episodes become items, each with its audio file attached. Menus and acc
     recognizes 29 languages and common regional encodings.
   </Card>
   <Card title="Reads pages like a browser" icon="seti:html">
-    Pages are parsed the way the HTML Standard says, so a selector copied from your browser's devtools matches.
-    Dates come from `<time datetime>` as written, and a bad value falls back to the visible date. A placeholder
-    page that refreshes to the real listing still produces a feed, and a response served with the wrong type
-    fails with a clear error instead of an empty feed.
+    Parses pages the way your browser does, so a selector from devtools matches. Placeholder pages that
+    refresh to the real listing still become a feed.
   </Card>
   <Card title="Browser fallback" icon="laptop">
     A headless browser fetches the page when a plain fetch is blocked, times out or finds nothing.
