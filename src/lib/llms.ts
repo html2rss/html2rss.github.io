@@ -35,7 +35,7 @@ const SECTIONS: Section[] = [
   { title: 'How It Works', prefixes: ['how-it-works/'] },
   { title: 'Reference', prefixes: ['reference/'] },
   { title: 'Troubleshooting', prefixes: ['troubleshooting'] },
-  { title: 'Optional', prefixes: ['about', 'get-involved/'] },
+  { title: 'Optional', prefixes: ['about/', 'get-involved/'] },
 ];
 
 const COMPONENTS = 'Aside|Steps|Tabs|TabItem|Card|CardGrid|LinkButton|FeedDirectory';
