@@ -7,15 +7,15 @@ All four tools turn pages that offer no feed into a feed. They differ in who hos
 
 ## At a glance
 
-|                       | html2rss                                    | RSSHub                              | RSS-Bridge                                                      | RSS Builder (RSS.app)                             |
-| --------------------- | ------------------------------------------- | ----------------------------------- | --------------------------------------------------------------- | ------------------------------------------------- |
-| Where it runs         | Your own `html2rss-web` instance            | Public instances or your own server | Your own PHP server, or an official hosted instance             | A web tool you sign in to                         |
-| How a feed is defined | Page URL with auto-source, or a YAML config | A route: a Node.js program          | A bridge: a PHP class, or a generic bridge with a selector form | Click elements on a loaded page, or CSS selectors |
-| License               | MIT                                         | AGPL-3.0                            | Unlicense (public domain)                                       | Not stated on the pages read                      |
+|                       | html2rss                                                                                                                        | RSSHub                              | RSS-Bridge                                                      | RSS Builder (RSS.app)                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------- | ------------------------------------------------- |
+| Where it runs         | The `html2rss-web` app on a server you run (Docker), a community public instance, or the CLI, gem and MCP server with no server | Public instances or your own server | Your own PHP server, or an official hosted instance             | A web tool you sign in to                         |
+| How a feed is defined | Page URL with auto-source, or a YAML config                                                                                     | A route: a Node.js program          | A bridge: a PHP class, or a generic bridge with a selector form | Select elements on the page, or use CSS selectors |
+| License               | MIT                                                                                                                             | AGPL-3.0                            | Unlicense (public domain)                                       | Hosted service (terms not reviewed)               |
 
 ## html2rss
 
-html2rss reads the page itself. You paste a URL into your own [`html2rss-web`](/getting-started/) instance and it finds the items without selectors ([how auto-source works](/how-it-works/auto-source/)). For pages auto-source misses, you write a YAML [feed config](/reference/config/). Ready-made configs are in the [Feed Directory](/feed-directory/). Pages that need a browser go through [Botasaurus](/guides/sites-that-need-a-browser/). It serves RSS and JSON Feed, and the code is MIT-licensed.
+html2rss reads the page itself. You paste a URL into [`html2rss-web`](/getting-started/), which you run on your own server with Docker, and it finds the items without selectors ([how auto-source works](/how-it-works/auto-source/)). For pages auto-source misses, you write a YAML [feed config](/reference/config/). Ready-made configs are in the [Feed Directory](/feed-directory/). Pages that need a browser go through [Botasaurus](/guides/sites-that-need-a-browser/). The [CLI](/reference/cli/), the [Ruby gem](/reference/ruby-api/) and the [MCP server](/reference/mcp/) run without a web server. You can also use a community public instance from the [instance list](/get-involved/#instances). When a page advertises a native feed, auto-source uses it as its first tier ([details](/how-it-works/auto-source/#scraper-tiers)); [`recon`](/reference/cli/) checks for one separately. It serves RSS and JSON Feed, and the code is MIT-licensed.
 
 ## RSSHub
 
@@ -41,8 +41,6 @@ Pick RSS Builder when you want no server at all and are happy to point and click
 
 ## When html2rss is not the better fit
 
-- You do not want to run anything. RSS Builder, a public RSSHub instance or the RSS-Bridge hosted instance need no setup; html2rss needs Docker.
+- You do not want to run anything. RSS Builder, a public RSSHub instance or the RSS-Bridge hosted instance need no setup; html2rss needs a server you run (Docker) unless you use the CLI or a community instance.
 - The site already has an RSSHub route or an RSS-Bridge bridge and you want that maintained extraction.
 - You run PHP and want RSS-Bridge's footprint, or you want to contribute a route to a large shared collection.
-
-html2rss also checks for a native feed first: see [Write a feed config](/guides/write-a-feed-config/) for `recon`.
