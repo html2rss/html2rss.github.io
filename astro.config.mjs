@@ -367,6 +367,7 @@ export default defineConfig({
         { label: "Troubleshooting", link: "/troubleshooting/" },
         { label: "Get Involved", collapsed: true, items: [{ autogenerate: { directory: "get-involved" } }] },
         { label: "About", link: "/about/" },
+        { label: "Compare feed tools", link: "/about/compare-tools/" },
       ],
       defaultLocale: "root",
       locales: {

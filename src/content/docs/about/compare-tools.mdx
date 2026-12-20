@@ -1,0 +1,48 @@
+---
+title: Compare feed tools
+description: How html2rss differs from RSSHub, RSS-Bridge and RSS Builder, and when to pick each.
+---
+
+All four tools turn pages that offer no feed into a feed. They differ in who hosts them and how you describe a feed. This page covers RSSHub, RSS-Bridge and RSS Builder as their own documentation describes them when it was read (2026-12-20). "RSS Builder" is the builder in RSS.app; other services use the same name.
+
+## At a glance
+
+|                       | html2rss                                    | RSSHub                              | RSS-Bridge                                                      | RSS Builder (RSS.app)                             |
+| --------------------- | ------------------------------------------- | ----------------------------------- | --------------------------------------------------------------- | ------------------------------------------------- |
+| Where it runs         | Your own `html2rss-web` instance            | Public instances or your own server | Your own PHP server, or an official hosted instance             | A web tool you sign in to                         |
+| How a feed is defined | Page URL with auto-source, or a YAML config | A route: a Node.js program          | A bridge: a PHP class, or a generic bridge with a selector form | Click elements on a loaded page, or CSS selectors |
+| License               | MIT                                         | AGPL-3.0                            | Unlicense (public domain)                                       | Not stated on the pages read                      |
+
+## html2rss
+
+html2rss reads the page itself. You paste a URL into your own [`html2rss-web`](/getting-started/) instance and it finds the items without selectors ([how auto-source works](/how-it-works/auto-source/)). For pages auto-source misses, you write a YAML [feed config](/reference/config/). Ready-made configs are in the [Feed Directory](/feed-directory/). Pages that need a browser go through [Botasaurus](/guides/sites-that-need-a-browser/). It serves RSS and JSON Feed, and the code is MIT-licensed.
+
+## RSSHub
+
+RSSHub describes itself as "the world's largest RSS network" and offers "pre-configured routes and public instances". You can use a public instance without setting anything up, or self-host with Docker Compose, plain Docker or Node.js. Some routes need Puppeteer, and the Compose file adds Redis and a browserless service.
+
+A feed is a route: "a short Node.js program" that extracts content from one website. The project accepts routes as pull requests. Private route modules load from a directory on your own deployment.
+
+Pick RSSHub when the site you want already has a route, especially a social platform or a service with an API, and you would rather not maintain extraction yourself. Pick html2rss when no route exists for the page and you want to point at a URL instead of writing JavaScript.
+
+## RSS-Bridge
+
+RSS-Bridge is a PHP web application that "generates web feeds for websites that don't have one". It needs PHP 8.2 or newer and runs on shared hosting, behind nginx or Caddy, or in Docker. An official hosted instance exists. The source is in the public domain under the Unlicense.
+
+A feed comes from a bridge, a PHP class in the `bridges/` folder. Administrators choose which bridges are enabled. Generic bridges take a form instead of code: CssSelectorBridge asks for a page URL and a CSS selector for the article links, and XPathBridge does the same with XPath.
+
+Pick RSS-Bridge when you already run PHP, want a small deployment, or need one of its per-platform bridges. Pick html2rss when you want items found without a selector, or a browser fetch for JavaScript pages.
+
+## RSS Builder
+
+RSS Builder is a hosted web tool. You paste a URL, choose "Load Website", select the article container, and save the result to your feeds. A manual mode takes CSS selectors for the container, link, title, description, image, date and author. It can render JavaScript for pages that build content in the browser.
+
+Pick RSS Builder when you want no server at all and are happy to point and click in a hosted service. Pick html2rss when you want your feeds to stay on your own hardware, an open-source codebase you can read and change, or configs you keep in version control.
+
+## When html2rss is not the better fit
+
+- You do not want to run anything. RSS Builder, a public RSSHub instance or the RSS-Bridge hosted instance need no setup; html2rss needs Docker.
+- The site already has an RSSHub route or an RSS-Bridge bridge and you want that maintained extraction.
+- You run PHP and want RSS-Bridge's footprint, or you want to contribute a route to a large shared collection.
+
+html2rss also checks for a native feed first: see [Write a feed config](/guides/write-a-feed-config/) for `recon`.
