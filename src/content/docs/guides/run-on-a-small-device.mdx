@@ -9,8 +9,6 @@ import DockerComposeSnippet from "../../../components/docs/DockerComposeSnippet.
 
 The `html2rss/web` image is published for `linux/amd64` and `linux/arm64`, so the [production Compose file](/guides/deploy/) runs unchanged on a 64-bit Raspberry Pi or an Arm Synology NAS. This guide covers what differs on a small device: the install, the browser service, memory and disk writes.
 
-Tested on: _(maintainer fills in: device, RAM, OS or DSM version, date, with or without the browser service)_
-
 ## Decide on the browser service
 
 The Botasaurus browser service (`html2rss/botasaurus-scrape-api`) renders JavaScript-heavy pages in Chromium. See [Sites that need a browser](/guides/sites-that-need-a-browser/).
@@ -37,14 +35,7 @@ Use a Pi 3, 4 or 5 with the 64-bit Raspberry Pi OS, which you write with Raspber
   sudo apt install -y ca-certificates curl
   sudo install -m 0755 -d /etc/apt/keyrings
   sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
-  sudo tee /etc/apt/sources.list.d/docker.sources <<SRC
-  Types: deb
-  URIs: https://download.docker.com/linux/debian
-  Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")
-  Components: stable
-  Architectures: $(dpkg --print-architecture)
-  Signed-By: /etc/apt/keyrings/docker.asc
-  SRC
+  printf '%s\\n' "Types: deb" "URIs: https://download.docker.com/linux/debian" "Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")" "Components: stable" "Architectures: $(dpkg --print-architecture)" "Signed-By: /etc/apt/keyrings/docker.asc" | sudo tee /etc/apt/sources.list.d/docker.sources
   sudo apt update
   sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
   sudo usermod -aG docker $USER
@@ -54,9 +45,23 @@ Use a Pi 3, 4 or 5 with the 64-bit Raspberry Pi OS, which you write with Raspber
 
 2. Log out and back in, then follow [Deploy to production](/guides/deploy/#production-compose) steps 1 to 3 in a new folder. Open `http://<pi-address>:4000/`.
 
-3. Limit memory. Add a `deploy.resources.limits.memory` entry under the services in `docker-compose.yml`, as in this example for the web service, and the same under `botasaurus` if you keep it (start at `2G`):
+3. Limit memory. Add a `deploy.resources.limits.memory` entry to each service in `docker-compose.yml`. This example for the web service also sets `cpus` and `reservations`, which you can leave out:
 
 <DockerComposeSnippet variant="resourceGuardrails" />
+
+Under `botasaurus`, if you keep it, add a limit of `2G` (the repository's reference run uses 2 GB):
+
+<Code
+  code={`
+  deploy:
+    resources:
+      limits:
+        memory: 2G
+`}
+  lang="yaml"
+/>
+
+Limits need the kernel's memory cgroup. `docker stats` shows the limit in its memory column when it applies.
 
 4. Cap the container logs, which Docker does not rotate by default. Create `/etc/docker/daemon.json` (merge into it if it exists), then restart Docker and recreate the containers:
 
