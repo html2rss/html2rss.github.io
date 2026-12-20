@@ -78,7 +78,8 @@ Save this as `.github/workflows/feeds.yml`:
             items() { sed -n '/<item>/,/<.item>/p' "$1"; }
             for config in feeds/*.yml feeds/*.yaml; do
               [ -e "$config" ] || continue
-              name=$(basename "$config" | cut -d. -f1)
+              name=\${config##*/}
+              name=\${name%.*}
               html2rss apply "$config" > "docs/$name.xml.new"
               if [ -f "docs/$name.xml" ] && diff -q <(items "docs/$name.xml") <(items "docs/$name.xml.new") > /dev/null; then
                 rm "docs/$name.xml.new"
@@ -120,7 +121,7 @@ What each part does:
 - `schedule` runs the job every six hours. Cron runs in UTC. GitHub documents that the event "can be delayed during periods of high loads", which include the start of every hour, so the minute is set to 17. `workflow_dispatch` adds a **Run workflow** button for a manual run.
 - `permissions: contents: write` lets the built-in token push the commit. A repository that defaults to read-only tokens may fail the push without it.
 - `concurrency` queues runs so two never push at once.
-- The loop writes each feed to a temporary file and replaces the committed one only when the items changed. The channel dates can differ between runs: core takes the channel date from the `Last-Modified` header when the page sends one, and uses the current time otherwise. A plain `git diff` could then commit on every run.
+- The loop writes each feed to a temporary file and replaces the committed one only when the items changed. The channel dates can differ between runs: core takes the channel date from the `Last-Modified` header when the page sends one, and uses the current time otherwise. A plain `git diff` could then commit on every run. Because only items are compared, a change to the channel alone (title, description) is published with the next item change.
 - `git diff --cached --quiet` skips the commit when nothing changed. `git pull --rebase` before the push picks up commits that landed during the run.
 - The loop reads `feeds/*.yml` and `feeds/*.yaml`; a run with no config files builds nothing.
 - The `deploy` job publishes the `docs/` folder to GitHub Pages.
