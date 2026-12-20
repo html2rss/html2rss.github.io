@@ -39,7 +39,7 @@ Under `auto`, `Html2rss.feed_result(...).status` exposes scrape telemetry: `sele
 
 When no custom `User-Agent` header is supplied in `headers`, html2rss sends `html2rss/<VERSION>`. The shared request policy enforces redirect, request, timeout, and private-network safeguards and accepts supported compressed HTML responses.
 
-The transport decodes each HTML response to UTF-8 by the WHATWG rules: a byte order mark, then the `Content-Type` charset, then a `<meta>` charset, then UTF-8. Unknown labels are ignored.
+The transport decodes each HTML response to UTF-8 by the WHATWG rules: a byte order mark, then the `Content-Type` charset, then a `<meta>` charset, then UTF-8. Unknown labels are ignored. Valid UTF-8 is kept when the declared charset fails strict decoding, and only the bad bytes become U+FFFD. When a decode still leaves many replacement characters, html2rss re-checks a few common encodings on the start of the page and switches only when one is clearly better; it keeps the declared charset when several Asian encodings fit equally well.
 
 ### Response types
 
