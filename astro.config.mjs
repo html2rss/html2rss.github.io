@@ -341,6 +341,7 @@ export default defineConfig({
                 "guides/add-a-custom-feed",
                 "guides/sites-that-need-a-browser",
                 "guides/migrate-from-gilcreator",
+                "guides/publish-feeds-with-github-actions",
               ],
             },
             {
