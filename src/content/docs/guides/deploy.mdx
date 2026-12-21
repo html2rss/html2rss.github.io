@@ -55,6 +55,8 @@ Open `http://localhost:4000/` (or your server's IP on port 4000) and enter your 
 
 Plain HTTP works on a LAN or tailnet. For public hosting, put a TLS proxy such as Caddy in front. The app sets HSTS and the CSP `upgrade-insecure-requests` directive only when the request is HTTPS, including behind a reverse proxy that sends `X-Forwarded-Proto: https`.
 
+A reverse proxy must send `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`: html2rss-web reads the client address (used for rate limiting), host and scheme from them and does not consult the `Forwarded` header.
+
 The Compose file publishes html2rss-web on `4000:4000` on all interfaces, so protect the instance with `HTML2RSS_ACCESS_TOKEN`. The browser service stays on the Compose network in the quickstart and on `127.0.0.1:4010` in production, never on all interfaces.
 
 The `html2rss-web` service runs with a read-only root filesystem, no Linux capabilities, `no-new-privileges` and a 16 MB in-memory `/tmp`. It writes only to `/tmp` and to the `feeds` volume at `/app/data/feeds`. If you mount your own feeds directory, it must be writable by uid 991. Add files with `registry add -` or through a mounted volume, because `docker cp` cannot write into a read-only container.
