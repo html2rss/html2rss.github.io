@@ -57,6 +57,8 @@ Plain HTTP works on a LAN or tailnet. For public hosting, put a TLS proxy such a
 
 The Compose file publishes html2rss-web on `4000:4000` on all interfaces, so protect the instance with `HTML2RSS_ACCESS_TOKEN`. The browser service stays on the Compose network in the quickstart and on `127.0.0.1:4010` in production, never on all interfaces.
 
+The `html2rss-web` service runs with a read-only root filesystem, no Linux capabilities, `no-new-privileges` and a 16 MB in-memory `/tmp`. It writes only to `/tmp` and to the `feeds` volume at `/app/data/feeds`. If you mount your own feeds directory, it must be writable by uid 991. Add files with `registry add -` or through a mounted volume, because `docker cp` cannot write into a read-only container.
+
 To pin the version, set the web service's `image:` line to a release tag: `html2rss/web:1` follows major version 1, and full versions such as `html2rss/web:1.2.3` and commit SHAs are published too. See [Versioning and releases](/reference/web/releases/).
 
 ### Caches and reverse proxies
@@ -103,7 +105,7 @@ The production Compose file starts `html2rss/botasaurus-scrape-api` beside the w
 
 The image ships as the Docker Hub image `html2rss/botasaurus-scrape-api`. It is published after CI passes on `main`, with the tags `latest` and the full commit SHA. The Compose file uses `latest`; set the `image:` line to a SHA tag to pin it.
 
-For container hardening (read-only filesystem, capabilities, memory), see the [botasaurus-scrape-api README](https://github.com/html2rss/botasaurus-scrape-api#readme).
+For the hardening of this container (read-only filesystem, capabilities, memory), see the [botasaurus-scrape-api README](https://github.com/html2rss/botasaurus-scrape-api#readme).
 
 The service refuses non-http(s) URLs and private, loopback, link-local, multicast and reserved destinations. That includes redirects, sub-resources and websockets inside the browser. A request `proxy` must be `http://`. Host-level egress filtering of the container network is out of scope. Tuning variables are in [Environment variables](/reference/web/env-variables/#scraper-service).
 
