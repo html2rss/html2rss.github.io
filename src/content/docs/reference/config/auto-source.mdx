@@ -77,7 +77,7 @@ html2rss then filters the items before they reach the feed:
 
 ### Reading more than one page
 
-By default only the requested page is read. Set `max_pages` to follow the page's `rel=next` links. The count includes the first page.
+By default the requested page is read, plus one `rel=next` page when the first page keeps fewer than `limit` articles. Set `max_pages` to follow more `rel=next` links, or to `1` to read the first page only. The count includes the first page.
 
 <Code
   code={`
