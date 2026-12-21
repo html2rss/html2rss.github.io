@@ -36,6 +36,8 @@ A homepage often has few real items. When the first extraction is weak, html2rss
 - the page is not a blocked surface
 - the page produced fewer than three items, or looks like a weak surface (see [Why a page fails](#why-a-page-fails)), or at least half of its items came from a native feed
 
+When one of those holds, a page with fewer than 10 items gets the full search. A page with 10 or more items and none from the site's feed tries only the feed (one request). A page with 10 or more items, one of them from the feed, keeps its items and spends no request.
+
 html2rss then builds up to five same-site candidates: one feed, found from the page's advertised alternates or common feed paths, and up to four listing pages, found from navigation links, repeated link groups on the page and common listing paths such as news or blog. It fetches each, scores it (ten points per item, a bonus for a listing page, a penalty for items that cleanup rejects) and takes the best. The new URL sticks only if extracting from it yields items.
 
 By default the candidates must live under the entry URL's directory, so a section page such as `/politik/` never jumps to a site-wide feed. A root URL covers the whole site. The `section` or `site` scope and the probe count are the `entry_resolution` settings in [auto-source](/reference/config/auto-source/).

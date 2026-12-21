@@ -157,6 +157,7 @@ Because no remote network connection is established, `local_file` skips remote n
 Every strategy that makes network requests checks the requested URL against the guard before fetching. The default HTTPX transport also checks every redirect hop and filters the addresses a hostname resolves to. With `botasaurus`, the fetch happens inside the scrape API, which applies the same policy to every connection the browser or its HTTP client makes. That covers redirects, sub-resources, iframes, XHR/fetch and websockets. WebRTC is limited to proxied traffic, so a page cannot send UDP around the policy. A refused navigation or redirect fails the scrape with `403`. A refused sub-request is dropped, and the page still renders. `local_file` makes no network requests.
 
 - **Private networks are denied.** Local hostnames, loopback, link-local, private (RFC 1918), unique-local and multicast addresses fail with `RequestService::PrivateNetworkDenied`.
+- **A dead or mistyped host is not a denial.** A host name that cannot be looked up fails with `RequestService::UnresolvableHost` (`:unresolvable_host`) before any request is sent. It is not reported as a private-network refusal.
 - **Operators can allow private networks.** Only the operator can allow them, with `HTML2RSS_ALLOW_PRIVATE_NETWORKS`; no config key, CLI flag or MCP argument can. Cloud metadata endpoints such as `169.254.169.254` and `metadata.google.internal` stay denied. The Botasaurus scrape API keeps its own policy and still denies private targets. See [environment variables](/reference/web/env-variables/#html2rss_allow_private_networks).
 - **Embedded IPv4 addresses are checked.** An IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) is judged by the IPv4 address inside it. So are NAT64 (`64:ff9b::/96`) and 6to4 (`2002::/16`) addresses.
 - **Teredo and local-use NAT64 are denied.** The `2001::/32` and `64:ff9b:1::/48` prefixes are never reachable.
@@ -164,7 +165,7 @@ Every strategy that makes network requests checks the requested URL against the 
 - **Hosts are validated strictly.** An IPv4 literal with a leading zero (`01.2.3.4`), a numeric pseudo-host, or an IPv6 literal with a zone id is rejected as an invalid URL. A host whose last label is numeric or `0x…` but is not a canonical IP address is denied without a lookup. An `http(s)` URL without a host is invalid.
 - **Bad links are skipped.** A `javascript:` or `mailto:` pager link is not followed. A malformed link on a page is skipped, and the rest of the feed is still built.
 
-Rejected URLs raise `Html2rss::InvalidUrl`. Denied targets raise `PrivateNetworkDenied`, whose `kind` is `:private_network`. See [Ruby API: Error handling](/reference/ruby-api/#error-handling).
+Rejected URLs raise `Html2rss::InvalidUrl`. Denied targets raise `PrivateNetworkDenied`, whose `kind` is `:private_network`. A host that cannot be found raises `UnresolvableHost`, whose `kind` is `:unresolvable_host`. See [Ruby API: Error handling](/reference/ruby-api/#error-handling).
 
 ## Request structure
 
