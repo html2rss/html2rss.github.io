@@ -5,6 +5,8 @@ sidebar:
   order: 1
 ---
 
+In production you must set [`HTML2RSS_SECRET_KEY`](#html2rss_secret_key) and [`HEALTH_CHECK_TOKEN`](#health_check_token), and also [`HTML2RSS_ACCESS_TOKEN`](#html2rss_access_token) when [`AUTO_SOURCE_ENABLED`](#auto_source_enabled) is true. Every other variable is optional.
+
 Each variable has an anchor: its lowercase name, for example `/reference/web/env-variables/#html2rss_secret_key`.
 
 ## Rules
@@ -53,6 +55,7 @@ Each variable has an anchor: its lowercase name, for example `/reference/web/env
 | <code id="web_concurrency">WEB_CONCURRENCY</code>                 | `2`          | Web worker processes. Always `1` when `RACK_ENV=development`.                                                                                                                                                         |
 | <code id="request_timeout_seconds">REQUEST_TIMEOUT_SECONDS</code> | `55`         | Wall-clock limit for one web request, in seconds. See [Timeout chain](#timeout-chain).                                                                                                                                |
 | <code id="html2rss_feeds_dir">HTML2RSS_FEEDS_DIR</code>           | `data/feeds` | Directory of custom feeds (`<dir>/configs/**/*.yml`), written by `html2rss-web registry add` and by `apply` with `save` in the gem. The images use `/app/data/feeds`; the compose files mount a `feeds` volume there. |
+| <code id="bundle_user_home">BUNDLE_USER_HOME</code>               | none         | Only for a read-only container. The production Compose file sets it to `/tmp/bundler`, because the read-only root has no home for Bundler's cache. Without it the app still starts and logs a notice at boot.         |
 
 ## Fetching and Botasaurus
 

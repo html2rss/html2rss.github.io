@@ -59,6 +59,8 @@ The Compose file publishes html2rss-web on `4000:4000` on all interfaces, so pro
 
 The `html2rss-web` service runs with a read-only root filesystem, no Linux capabilities, `no-new-privileges` and a 16 MB in-memory `/tmp`. It writes only to `/tmp` and to the `feeds` volume at `/app/data/feeds`. If you mount your own feeds directory, it must be writable by uid 991. Add files with `registry add -` or through a mounted volume, because `docker cp` cannot write into a read-only container.
 
+If you maintain your own Compose file, mount a volume at `/app/data/feeds`. Without it, added feeds are lost when the container is recreated, and with `read_only: true` they cannot be saved at all.
+
 To pin the version, set the web service's `image:` line to a release tag: `html2rss/web:1` follows major version 1, and full versions such as `html2rss/web:1.2.3` and commit SHAs are published too. See [Versioning and releases](/reference/web/releases/).
 
 ### Caches and reverse proxies
