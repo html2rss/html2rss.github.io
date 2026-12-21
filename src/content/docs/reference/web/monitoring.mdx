@@ -61,6 +61,8 @@ html2rss-web, the html2rss gem and the scraper log separately. There is no OpenT
 | html2rss (gem)        | Plain text on stderr; level from [`LOG_LEVEL`](/reference/web/env-variables/#log_level) (default `warn`). Structured events are JSON lines with an `event_name`. Inside html2rss-web the gem's lines use web's JSON format |
 | botasaurus-scrape-api | Text by default. JSON, one object per line, only with `LOG_FORMAT=json`. Written to stderr                                                                                                                                 |
 
+Failures are logged at `warn` when the request was at fault (status below 500) and at `error` for server faults (500 and above). Logged paths, feed names, request IDs and user agents are cut at 300 characters and end with `...[truncated]`.
+
 Request IDs are per service:
 
 - html2rss-web takes the inbound `X-Request-Id` header, or generates one, logs it as `request_id` and echoes it in the `X-Request-Id` response header. Join web logs to your proxy access logs with it.

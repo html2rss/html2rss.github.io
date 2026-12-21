@@ -55,7 +55,7 @@ Created feeds need no header. The feed token in the URL authorizes the read, so 
 
 Without those fields the instance extracts items with [auto source](/how-it-works/auto-source/). The request needs [`AUTO_SOURCE_ENABLED`](/reference/web/env-variables/#auto_source_enabled). The instance fetches the page once before it answers, so a page that yields no items fails with `422` instead of returning a dead feed.
 
-The response carries `data.feed` with `public_url`, `json_public_url`, `feed_token`, `name`, `url` and timestamps. Subscribe to `public_url`. Opening it in a browser shows the [feed page](/reference/web/feed-page/).
+The response carries `data.feed` with `public_url`, `json_public_url`, `feed_token`, `name`, `url` and timestamps. Subscribe to `public_url`. Opening it in a browser shows the [feed page](/reference/web/feed-page/). It also carries `data.preview`, the items and quality checks that creating the feed already extracted, in the shape `POST /api/v1/feeds/preview` returns (each item adds an `excerpt`), so a client need not read the page or the feed again. Without Customize, or when the feed cache answered, it holds the items only.
 
 ## Customize endpoints
 
@@ -67,18 +67,19 @@ All three need a bearer token and [`CUSTOMIZE_ENABLED`](/reference/web/env-varia
 
 Failures return `{"success": false, "error": {...}}` with `code`, `message`, `kind`, `retryable`, `next_action` and `retry_action`. Branch on `code`.
 
-| Status | Code                                                                 | Meaning                                                                                     |
-| ------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| 400    | `BAD_REQUEST`                                                        | Invalid JSON, URL, selectors or options.                                                    |
-| 401    | `UNAUTHORIZED`                                                       | Missing or invalid token.                                                                   |
-| 403    | `FORBIDDEN`                                                          | URL not allowed for the account, Customize or auto source off, or a private network target. |
-| 404    | `NOT_FOUND`                                                          | Unknown route or feed.                                                                      |
-| 422    | `EXTRACTION_EMPTY`, `BLOCKED_SURFACE`, `FETCH_LIMIT_EXCEEDED`        | The page yielded no items, blocked the fetch, or exceeded size, redirect or request limits. |
-| 422    | `FEED_RECREATE_REQUIRED`                                             | A feed link with selectors predates Customize version 2. Recreate the feed.                 |
-| 429    | `TOO_MANY_REQUESTS`                                                  | Rate limit. Wait `Retry-After` seconds.                                                     |
-| 500    | `INTERNAL_SERVER_ERROR`                                              | Unexpected failure.                                                                         |
-| 502    | `UPSTREAM_ERROR`, `UPSTREAM_UNREACHABLE`                             | The target site answered unusably or not at all.                                            |
-| 503    | `SCRAPER_UNAVAILABLE`, `SCRAPER_UNCONFIGURED`, `SERVICE_UNAVAILABLE` | The scraper is down or not configured, or the instance is busy.                             |
-| 504    | `GATEWAY_TIMEOUT`                                                    | The target site was too slow.                                                               |
+| Status | Code                                                                 | Meaning                                                                                                       |
+| ------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 400    | `BAD_REQUEST`                                                        | Invalid JSON, URL, selectors or options, an incomplete request body, or a query string that cannot be parsed. |
+| 401    | `UNAUTHORIZED`                                                       | Missing or invalid token.                                                                                     |
+| 403    | `FORBIDDEN`                                                          | URL not allowed for the account, Customize or auto source off, or a private network target.                   |
+| 404    | `NOT_FOUND`                                                          | Unknown route or feed.                                                                                        |
+| 422    | `EXTRACTION_EMPTY`, `BLOCKED_SURFACE`, `FETCH_LIMIT_EXCEEDED`        | The page yielded no items, blocked the fetch, or exceeded size, redirect or request limits.                   |
+| 422    | `UNRESOLVABLE_HOST`                                                  | That address could not be found. Check it for typos, or try again later. Not cached, not retried.             |
+| 422    | `FEED_RECREATE_REQUIRED`                                             | A feed link with selectors predates Customize version 2. Recreate the feed.                                   |
+| 429    | `TOO_MANY_REQUESTS`                                                  | Rate limit. Wait `Retry-After` seconds.                                                                       |
+| 500    | `INTERNAL_SERVER_ERROR`                                              | Unexpected failure.                                                                                           |
+| 502    | `UPSTREAM_ERROR`, `UPSTREAM_UNREACHABLE`                             | The target site answered unusably or not at all.                                                              |
+| 503    | `SCRAPER_UNAVAILABLE`, `SCRAPER_UNCONFIGURED`, `SERVICE_UNAVAILABLE` | The scraper is down or not configured, or the instance is busy.                                               |
+| 504    | `GATEWAY_TIMEOUT`                                                    | The target site was too slow.                                                                                 |
 
 Rate limits and `Retry-After` values are in [Environment variables](/reference/web/env-variables/#limits-and-caching).

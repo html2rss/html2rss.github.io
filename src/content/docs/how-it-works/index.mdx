@@ -25,7 +25,7 @@ The request strategy decides how the page is fetched. The default is `auto`. See
 
 With `auto`, html2rss fetches the page with plain HTTP first. It moves to the Botasaurus browser service when the plain fetch raises a retryable error (a blocked surface or a timeout) or yields zero items. The URL of the service comes from `BOTASAURUS_SCRAPER_URL`; see [environment variables](/reference/web/env-variables/).
 
-Some failures do not move on. A private-network target, an unsupported URL scheme, an oversized response, an exhausted request budget and a plain `404` entry status stop the run at once, because a browser would get the same answer.
+Some failures do not move on. A private-network target, an address that cannot be found, an unsupported URL scheme, an oversized response, an exhausted request budget and a plain `404` entry status stop the run at once, because a browser would get the same answer.
 
 Without `BOTASAURUS_SCRAPER_URL`, `auto` has nothing to move to. A page that needs rendering ends with no items, and the error tells you to configure the browser service. Pages that need it: [sites that need a browser](/guides/sites-that-need-a-browser/).
 
@@ -76,6 +76,6 @@ The web app caches rendered feeds in process memory, keyed by feed, and serves r
 - Responses carry `Cache-Control: max-age` with the same lifetime, so a reverse proxy or a feed reader may hold the feed that long too. See [caches and reverse proxies](/guides/deploy/#caches-and-reverse-proxies).
 - Failures are not cached, except an empty extraction on a listing page and a blocked site, which are cached so a dead page is not refetched on every poll. A client-rendered shell is never cached.
 
-A changed site shows up in your reader after the cache expires, after the reader polls again, and only if the site's own page already shows the change. Customize previews reuse fetched pages for five minutes while you iterate on one page.
+A changed site shows up in your reader after the cache expires, after the reader polls again, and only if the site's own page already shows the change. Creating a feed and Customize previews reuse fetched pages for five minutes while you iterate on one page.
 
 Health and logs: [monitoring](/reference/web/monitoring/).
