@@ -19,7 +19,7 @@ import { Code } from "@astrojs/starlight/components";
 
 The app works over plain `http://<lan-ip>:4000`. It sends `Strict-Transport-Security` and upgrades insecure requests only when a request arrives over HTTPS. Browsers do not offer the clipboard API on plain HTTP, so paste the URL with the keyboard.
 
-A feed for a page on a private address, such as `http://192.168.1.10/news`, fails with `403`. To allow it, see [`HTML2RSS_ALLOW_PRIVATE_NETWORKS`](/reference/web/env-variables/#html2rss_allow_private_networks) and the [network safeguards](/reference/config/strategy/#network-safeguards).
+A feed for a page on a private address, such as `http://192.168.1.10/news`, fails with `403`. A mistyped or dead address is not reported this way: it fails with `422` and `UNRESOLVABLE_HOST`. To allow a private address, see [`HTML2RSS_ALLOW_PRIVATE_NETWORKS`](/reference/web/env-variables/#html2rss_allow_private_networks) and the [network safeguards](/reference/config/strategy/#network-safeguards).
 
 ### Errors when creating a feed
 
@@ -27,7 +27,7 @@ Status and code meanings: [HTTP API errors](/reference/web/api/#errors). Fixes:
 
 - **401:** enter the value of `HTML2RSS_ACCESS_TOKEN`.
 - **403:** read the message. Turn on `AUTO_SOURCE_ENABLED`, use a URL the account allows (`allowed_urls`), enable [`CUSTOMIZE_ENABLED`](/reference/web/env-variables/#customize_enabled) when the request carries selectors or options, or see the private-network note above.
-- **422:** try another URL, or see [Sites that need a browser](/guides/sites-that-need-a-browser/).
+- **422:** with `UNRESOLVABLE_HOST`, check the address for typos, or try again later; a retry in the same minute does not help. Otherwise try another URL, or see [Sites that need a browser](/guides/sites-that-need-a-browser/).
 - **429:** wait the seconds in the `Retry-After` header, or raise `RATE_LIMIT_MAX_REQUESTS`.
 - **502:** check the URL, or retry later.
 - **503:** wait for `Retry-After`. With `SCRAPER_UNCONFIGURED`, the instance has no browser service and a retry does not help.
