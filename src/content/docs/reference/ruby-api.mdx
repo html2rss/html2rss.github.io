@@ -113,6 +113,10 @@ Options:
 
 `Test::Result` has `success`, `item_count`, `sample_items`, `items` (title, url, published_at, description, image, categories), `channel_title`, `channel_url`, `strategy_used`, `duration_seconds`, `validation_issues`, `error_message`, `failure_kind`, `rss`, `quality_report` and `enhance_compare`. `to_h` is the stable wire hash. On a schema failure, `validation_issues` holds the same `ValidationIssue` list as `validate`.
 
+The in-process readers `response_body`, `error` and `feed_result` (the `FeedResult` of the same extraction, set exactly when `rss` is) are not part of `to_h`.
+
+`Html2rss.test` also takes `probe_native_feed:` (default `true`). Set it to `false` to skip the native-feed discovery requests, so the run makes the requests `Html2rss.feed_result` makes and the quality report carries no `native_feed` or `native_feed_present` warning. The CLI and MCP do not expose it.
+
 <Code
   code={`
   result = Html2rss.test(config, min_items: 3, strict_quality: true, sample_limit: 5)
@@ -340,18 +344,18 @@ Every error html2rss raises on purpose is an `Html2rss::Error`. Rescue that clas
   lang="ruby"
 />
 
-| Member         | Meaning                                                                                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `#kind`        | Stable failure class: `:timeout`, `:blocked`, `:private_network`, `:connection`, `:scraper_unavailable`, `:upstream_status`, `:invalid_url`, `:config`, `:budget`, `:empty`, `:environment` or `:other` |
-| `#retryable?`  | `true` only for `:timeout`, `:connection` and `:scraper_unavailable`. Other kinds fail the same way again                                                                                               |
-| `#diagnostics` | Sparse telemetry Hash (strategy attempts, transport metadata, timeout phase, surface category) when known                                                                                               |
+| Member         | Meaning                                                                                                                                                                                                                       |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#kind`        | Stable failure class: `:timeout`, `:blocked`, `:private_network`, `:unresolvable_host`, `:connection`, `:scraper_unavailable`, `:upstream_status`, `:invalid_url`, `:config`, `:budget`, `:empty`, `:environment` or `:other` |
+| `#retryable?`  | `true` only for `:timeout`, `:connection` and `:scraper_unavailable`. Other kinds fail the same way again                                                                                                                     |
+| `#diagnostics` | Sparse telemetry Hash (strategy attempts, transport metadata, timeout phase, surface category) when known                                                                                                                     |
 
 Branch on `#kind` and `#retryable?` instead of on class names.
 
 Every error belongs to one category, so you can rescue by what to do next:
 
 - `Html2rss::ConfigError` (`:config`): your config, option, selector or URL is wrong. Fix the input. `Html2rss::InvalidUrl` (`:invalid_url`) and `Html2rss::InvalidOption` are subclasses.
-- `Html2rss::FetchError`: fetching failed. `kind` says how: `:timeout`, `:connection`, `:upstream_status`, `:budget` or `:scraper_unavailable`.
+- `Html2rss::FetchError`: fetching failed. `kind` says how: `:timeout`, `:connection`, `:unresolvable_host`, `:upstream_status`, `:budget` or `:scraper_unavailable`.
 - `Html2rss::BlockedError` (`:blocked`): the site or the request policy refused the fetch. A denied private target has the kind `:private_network`.
 - `Html2rss::EnvironmentError` (`:environment`): the deployment lacks something, such as `BOTASAURUS_SCRAPER_URL` or `HTML2RSS_FEEDS_DIR`.
 - `Html2rss::NoItemsError` (`:empty`): the page was fetched but no items could be extracted. `attempts` lists each try, and `dom_outline` lists the page's repeated containers.
@@ -359,6 +363,7 @@ Every error belongs to one category, so you can rescue by what to do next:
 Classes you will meet:
 
 - `Html2rss::RequestService::PrivateNetworkDenied`: the target is a private or local address. See [Network safeguards](/reference/config/strategy/#network-safeguards).
+- `Html2rss::RequestService::UnresolvableHost` (`:unresolvable_host`, or `:connection` where the system resolver reports a temporary failure): the host name does not exist or could not be looked up. No request is sent. The message is "The address X could not be found. Check it for typos, or try again later." Under a fiber scheduler, such as html2rss-web on Falcon, every failed lookup is `:unresolvable_host`, so "not found" is not proof the name does not exist.
 - `Html2rss::RequestService::RequestTimedOut`: `kind` is `:timeout`. It may carry `timeout_phase`.
 - `Html2rss::RequestService::BotasaurusConnectionFailed`: the scrape API is unreachable. `kind` is `:scraper_unavailable`.
 - `Html2rss::ContractError`: a programmer error. Something was built from wrong parts, or a component broke its contract. It is a subclass of `Html2rss::Error`, but html2rss never swallows it in its own broad rescues. Fix the code rather than retrying.

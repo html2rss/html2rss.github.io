@@ -102,6 +102,7 @@ Check that the selector for the missing part is relative to `items.selector` and
 - **`time_zone`:** use an identifier from the tz database in its exact case; `utc` fails.
 - **`UnsupportedResponseContentType`:** the response's `Content-Type` is not HTML, a feed or JSON, or it labels HTML as something else (for example `application/xml`). html2rss trusts the header and has no override. See [Response types](/reference/config/strategy/#response-types).
 - **`PrivateNetworkDenied`:** the URL is a local or private address. See [Network safeguards](/reference/config/strategy/#network-safeguards).
+- **`UnresolvableHost`:** the host name does not exist or could not be looked up, so no request was sent. Check the address for typos, or try again later. This is not a private-network denial. See [Ruby API: Error handling](/reference/ruby-api/#error-handling).
 - **`Url::InvalidUrlError`:** the URL is malformed, for example an IPv4 host with leading zeros (`01.2.3.4`) or an IPv6 host with a zone id.
 
 `error.kind` and `error.retryable?` tell a script whether a retry helps. See [Ruby API: Error handling](/reference/ruby-api/#error-handling).
