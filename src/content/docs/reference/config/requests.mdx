@@ -51,6 +51,17 @@ import { Code } from "@astrojs/starlight/components";
 
 Without `request.max_requests`, html2rss reserves the slots the config needs (the page, extra pages, enabled `auto_source` follow-ups, entry probes, fallback steps, a meta-refresh follow), at least `1` and never more than `10`. The CLI `--max-requests` flag and the Ruby `max_requests:` option set the budget explicitly; `Html2rss.scrape` without that option sets `4`.
 
+### URL handling
+
+Everywhere html2rss parses or builds a URL (requests, redirects, feed links, query strings, GUIDs), it uses the WHATWG URL Standard, as browsers do. Private addresses are refused as before.
+
+- A redirect's `Location` header is resolved against the current URL, so relative and protocol-relative targets work as in a browser.
+- Query strings keep their encoding: `%7E` and `%2F` stay as written, and a literal `\` is not rewritten. Query values that html2rss builds percent-encode everything except unreserved characters, so `a,b` becomes `a%2Cb`.
+- A trailing dot in a host is kept. `example.com.` is a different origin from `example.com`.
+- Octal and hex IPv4 hosts are written in canonical dotted form.
+- Host-less `http` and `https` forms such as `http:///a` resolve as the standard says.
+- Default feed ids and item GUIDs do not change.
+
 ### Meta refresh
 
 A meta-refresh follow uses one request slot. The default budget reserves it; with an explicit `request.max_requests` it still counts against the budget.

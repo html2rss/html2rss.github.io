@@ -277,11 +277,14 @@ Available options:
 - `--params`: Dynamic parameters as key-value pairs (e.g. `--params id:42 section:news`).
 - `--min-items`: Minimum number of articles needed to pass (default: `1`).
 - `--strict-quality`: Fail when the ship-quality audit thresholds are exceeded. Without it, quality findings are warnings.
+
 - `--compare-enhance`: Also compare extraction with `enhance` on and off. Diagnostic only; it never changes the result.
 - `--strategy`: Request strategy override (see [Strategies](#strategies)).
 - `--json`: Print the test outcome as JSON.
 - `--xml`: Print the RSS XML after the summary on success.
 - `--quiet` / `-q`: Print nothing on success. On failure, print the error to stderr.
+
+With `--json`, configs that use only `auto_source` also carry `quality_report.rating` (`ok` or `poor`) and `rating_reasons`; see [Automatic feed rating](/reference/config/auto-source/#automatic-feed-rating).
 
 When the config comes from piped stdin and stdout is not a terminal, `test` echoes the config to stdout on success. That lets you chain `capture | test | apply`.
 
