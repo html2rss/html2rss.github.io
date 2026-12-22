@@ -78,6 +78,15 @@ html2rss then filters the items before they reach the feed:
 - **Menu links are no items.** Links inside a `nav` or `menu` are dropped, unless they show a date or are more than half of the items found.
 - **Other drops.** Sponsored items, links to other domains, untitled items, titles under three words and junk titles are dropped. `keep_sponsored` and `keep_different_domain` in [Cleanup Options](#cleanup-options) opt out of the first two. `--explain` shows the counts.
 
+### Automatic feed rating
+
+A config that uses only `auto_source` (no `selectors`) gets a rating in the `test` and `apply` quality report: `quality_report.rating` is `ok` or `poor`, with `rating_reasons` that say why. Configs with `selectors` are not rated, and `rating` is absent. The rating is advice, not a gate.
+
+| Reason                 | Meaning                                                                                       |
+| :--------------------- | :-------------------------------------------------------------------------------------------- |
+| `sparse`               | Fewer than 5 items.                                                                           |
+| `undated_short_titles` | Most items have no date, and most titles are thin or the median title is under 15 characters. |
+
 ### Reading more than one page
 
 By default the requested page is read, plus one `rel=next` page when the first page keeps fewer than `limit` articles. Set `max_pages` to follow more `rel=next` links, or to `1` to read the first page only. The count includes the first page.
