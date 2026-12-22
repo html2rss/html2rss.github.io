@@ -80,12 +80,12 @@ html2rss then filters the items before they reach the feed:
 
 ### Automatic feed rating
 
-A config that uses only `auto_source` (no `selectors`) gets a rating in the `test` and `apply` quality report: `quality_report.rating` is `ok` or `poor`, with `rating_reasons` that say why. Configs with `selectors` are not rated, and `rating` is absent. The rating is advice, not a gate.
+A config that uses only `auto_source` (no `selectors`) gets a rating in the `test` and `apply` quality report: `quality_report.rating` is `ok` or `poor`, with `rating_reasons` that say why. Configs with `selectors` are not rated, even when `auto_source` is also set, and `rating` is absent. The rating is advice, not a gate.
 
-| Reason                 | Meaning                                                                                       |
-| :--------------------- | :-------------------------------------------------------------------------------------------- |
-| `sparse`               | Fewer than 5 items.                                                                           |
-| `undated_short_titles` | Most items have no date, and most titles are thin or the median title is under 15 characters. |
+| Reason                 | Meaning                                                                                                             |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| `sparse`               | Fewer than 5 items.                                                                                                 |
+| `undated_short_titles` | Most items have no date, and either most titles are very short or junk, or the median title is under 15 characters. |
 
 ### Reading more than one page
 

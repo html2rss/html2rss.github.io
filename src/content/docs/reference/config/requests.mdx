@@ -53,7 +53,7 @@ Without `request.max_requests`, html2rss reserves the slots the config needs (th
 
 ### URL handling
 
-html2rss parses and resolves URLs with the WHATWG URL Standard, as browsers do. Private addresses are refused as before.
+Everywhere html2rss parses or builds a URL (requests, redirects, feed links, query strings, GUIDs), it uses the WHATWG URL Standard, as browsers do. Private addresses are refused as before.
 
 - A redirect's `Location` header is resolved against the current URL, so relative and protocol-relative targets work as in a browser.
 - Query strings keep their encoding: `%7E` and `%2F` stay as written, and a literal `\` is not rewritten. Query values that html2rss builds percent-encode everything except unreserved characters, so `a,b` becomes `a%2Cb`.
