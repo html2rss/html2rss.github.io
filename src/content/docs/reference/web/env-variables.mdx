@@ -92,6 +92,16 @@ The scraper must run out of budget before the web tier gives up. The defaults sa
 | <code id="tls_key_path">TLS_KEY_PATH</code>                 | none    | Private key file for the certificate.                                                                                                                                                       |
 | <code id="tls_verify_peer">TLS_VERIFY_PEER</code>           | `false` | The container health check verifies the certificate only when this is exactly `true`.                                                                                                       |
 
+### Compose file
+
+The production `docker-compose.yml` reads these; the app does not. See [Public HTTPS](/guides/deploy/#public-https).
+
+| Name                                                | Default     | Effect                                                                                       |
+| --------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
+| <code id="compose_profiles">COMPOSE_PROFILES</code> | none        | `https` starts the bundled Caddy on ports 80 and 443.                                        |
+| <code id="caddy_host">CADDY_HOST</code>             | `localhost` | Domain Caddy serves and gets a certificate for. `localhost` gets a self-signed one.          |
+| <code id="html2rss_publish">HTML2RSS_PUBLISH</code> | `4000`      | Host port, or `address:port`, for plain HTTP. `127.0.0.1:4000` limits it to the host itself. |
+
 ## Monitoring and release metadata
 
 | Name                                                          | Default   | Effect                                                                                                                                   |

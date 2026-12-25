@@ -116,10 +116,10 @@ describe('real docs collection', () => {
 
 describe('mdxToMarkdown DockerComposeSnippet', () => {
   it('renders the variant as an indented yaml fence', () => {
-    const out = mdxToMarkdown('- Run:\n  <DockerComposeSnippet variant="productionCaddy" />\n- Next');
+    const out = mdxToMarkdown('- Run:\n  <DockerComposeSnippet variant="secure" />\n- Next');
     expect(out).toMatch(/^- Run:\n {2}```yaml\n {2}services:/);
-    expect(out).toContain('caddy:2-alpine');
-    expect(out).toContain('reverse-proxy');
+    expect(out).toContain('html2rss/web:1');
+    expect(out).toContain('html2rss/botasaurus-scrape-api:latest');
     expect(out).toContain('  ```\n- Next');
   });
   it('throws on an unknown variant', () => {
