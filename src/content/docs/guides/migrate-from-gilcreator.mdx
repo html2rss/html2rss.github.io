@@ -31,9 +31,9 @@ The `gilcreator/html2rss-web` image gets no more updates. Switch to `html2rss/we
 
 ## Switch
 
-1. Download the production compose file and env template into a new folder, then fill in the secrets as in [Deploy to production](/guides/deploy/#production-compose).
-2. Mount your existing `feeds.yml` in the `html2rss-web` service, as in the diff below.
-3. Stop the old container and start the new stack:
+1. Run the setup command from [Deploy to production](/guides/deploy/#set-up). It starts the new instance on port 4000, next to the old one.
+2. In the new `docker-compose.yml`, mount your existing `feeds.yml` in the `html2rss-web` service, as in the diff below.
+3. Stop the old container and apply the change:
 
 <Code
   code={`

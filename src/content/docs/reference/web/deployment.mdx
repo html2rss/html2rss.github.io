@@ -1,0 +1,50 @@
+---
+title: Deployment details
+description: "Reverse proxies, caches, container hardening and the browser service of an html2rss-web instance."
+sidebar:
+  order: 6
+---
+
+import { Code } from "@astrojs/starlight/components";
+
+Background for the [production setup](/guides/deploy/). You need this page when you run your own reverse proxy or maintain your own Compose file.
+
+## Your own reverse proxy
+
+Leave `COMPOSE_PROFILES` out of `.env` and point your proxy at port 4000. Set [`HTML2RSS_PUBLISH=127.0.0.1:4000`](/reference/web/env-variables/#html2rss_publish) when the proxy runs on the same host.
+
+The proxy must send `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`: html2rss-web reads the client address (used for rate limiting), host and scheme from them and does not consult the `Forwarded` header.
+
+The app sets HSTS and the CSP `upgrade-insecure-requests` directive only when the request is HTTPS, including behind a proxy that sends `X-Forwarded-Proto: https`.
+
+## Caches and reverse proxies
+
+Browsers that open a feed URL are redirected to the [feed page](/reference/web/feed-page/), while feed readers and `curl` get the feed. Feed responses therefore send `Vary: Sec-Fetch-Dest, Sec-Fetch-Mode`. A cache or reverse proxy in front of html2rss-web must honor `Vary` or pass these request headers through, or a browser can receive cached feed bytes (or a reader the cached redirect). Caddy's `reverse_proxy` caches nothing and forwards these headers, so the bundled Caddy needs no change; only a caching layer (a CDN, nginx `proxy_cache`) must vary on them.
+
+## Ports and access
+
+By default the Compose file publishes html2rss-web on port 4000 on all interfaces. The browser service stays on the Compose network in the quickstart and on `127.0.0.1:4010` in production, never on all interfaces.
+
+The access token locks feed creation. Feeds you add with `registry add` and the Feed Directory feeds (`/<name>.rss`) open without it. Never use the quickstart on a shared network: its access token is public.
+
+## Container hardening
+
+The `html2rss-web` service runs with a read-only root filesystem, no Linux capabilities, `no-new-privileges` and a 16 MB in-memory `/tmp`. It writes only to `/tmp` and to the `feeds` volume at `/app/data/feeds`. If you mount your own feeds directory, it must be writable by uid 991. Add files with `registry add -` or through a mounted volume, because `docker cp` cannot write into a read-only container.
+
+## Your own Compose file
+
+- Mount a volume at `/app/data/feeds`. Without it, added feeds are lost when the container is recreated, and with `read_only: true` they cannot be saved at all.
+- Set `AUTO_SOURCE_ENABLED=true` so that pasting a page URL creates a feed. The app defaults it to `false` in production.
+- Settings such as accounts, headers and stylesheets live in `config/config.yml`. Bind-mount your file at `/app/config/config.yml` to use it. The production Compose file has the commented lines.
+
+## Browser service (Botasaurus)
+
+The production Compose file starts `html2rss/botasaurus-scrape-api` beside the web app and sets `BOTASAURUS_SCRAPER_URL=http://botasaurus:4010`. html2rss-web uses it under `strategy: auto` when a plain fetch finds no items, so JavaScript-rendered pages work without feed changes. See [Sites that need a browser](/guides/sites-that-need-a-browser/).
+
+The image ships as the Docker Hub image `html2rss/botasaurus-scrape-api`. It is published after CI passes on `main`, with the tags `latest` and the full commit SHA. The Compose file uses `latest`; set the `image:` line to a SHA tag to pin it.
+
+For the hardening of this container (read-only filesystem, capabilities, memory), see the [botasaurus-scrape-api README](https://github.com/html2rss/botasaurus-scrape-api#readme).
+
+The service refuses non-http(s) URLs and private, loopback, link-local, multicast and reserved destinations. That includes redirects, sub-resources and websockets inside the browser. A request `proxy` must be `http://`. Host-level egress filtering of the container network is out of scope. Tuning variables are in [Environment variables](/reference/web/env-variables/#scraper-service).
+
+To render through Firefox instead, see [Camoucat engine](/reference/web/camoucat/).
