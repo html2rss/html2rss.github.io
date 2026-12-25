@@ -1,0 +1,132 @@
+---
+title: Environment variables
+description: "Every environment variable html2rss-web reads: defaults, effects and boot rules."
+sidebar:
+  order: 1
+---
+
+In production you must set [`HTML2RSS_SECRET_KEY`](#html2rss_secret_key) and [`HEALTH_CHECK_TOKEN`](#health_check_token), and also [`HTML2RSS_ACCESS_TOKEN`](#html2rss_access_token) when [`AUTO_SOURCE_ENABLED`](#auto_source_enabled) is true. Every other variable is optional.
+
+Each variable has an anchor: its lowercase name, for example `/reference/web/env-variables/#html2rss_secret_key`.
+
+## Rules
+
+- **Managed prefixes.** `AUTO_SOURCE_`, `CONFIG_CATALOG_`, `CUSTOMIZE_`, `FEEDS_CACHE_`, `RATE_LIMIT_` and `RETRY_AFTER_` belong to html2rss-web. Boot fails with `Unknown feature flags` when the environment holds a key with one of these prefixes that is not listed below.
+- **Booleans.** A managed flag is true when its trimmed, case-insensitive value is `true`. Any other value, including `1` and `yes`, is false. [`HTML2RSS_ALLOW_PRIVATE_NETWORKS`](#html2rss_allow_private_networks) accepts `1` or `true`; [`TLS_VERIFY_PEER`](#tls_verify_peer) accepts only `true`.
+- **Integers.** A managed integer flag that is not an integer, or is below `1`, fails boot.
+- **Production.** An unset `RACK_ENV` reads as `production`. In production, boot fails when:
+  - `HTML2RSS_SECRET_KEY` is missing or shorter than 32 characters.
+  - Any account token is shorter than 16 characters or empty. That covers `HTML2RSS_ACCESS_TOKEN` and `HEALTH_CHECK_TOKEN`.
+  - `HEALTH_CHECK_TOKEN` is a `CHANGE_ME…` placeholder.
+  - `HTML2RSS_ACCESS_TOKEN` is unset or a `CHANGE_ME…` placeholder while [`AUTO_SOURCE_ENABLED`](#auto_source_enabled) is true.
+
+## Required in production
+
+| Name                                                          | Default                               | Effect                                                                                                                      |
+| ------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| <code id="html2rss_secret_key">HTML2RSS_SECRET_KEY</code>     | development and test: a fixed dev key | Signs feed tokens. At least 32 characters in production. Generate one with `openssl rand -hex 32`.                          |
+| <code id="html2rss_access_token">HTML2RSS_ACCESS_TOKEN</code> | none                                  | Token of the `admin` account. You paste it into the web UI, and it authorizes `POST /api/v1/feeds`. At least 16 characters. |
+| <code id="health_check_token">HEALTH_CHECK_TOKEN</code>       | none                                  | Bearer token for `GET /api/v1/health`. At least 16 characters. See [Monitoring](/reference/web/monitoring/).                |
+| <code id="rack_env">RACK_ENV</code>                           | `production` when unset               | `development` and `test` relax the production checks above and turn on the development defaults of the flags below.         |
+
+## Feature flags
+
+| Name                                                            | Default                                      | Effect                                                                                                                                                                                        |
+| --------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <code id="auto_source_enabled">AUTO_SOURCE_ENABLED</code>       | `true` in development and test, else `false` | Enables feed creation from a page URL. Off: `POST /api/v1/feeds`, `/feeds/preview` and `/feeds/suggestions` return `403`, and token feeds stop rendering. The compose files set it to `true`. |
+| <code id="customize_enabled">CUSTOMIZE_ENABLED</code>           | `true` in development and test, else `false` | Lets token holders sign selectors, filters, channel options and a `strategy` into feeds. Off: those requests return `403`, and existing feed tokens that carry them stop rendering.           |
+| <code id="config_catalog_enabled">CONFIG_CATALOG_ENABLED</code> | `true`                                       | Serves the Feed Directory at `GET /api/v1/configs`. Off: it returns `404` with `catalog_disabled`.                                                                                            |
+
+## Limits and caching
+
+| Name                                                                      | Default                 | Effect                                                                                                        |
+| ------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| <code id="feeds_cache_max_size">FEEDS_CACHE_MAX_SIZE</code>               | `500`                   | Feeds kept in the in-memory cache before eviction. Integer, at least `1`.                                     |
+| <code id="rate_limit_enabled">RATE_LIMIT_ENABLED</code>                   | `true`, `false` in test | Per-client-IP rate limiting. The start page, assets and health endpoints are exempt.                          |
+| <code id="rate_limit_max_requests">RATE_LIMIT_MAX_REQUESTS</code>         | `60`                    | Requests per IP per window. A request that fetches a live page (feed create, preview, suggestions) costs `5`. |
+| <code id="rate_limit_window_seconds">RATE_LIMIT_WINDOW_SECONDS</code>     | `60`                    | Window length in seconds. Also the `Retry-After` value on `429`.                                              |
+| <code id="retry_after_timeout_seconds">RETRY_AFTER_TIMEOUT_SECONDS</code> | `300`                   | `Retry-After` value in seconds on `503` and `504` responses.                                                  |
+
+## Server and storage
+
+| Name                                                              | Default      | Effect                                                                                                                                                                                                                |
+| ----------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <code id="port">PORT</code>                                       | `4000`       | Listen port.                                                                                                                                                                                                          |
+| <code id="web_concurrency">WEB_CONCURRENCY</code>                 | `2`          | Web worker processes. Always `1` when `RACK_ENV=development`.                                                                                                                                                         |
+| <code id="request_timeout_seconds">REQUEST_TIMEOUT_SECONDS</code> | `55`         | Wall-clock limit for one web request, in seconds. See [Timeout chain](#timeout-chain).                                                                                                                                |
+| <code id="html2rss_feeds_dir">HTML2RSS_FEEDS_DIR</code>           | `data/feeds` | Directory of custom feeds (`<dir>/configs/**/*.yml`), written by `html2rss-web registry add` and by `apply` with `save` in the gem. The images use `/app/data/feeds`; the compose files mount a `feeds` volume there. |
+| <code id="bundle_user_home">BUNDLE_USER_HOME</code>               | none         | Only for a read-only container. The production Compose file sets it to `/tmp/bundler`, because the read-only root has no home for Bundler's cache. Without it the app still starts and logs a notice at boot.         |
+
+## Fetching and Botasaurus
+
+| Name                                                                                            | Default                          | Effect                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <code id="botasaurus_scraper_url">BOTASAURUS_SCRAPER_URL</code>                                 | none                             | Base URL of the botasaurus-scrape-api service, for example `http://botasaurus:4010`. Required by the `botasaurus` strategy and the browser step of `auto`; without it, those fetches fail as unconfigured. |
+| <code id="botasaurus_scrape_timeout_seconds">BOTASAURUS_SCRAPE_TIMEOUT_SECONDS</code>           | `45`                             | Client cap in seconds for one `POST /scrape` call. Match the scraper's `SCRAPE_TIMEOUT_SECONDS`.                                                                                                           |
+| <code id="botasaurus_scrape_work_timeout_seconds">BOTASAURUS_SCRAPE_WORK_TIMEOUT_SECONDS</code> | `30`                             | Upper bound for `wait_timeout_seconds` in a feed config. Match the scraper's `SCRAPE_WORK_TIMEOUT_SECONDS`.                                                                                                |
+| <code id="botasaurus_cookie_ttl_seconds">BOTASAURUS_COOKIE_TTL_SECONDS</code>                   | `1800`                           | Seconds the scraper's clearance cookies are replayed. `0` disables replay.                                                                                                                                 |
+| <code id="botasaurus_cookie_replay_max_blocks">BOTASAURUS_COOKIE_REPLAY_MAX_BLOCKS</code>       | `3`                              | Consecutive blocked replays before replay stops for that site until the cookie TTL ends.                                                                                                                   |
+| <code id="botasaurus_cookie_holdout_rate">BOTASAURUS_COOKIE_HOLDOUT_RATE</code>                 | `0.1`                            | Share of replayable requests that skip replay on purpose, so the effect stays measurable.                                                                                                                  |
+| <code id="html2rss_connect_timeout_seconds">HTML2RSS_CONNECT_TIMEOUT_SECONDS</code>             | `5`                              | Connect timeout in seconds for page fetches.                                                                                                                                                               |
+| <code id="html2rss_read_timeout_seconds">HTML2RSS_READ_TIMEOUT_SECONDS</code>                   | `10`                             | Read timeout in seconds for page fetches.                                                                                                                                                                  |
+| <code id="html2rss_total_timeout_seconds">HTML2RSS_TOTAL_TIMEOUT_SECONDS</code>                 | `30`; the compose files set `50` | Time budget in seconds for fetching and extracting one feed.                                                                                                                                               |
+| <code id="html2rss_allow_private_networks">HTML2RSS_ALLOW_PRIVATE_NETWORKS</code>               | unset                            | `1` or `true` lets feeds fetch private, loopback and link-local addresses such as LAN hosts. Cloud metadata endpoints stay denied. Otherwise they return `403`.                                            |
+
+### Timeout chain
+
+The scraper must run out of budget before the web tier gives up. The defaults satisfy scrape total (45) ≤ feed build (50) ≤ web request (55):
+
+1. `SCRAPE_TIMEOUT_SECONDS` on the scraper, `45`: queue, boot, navigate, wait.
+2. `SCRAPE_WORK_TIMEOUT_SECONDS` on the scraper, `30`: navigate, selector wait and scroll after the browser is ready.
+3. `BOTASAURUS_SCRAPE_TIMEOUT_SECONDS`, `45`.
+4. `HTML2RSS_TOTAL_TIMEOUT_SECONDS`, `50` in the compose files.
+5. `REQUEST_TIMEOUT_SECONDS`, `55`.
+
+`wait_timeout_seconds` in a feed config runs from `1` to the work budget. Set `SCRAPE_*` on the scraper and `BOTASAURUS_SCRAPE_*` on html2rss-web to the same values when you change them.
+
+## TLS
+
+| Name                                                        | Default | Effect                                                                                                                                                                                      |
+| ----------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <code id="tls_certificate_path">TLS_CERTIFICATE_PATH</code> | none    | Certificate file. html2rss-web serves HTTPS (TLS 1.2 or newer) only when both paths are set and both files exist. Otherwise it serves plain HTTP; terminate TLS in a reverse proxy instead. |
+| <code id="tls_key_path">TLS_KEY_PATH</code>                 | none    | Private key file for the certificate.                                                                                                                                                       |
+| <code id="tls_verify_peer">TLS_VERIFY_PEER</code>           | `false` | The container health check verifies the certificate only when this is exactly `true`.                                                                                                       |
+
+## Monitoring and release metadata
+
+| Name                                                          | Default   | Effect                                                                                                                                   |
+| ------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| <code id="build_tag">BUILD_TAG</code>                         | `unknown` | Release version. It appears in the startup log and the Sentry release. Published images set it; the compose files default it to `local`. |
+| <code id="git_sha">GIT_SHA</code>                             | `unknown` | Deployed commit. Same use as `BUILD_TAG`. Published images set it.                                                                       |
+| <code id="sentry_dsn">SENTRY_DSN</code>                       | none      | Enables Sentry error reporting for html2rss-web. Use a different project from the scraper.                                               |
+| <code id="botasaurus_sentry_dsn">BOTASAURUS_SENTRY_DSN</code> | none      | Read by `docker-compose.yml` only and passed to the scraper as its own `SENTRY_DSN`. It never falls back to `SENTRY_DSN`.                |
+| <code id="log_level">LOG_LEVEL</code>                         | `warn`    | Log level of the html2rss gem inside html2rss-web.                                                                                       |
+
+## Scraper service
+
+Set these on the botasaurus-scrape-api container, not on html2rss-web.
+
+| Name                                                                                          | Default          | Effect                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <code id="scrape_timeout_seconds">SCRAPE_TIMEOUT_SECONDS</code>                               | `45`             | Total time for one scrape, queue and boot included.                                                                                                                                                                                                                     |
+| <code id="scrape_work_timeout_seconds">SCRAPE_WORK_TIMEOUT_SECONDS</code>                     | `30`             | Navigate, selector wait and scroll budget after the browser is ready.                                                                                                                                                                                                   |
+| <code id="scrape_max_workers">SCRAPE_MAX_WORKERS</code>                                       | `4`              | Threadpool limit for browser work. Use `1` or `2` on hosts with little RAM.                                                                                                                                                                                             |
+| <code id="scrape_max_per_host">SCRAPE_MAX_PER_HOST</code>                                     | `2`              | Concurrent scrapes per target host. Minimum `1`.                                                                                                                                                                                                                        |
+| <code id="scrape_default_timezone">SCRAPE_DEFAULT_TIMEZONE</code>                             | UTC              | IANA timezone, for example `Europe/Berlin`, that the browser reports when a feed sets no `timezone`. An invalid id stops the service at startup.                                                                                                                        |
+| <code id="scrape_runtime_min_free_bytes">SCRAPE_RUNTIME_MIN_FREE_BYTES</code>                 | `268435456`      | Prune orphaned runtime directories when free space under `/tmp` drops below this.                                                                                                                                                                                       |
+| <code id="scrape_prewarm">SCRAPE_PREWARM</code>                                               | `false`          | Keep one spare Chromium ready. Needs a single uvicorn worker.                                                                                                                                                                                                           |
+| <code id="scrape_prewarm_idle_ttl_seconds">SCRAPE_PREWARM_IDLE_TTL_SECONDS</code>             | `600`            | Close an unused spare after this long. `0` keeps it.                                                                                                                                                                                                                    |
+| <code id="scrape_prewarm_min_refill_seconds">SCRAPE_PREWARM_MIN_REFILL_SECONDS</code>         | `30`             | Minimum interval between spare rebuilds.                                                                                                                                                                                                                                |
+| <code id="scrape_runtime_stats_interval_seconds">SCRAPE_RUNTIME_STATS_INTERVAL_SECONDS</code> | `60`             | Interval of the `runtime_stats` log event. `0` disables it.                                                                                                                                                                                                             |
+| <code id="scrape_engine">SCRAPE_ENGINE</code>                                                 | `botasaurus`     | Browser engine. `botasaurus` renders in the service's own Chrome. `camoucat` renders through the Camoucat sidecar; see [Camoucat sidecar](/guides/deploy/#camoucat-sidecar).                                                                                            |
+| <code id="camoucat_url">CAMOUCAT_URL</code>                                                   | none             | Base URL of the Camoucat sidecar. Required when `SCRAPE_ENGINE=camoucat`. Must be an `http` or `https` URL.                                                                                                                                                             |
+| <code id="camoucat_canary_percent">CAMOUCAT_CANARY_PERCENT</code>                             | `0`              | Share of browser-tier scrapes, 0 to 100, that try Camoucat first with Botasaurus as the fallback. `0` is off. Needs `CAMOUCAT_URL` and a non-loopback `EGRESS_BIND_HOST`. Ignored, with a warning, when `SCRAPE_ENGINE=camoucat`. See [Canary](/guides/deploy/#canary). |
+| <code id="egress_bind_host">EGRESS_BIND_HOST</code>                                           | `127.0.0.1`      | Address the service binds each request's egress proxy to. With `SCRAPE_ENGINE=camoucat` it must not be a loopback address; set it to the service's address on the internal network, never `0.0.0.0`.                                                                    |
+| <code id="egress_advertise_host">EGRESS_ADVERTISE_HOST</code>                                 | none             | Host name the sidecar uses to reach that egress proxy, for example the service name on the internal network.                                                                                                                                                            |
+| <code id="log_format">LOG_FORMAT</code>                                                       | `text`           | `json` writes one JSON object per line.                                                                                                                                                                                                                                 |
+| <code id="environment">ENVIRONMENT</code>                                                     | `production`     | Deployment name. `SENTRY_ENVIRONMENT` falls back to it.                                                                                                                                                                                                                 |
+| <code id="sentry_environment">SENTRY_ENVIRONMENT</code>                                       | `ENVIRONMENT`    | Sentry environment tag.                                                                                                                                                                                                                                                 |
+| <code id="sentry_release">SENTRY_RELEASE</code>                                               | image commit SHA | Sentry release tag.                                                                                                                                                                                                                                                     |
+| <code id="sentry_send_default_pii">SENTRY_SEND_DEFAULT_PII</code>                             | `false`          | Send default PII to Sentry when `true`.                                                                                                                                                                                                                                 |
+
+With `SCRAPE_ENGINE=camoucat` or a nonzero `CAMOUCAT_CANARY_PERCENT` the service stops at startup when `CAMOUCAT_URL` is unset or not an `http(s)` URL with a host, or when `EGRESS_BIND_HOST` is a loopback address.

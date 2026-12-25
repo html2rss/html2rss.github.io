@@ -1,0 +1,172 @@
+---
+title: Strategy
+description: "Choose how a page is fetched: auto, default, botasaurus or local_file. Botasaurus options and network safeguards."
+sidebar:
+  order: 4
+---
+
+import { Code } from "@astrojs/starlight/components";
+
+The `strategy` key defines how `html2rss` fetches a website's content.
+
+- **`auto`** (default): Tries `default`, then `botasaurus`. Keep it for normal scraping and pin a concrete strategy only to diagnose a fetch, reproduce a result, or use strategy-specific controls.
+- **`default`**: Makes a direct request without executing JavaScript. `httpx` is accepted as the same strategy.
+- **`botasaurus`**: Uses the companion scraper for browser rendering and browser-specific controls. Requires `BOTASAURUS_SCRAPER_URL`.
+- **`local_file`**: Reads HTML from a local file on disk and makes no network requests.
+
+`strategy` is a top-level config key. Budgets and headers live under [`request` and `headers`](/reference/config/requests/).
+
+## `auto` (default)
+
+When the config uses `auto_source` (no custom `selectors`), each strategy attempt:
+
+1. Runs AutoSource scrapers, starting with `native_feed` for the site's own RSS/Atom, or a feed the page advertises on another host (direct feed URLs parse without HTML AutoSource).
+2. If the first result is weak, it tries nearby listing pages on the same site before it switches to the browser.
+
+An `application/json` body that does not parse raises `MalformedResponse`. `auto` treats it like other malformed responses, so a block page served as JSON falls through to the browser fetch.
+
+Gates, defaults, and Status fields: [Auto Source — Entry URL resolution](/reference/config/auto-source/#entry-url-resolution).
+
+Auto fallback shares one request budget across all strategy attempts. The baseline reserves a NativeFeed follow-up slot and, when entry resolution is enabled, `max_probes` probe slots. Raise `request.max_requests` (or `--max-requests`) when builds exhaust the budget.
+
+When the plain fetch of a URL times out under `auto` and a Botasaurus fallback is configured, later `auto` runs for the same URL skip the plain fetch for five minutes and go straight to Botasaurus. The memo is per process. The skipped attempt appears in `strategy_attempts` with `skipped: :recent_timeout`. Explicit strategies never use it.
+
+Under `auto`, `Html2rss.feed_result(...).status` exposes scrape telemetry: `selected_strategy`, `attempt_count`, `strategy_attempts`, and when resolution ran `entry_url`, `scrape_url`, and `entry_resolution` (see [Ruby API](/reference/ruby-api/)). Strategy selection is also visible at `LOG_LEVEL=info` (hidden at the default `LOG_LEVEL=warn`).
+
+## `default`
+
+`default` is the fixed direct-request mode. It does not execute JavaScript.
+
+When no custom `User-Agent` header is supplied in `headers`, html2rss sends `html2rss/<VERSION>`. The shared request policy enforces redirect, request, timeout, and private-network safeguards and accepts supported compressed HTML responses.
+
+The transport decodes each HTML response to UTF-8 by the WHATWG rules: a byte order mark, then the `Content-Type` charset, then a `<meta>` charset, then UTF-8. Unknown labels are ignored. Valid UTF-8 is kept when the declared charset fails strict decoding, and only the bad bytes become U+FFFD. When a decode still leaves many replacement characters, html2rss re-checks a few common encodings on the start of the page and switches only when one is clearly better; it keeps the declared charset when several Asian encodings fit equally well.
+
+### Response types
+
+html2rss decides whether a response is HTML, a feed or JSON by the WHATWG MIME Sniffing Standard.
+
+- An explicit `Content-Type` is trusted. HTML served as `application/xml`, `text/xml` or a feed type fails with `UnsupportedResponseContentType`, and the message names the `Content-Type`. There is no config override.
+- The body is sniffed only when the header is missing, unparsable or unknown (`unknown/unknown`, `application/unknown`, `*/*`). `text/plain` and `application/octet-stream` are trusted as labelled, so HTML served under them fails the same way.
+- Feeds served as `text/xml` or `application/xml` still work. `application/rss` and `application/atom` are not feed types.
+- JSON is decided by the header alone: `application/json`, `text/json` or `*+json`. A JSON Feed served as `text/plain` or without a header is rejected. An `application/json` body that does not parse raises `MalformedResponse`.
+- `application/xhtml+xml` is read as HTML.
+- Charset parameters that the standard drops, such as single-quoted values, are ignored.
+
+It retries a request that failed transiently: HTTP `408`, `429` and `5xx` (except `501` and `505`), a reset connection, and a truncated body. It waits 1, 2, then 4 seconds, for up to 3 retries. A `Retry-After` header can lengthen the wait, up to 60 seconds. A retry runs only when the wait fits in the time left of the request deadline; otherwise the last outcome stands (a `429` raises `BlockedSurfaceDetected`). A retry does not use another slot of `request.max_requests`.
+
+Headers you configure, plus `Cookie` and `Authorization`, go only to the origin of the requested page. After a redirect to another origin, and on feeds or pages followed from another origin, only html2rss's own safe headers are sent. Compressed bodies (gzip, deflate, brotli) are inflated within a size limit; a body that fails to inflate raises `MalformedResponse`.
+
+## `botasaurus`
+
+`botasaurus` delegates page fetching to the companion scrape API.
+
+Requirements:
+
+- `BOTASAURUS_SCRAPER_URL` set to your Botasaurus scrape API base URL (for example `http://localhost:4010`)
+
+html2rss enforces local request policy preflight and a feed-build timeout budget. The Botasaurus scrape API splits **total** scrape time (queue, boot, navigate, wait) from **work** time (navigate, selector wait, and scroll after the browser is ready). Feed YAML `wait_timeout_seconds` is validated against the work cap (`1..30` by default); the gem forwards `request.botasaurus` options to the scrape API without shrinking retries or waits to fit a remaining feed budget. Transport timeout for POST `/scrape` is the lesser of the remaining feed-build budget and `BOTASAURUS_SCRAPE_TIMEOUT_SECONDS` plus a small buffer (default **45s** scrape total, **47s** transport cap).
+
+When the scrape API reports a timed-out stage, `Html2rss::RequestService::RequestTimedOut` may include `timeout_phase` (`queue`, `boot`, or `work`) and the same value in the exception message (`timeout_phase=<stage>`). Transport-hop timeouts leave `timeout_phase` unset.
+
+During the **browser** execution tier, the Botasaurus scrape API always captures JSON XHR/fetch response bodies (`xhr_responses`). html2rss forwards them as `Response#captured_responses` so AutoSource `xhr_articles` can extract articles without extra requests. The HTTP-request tier returns an empty capture list. Caps and filtering live in the scrape API (see its README); article-likeness filtering is a client concern.
+
+Extra `request.botasaurus` keys fail validation. To set up the scraper, see [Sites that need a browser](/guides/sites-that-need-a-browser/).
+
+### Configuration
+
+<Code
+  code={`
+  channel:
+    url: "https://example.com"
+  strategy: botasaurus
+  auto_source: {}
+  request:
+    botasaurus:
+      navigation_mode: auto
+      max_retries: 2
+      headless: false
+  `}
+  lang="yaml"
+/>
+
+Supported `request.botasaurus` options (unknown keys are rejected):
+
+- `execution_mode` (`auto`, `request`, `browser`; scrape-API default `auto` when omitted)
+- `navigation_mode` (`auto`, `get`, `google_get`, `google_get_bypass`; default `auto`)
+- `max_retries` (`0..3`; omit to use the scrape-API default of `2`)
+- `wait_for_selector` (string)
+- `wait_timeout_seconds` (integer `1..30`; omit to use the scrape-API default of `15`; counts against post-boot **work** budget on the scraper, not browser boot)
+- `scroll` (boolean)
+- `caller` (string; an optional label for why the page is fetched, forwarded to the scrape API, which logs it with its timings. It changes neither the result nor the response cache key)
+- `block_images` (boolean)
+- `block_images_and_css` (boolean)
+- `block_trackers` (boolean)
+- `wait_for_complete_page_load` (boolean)
+- `headless` (boolean, default `false`)
+- `proxy` (string, `http://` only, credentials allowed; `https://` and `socks` proxies are rejected). The scrape API checks every destination against its network policy first, then hands the hostname to the proxy. A rotating residential gateway works; a proxy that intercepts TLS with its own certificate does not.
+- `user_agent` (string)
+- `window_size` (`{ width: 1920, height: 1080 }` — both positive integers, required together)
+- `lang` (string, for example `en-US`)
+- `timezone` (string, IANA id such as `Europe/Berlin`; browser tier only). The browser reports it to pages through `Intl`, `Date` and workers. With a proxy, set it to the exit country's zone. When omitted, the scrape API uses `SCRAPE_DEFAULT_TIMEZONE`, else UTC. Unknown ids fail with `422`.
+- `headers` (hash, forwarded to the Botasaurus scrape API alongside config-level `headers`)
+- `cookies` (hash)
+
+### Command-Line Usage
+
+<Code
+  code={`
+  BOTASAURUS_SCRAPER_URL="http://localhost:4010" \\
+  html2rss scrape https://example.com/updates --strategy botasaurus
+  BOTASAURUS_SCRAPER_URL="http://localhost:4010" \\
+  html2rss apply my_config.yml --strategy botasaurus
+`}
+  lang="bash"
+/>
+
+## `local_file`
+
+`local_file` parses content directly from a local file on disk. It is designed for offline testing, local fixtures, and CLI `--input` workflows.
+
+The file's extension labels its type: `.html`, `.htm` and `.xhtml` are HTML, `.json` is JSON, and `.xml`, `.rss` and `.atom` are feeds. Any other extension is sniffed from the content, as for a response without a `Content-Type`.
+
+Because no remote network connection is established, `local_file` skips remote network guards and SSRF preflight checks.
+
+### Configuration
+
+<Code
+  code={`
+  strategy: local_file
+  request:
+    local_file_path: "tmp/page.html"
+  channel:
+    url: "https://example.com/articles"
+  selectors:
+    items:
+      selector: ".article"
+    title:
+      selector: "h2"
+    url:
+      selector: "a"
+      extractor: "href"
+  `}
+  lang="yaml"
+/>
+
+## Network safeguards
+
+Every strategy that makes network requests checks the requested URL against the guard before fetching. The default HTTPX transport also checks every redirect hop and filters the addresses a hostname resolves to. With `botasaurus`, the fetch happens inside the scrape API, which applies the same policy to every connection the browser or its HTTP client makes. That covers redirects, sub-resources, iframes, XHR/fetch and websockets. WebRTC is limited to proxied traffic, so a page cannot send UDP around the policy. A refused navigation or redirect fails the scrape with `403`. A refused sub-request is dropped, and the page still renders. `local_file` makes no network requests.
+
+- **Private networks are denied.** Local hostnames, loopback, link-local, private (RFC 1918), unique-local and multicast addresses fail with `RequestService::PrivateNetworkDenied`.
+- **A dead or mistyped host is not a denial.** A host name that cannot be looked up fails with `RequestService::UnresolvableHost` (`:unresolvable_host`) before any request is sent. It is not reported as a private-network refusal.
+- **Operators can allow private networks.** Only the operator can allow them, with `HTML2RSS_ALLOW_PRIVATE_NETWORKS`; no config key, CLI flag or MCP argument can. Cloud metadata endpoints such as `169.254.169.254` and `metadata.google.internal` stay denied. The Botasaurus scrape API keeps its own policy and still denies private targets. See [environment variables](/reference/web/env-variables/#html2rss_allow_private_networks).
+- **Embedded IPv4 addresses are checked.** An IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) is judged by the IPv4 address inside it. So are NAT64 (`64:ff9b::/96`) and 6to4 (`2002::/16`) addresses.
+- **Teredo and local-use NAT64 are denied.** The `2001::/32` and `64:ff9b:1::/48` prefixes are never reachable.
+- **IPv6-only networks work.** Sites reached through DNS64/NAT64 resolve and fetch as normal. If the installed HTTPX version is untested for this, NAT64 support switches off and the guard denies the whole NAT64 prefix instead of loosening.
+- **Hosts are validated strictly.** An IPv4 literal with a leading zero (`01.2.3.4`), a numeric pseudo-host, or an IPv6 literal with a zone id is rejected as an invalid URL. A host whose last label is numeric or `0x…` but is not a canonical IP address is denied without a lookup. An `http(s)` URL without a host is invalid.
+- **Bad links are skipped.** A `javascript:` or `mailto:` pager link is not followed. A malformed link on a page is skipped, and the rest of the feed is still built.
+
+Rejected URLs raise `Html2rss::InvalidUrl`. Denied targets raise `PrivateNetworkDenied`, whose `kind` is `:private_network`. A host that cannot be found raises `UnresolvableHost`, whose `kind` is `:unresolvable_host`. See [Ruby API: Error handling](/reference/ruby-api/#error-handling).
+
+## Request structure
+
+`headers` and the `request` budgets apply to every strategy that fetches over the network. See [Requests](/reference/config/requests/).

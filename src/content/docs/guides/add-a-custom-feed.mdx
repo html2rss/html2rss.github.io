@@ -1,0 +1,99 @@
+---
+title: Add a custom feed
+description: "Put a tested feed config on a running html2rss-web instance in two commands, with no restart."
+---
+
+import { Code } from "@astrojs/starlight/components";
+
+You have a config that passes `html2rss test`. Two commands put it on your running instance. Your other feeds keep serving.
+
+If you do not have a config yet, write or capture one first: [Write a feed config](/guides/write-a-feed-config/).
+
+## Add the feed
+
+1. Test the config. It must extract items before you ship it:
+
+<Code code={`html2rss test my-feed.yml`} lang="bash" />
+
+2. Add it to the instance. `registry add` validates the file and stores it in the feeds directory:
+
+<Code
+  code={`
+  docker compose exec -T html2rss-web bin/html2rss-web registry add - < my-feed.yml
+`}
+  lang="bash"
+/>
+
+Success prints the feed path:
+
+<Code
+  code={`
+  Saved example/releases; it is served at /example/releases.rss without a restart.
+`}
+  lang="text"
+/>
+
+The feed URL is your instance address plus that path, for example `http://localhost:4000/example/releases.rss`. Feeds you add this way open without the access token.
+
+The feed id comes from `registry.id` in the config. Without it, `registry add` uses the host and path of `channel.url` and says so. Set `registry.id` to choose the URL yourself. The [config reference](/reference/config/) lists the `registry` and `directory` keys.
+
+An invalid config is rejected with the reason, and nothing is stored:
+
+<Code
+  code={`
+  Not added: Config does not validate: selectors.items.selector [invalid_value] must be filled
+`}
+  lang="text"
+/>
+
+## Check, update and remove
+
+List what the instance serves, including files it could not load:
+
+<Code
+  code={`
+  docker compose exec -T html2rss-web bin/html2rss-web registry status
+`}
+  lang="bash"
+/>
+
+To update a feed, run `registry add` again with `--force`. Without it, an existing id is refused.
+
+<Code
+  code={`
+  docker compose exec -T html2rss-web bin/html2rss-web registry add - --force < my-feed.yml
+`}
+  lang="bash"
+/>
+
+To remove a feed, use the `remove` command of the `html2rss` CLI that ships in the same container:
+
+<Code
+  code={`
+  docker compose exec -T html2rss-web env HTML2RSS_FEEDS_DIR=/app/data/feeds html2rss remove example/releases
+`}
+  lang="bash"
+/>
+
+## Where feeds live
+
+The production Compose file mounts the `feeds` volume at `/app/data/feeds`, so added feeds survive upgrades and container recreation. `registry add` warns when the directory is not a volume or bind mount, because feeds would be lost with the container. [`HTML2RSS_FEEDS_DIR`](/reference/web/env-variables/) moves the directory.
+
+Account settings, headers and stylesheets stay in `config/config.yml`. Adding a feed never touches that file.
+
+## Let an agent or the CLI do it
+
+The [`html2rss` CLI](/reference/cli/) and the [MCP server](/reference/mcp/) write to the same directory format. Point `HTML2RSS_FEEDS_DIR` at the directory your instance mounts, for example by bind-mounting `./feeds` at `/app/data/feeds` instead of the `feeds` volume, then save with `apply --save`:
+
+<Code
+  code={`
+  HTML2RSS_FEEDS_DIR=$PWD/feeds html2rss apply my-feed.yml --save
+`}
+  lang="bash"
+/>
+
+`apply` fails when the feed has no items, so an empty feed is never saved. An existing id needs `--force`; `--id` sets the feed id. List and remove saved feeds with `html2rss feeds` and `html2rss remove <id>`. The MCP tools `apply` (with `save`), `feeds` and `remove` do the same for an assistant, as described in [Agent workflows](/guides/agent-workflows/).
+
+## Troubleshooting
+
+A feed that does not appear shows up in `registry status` as `invalid` with its reason. A file placed by hand in `<feeds directory>/configs/` is read the same way as one added with `registry add`. For other failures, see [Troubleshooting](/troubleshooting/).

@@ -7,7 +7,7 @@ import {
   readInitialInstanceUrl,
 } from '../adapters/browser-storage';
 import { downloadOpml } from '../adapters/browser-download';
-import { buildFeedUrl } from '../domain/feed-url';
+import { buildFeedPageUrl, buildFeedUrl } from '../domain/feed-url';
 import { isFailingLastResult } from '../domain/last-result';
 import { buildOpmlDocument } from '../domain/opml';
 import { normalizeFilterLanguage } from '../domain/language';
@@ -141,7 +141,7 @@ export class FeedDirectoryApp {
   private updateFeedLink(entryId: string): void {
     const entry = this.findEntry(entryId);
     if (!entry) return;
-    const url = buildFeedUrl(this.state.instanceUrl, entry, this.state.parametersById[entryId] ?? {});
+    const url = buildFeedPageUrl(this.state.instanceUrl, entry, this.state.parametersById[entryId] ?? {});
     this.patchResultsInPlace((host) => {
       host.querySelectorAll<HTMLAnchorElement>('[data-action="open-feed"]').forEach((link) => {
         if (link.dataset.entryId === entryId) link.href = url;

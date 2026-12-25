@@ -1,0 +1,74 @@
+---
+title: "WordPress API"
+description: "Use the WordPress API scraper inside auto_source to read WordPress posts through the site's REST API."
+sidebar:
+  order: 9
+---
+
+import { Code } from "@astrojs/starlight/components";
+
+The `wordpress_api` scraper is part of `auto_source`. When a WordPress site exposes its public REST API, `html2rss` can read posts from that API instead of scraping article HTML.
+
+The API already exposes the title, content, excerpt, permalink, publish date and category IDs, so the items come out clean.
+
+## Use it
+
+`wordpress_api` runs whenever `auto_source` is on:
+
+<Code
+  code={`
+  channel:
+    url: "https://example.com/blog"
+  auto_source: {}
+  `}
+  lang="yaml"
+/>
+
+## Requirements
+
+The scraper works when the page exposes the standard WordPress API link in its `<head>`:
+
+<Code code={`<link rel="https://api.w.org/" href="https://example.com/wp-json/" />`} lang="html" />
+
+If that link is missing or the API is blocked, `auto_source` falls back to its other discovery strategies.
+
+## Turn it off
+
+You can disable `wordpress_api` while keeping the rest of `auto_source` enabled:
+
+<Code
+  code={`
+  channel:
+    url: "https://example.com/blog"
+  auto_source:
+    scraper:
+      wordpress_api:
+        enabled: false
+  `}
+  lang="yaml"
+/>
+
+## What Gets Extracted
+
+The scraper maps the WordPress response into `html2rss` article fields like this:
+
+| WordPress field    | html2rss article field |
+| ------------------ | ---------------------- |
+| `id`               | `id`                   |
+| `title.rendered`   | `title`                |
+| `content.rendered` | `description`          |
+| `link`             | `url`                  |
+| `date`             | `published_at`         |
+| `categories`       | `categories`           |
+
+If `content.rendered` is blank, the scraper falls back to `excerpt.rendered`.
+
+## Notes
+
+- Categories stay as WordPress category IDs; names are not resolved.
+- Featured images (`featured_media`) are not read.
+
+## Related Docs
+
+- [Auto-source](/reference/config/auto-source/)
+- [JSON responses](/reference/config/json/)

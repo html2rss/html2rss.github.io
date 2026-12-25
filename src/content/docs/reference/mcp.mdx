@@ -1,0 +1,178 @@
+---
+title: MCP server
+description: Model Context Protocol tools, resources, prompts, and transports for the html2rss gem.
+---
+
+import { Code } from "@astrojs/starlight/components";
+
+`html2rss mcp` starts a built-in [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server with 12 tools, 4 resources and 2 prompts. To connect a client, see [Agent workflows](/guides/agent-workflows/).
+
+## Start
+
+<Code
+  code={`
+  # stdio (default for desktop clients)
+  html2rss mcp
+  # HTTP on loopback only
+  html2rss mcp --transport http --port 8080
+`}
+  lang="bash"
+/>
+
+| Transport | Command                                     | Notes                                                        |
+| --------- | ------------------------------------------- | ------------------------------------------------------------ |
+| `stdio`   | `html2rss mcp`                              | For desktop clients and editors                              |
+| `http`    | `html2rss mcp --transport http --port 8080` | Bound to `127.0.0.1` only; needs `rack`, `rackup`, `webrick` |
+
+The HTTP transport has no authentication. Do not expose it beyond loopback without your own auth and `Host`/`Origin` controls.
+
+Daemon logs go to **stderr** (stdout is JSON-RPC). Default `LOG_LEVEL` for the MCP process is `info` unless you set it.
+
+## Strategy
+
+`scrape` and `capture` use `strategy: "auto"` by default. The values are listed in [Strategy](/reference/config/strategy/). For `inspect` and `recon`, `auto` stays on the cheap default fetch; pin `botasaurus` when you need browser rendering there.
+
+Read `html2rss://runtime` for `botasaurus_configured` (boolean only). Set `BOTASAURUS_SCRAPER_URL` on the **MCP process** env.
+
+## Result envelope
+
+Every tool returns one JSON object in text content and `structuredContent`:
+
+<Code
+  code={`
+  {
+    "ok": true,
+    "next_step": "test",
+    "guidance": "...",
+    "payload": {}
+  }
+`}
+  lang="json"
+/>
+
+`isError` matches `ok: false`. Articles live in `payload.items`; YAML in `payload.yaml`; RSS in `payload.rss`.
+
+When a result was built from cached pages, the envelope also carries `cache: { hits, max_age_seconds }`. See [Response cache](#response-cache).
+
+When `test` renders zero items from an HTML page, or `scrape` or `capture` fails with an empty extraction, `payload.dom_outline` lists the page's repeated containers. Each entry has `selector`, `count`, `sample` and, when present, `href`, best candidates first (at most 20). Pick an items selector from it instead of fetching the page again. Results with items carry no outline.
+
+`next_step` is one of: `done`, `inspect`, `recon`, `validate`, `apply`, `scrape`, `capture`, `read_runtime`, `test`, `stop`. On `stop`, do not call another tool with the same input. Errors an agent can repair never stop: a config error, a bad tool argument or an exhausted request budget routes to `validate` (the guidance names the offending key, or says to raise `max_requests`; a tool that takes no config is told to fix the input and call that tool again). An unreachable Botasaurus service (`kind: scraper_unavailable`) and a missing environment setting route to `read_runtime`: start the service or set the variable, then retry the same call.
+
+## Tools
+
+The server registers 12 tools: nine verbs that match the CLI (`scrape`, `inspect`, `recon`, `capture`, `validate`, `test`, `apply`, `feeds`, `remove`) and three batch tools. `scrape` is one call. A durable config is `capture` → `test` → `apply`; `inspect` and `recon` come first when a page is weak. `validate` checks the schema alone.
+
+`validate`, `test` and `apply` publish a plain object input schema so Claude-backed clients can load them. Exactly one of `config` or `yaml` is still enforced, with the same error.
+
+### `scrape`
+
+One-shot article extraction as JSON Feed items (no saved config).
+
+- **Parameters:** `url` (required); `strategy` (`auto` / `default` / `botasaurus`, default `auto`); `limit` (default `50`); `max_pages` (default `2`; `1` turns paging off), the pages read by following `rel=next` links, first included; optional `items_selector`; optional `resolution_scope` (`section` by default, or `site`), which sets how far entry resolution may leave the requested URL
+- **Payload:** `items`, plus totals / strategy fields when present. With `max_pages`, `pages_read` reports how many pages were read; fewer than requested means the listing ended or the request budget ran out
+- Empty items can still be `ok: true` — follow `next_step` / `guidance`
+
+### `inspect`
+
+Diagnostics: final URL, status, scheme downgrade, `rel=alternate` feeds (RSS, Atom, JSON Feed, including body links), surface category, admission drops.
+
+- **Parameters:** `url` (required); `strategy` (default `auto`)
+- Follow `next_step` — often `recon` when alternates warrant it, or `scrape` / `capture`
+
+### `recon`
+
+Curation verdict and `native_feed` preference (`BUILD` / `DEFER` / `DROP`).
+
+- **Parameters:** `url` (required); `strategy` (default `auto`)
+
+### `capture`
+
+Derive a reusable YAML draft (`payload.yaml`). Same serializer as CLI `html2rss capture`. Feed Directory configs still need `directory.topics` and explicit channel `title` / `url`.
+
+- **Parameters:** `url` (required); `strategy`; `items_selector`; `force` (skip native feed detection); `topics` (array of directory topics); `title`; `summary`; `enhance` (force on or off); `limit`; `max_pages`; `max_redirects`; `max_requests`
+- `max_redirects` and `max_requests`, when set, are written into the draft's `request:` section, so `test` and `apply` fetch with the same limits. Defaults stay out of the draft.
+- Typical `next_step`: `test` (selectors found), `scrape` (no selectors), `done` (native feed) or `stop` (no articles)
+- When auto-source reads more usable items than the derived CSS selectors do, capture returns an `auto_source` draft with no `selectors:`. `has_selectors` is `false`, `segment_strategy` is `auto_source` and `next_step` is `test`. Test and apply the draft as it is. An item is usable when it has a link and a title that is not junk or too short; archive calendar tiles and titles that are only numbers are junk. A tie keeps the selectors.
+
+### `validate`
+
+Schema-only check against `html2rss://schema`. Exactly one of `config` or `yaml`.
+
+- Success `next_step` is usually `test`
+- Failure returns `isError` with `payload.issues`, an array of `{ path, code, message, expected, actual }`. `path` is an array of keys. `code` is one of `missing_key`, `type_mismatch`, `unknown_value`, `invalid_value`, `constraint`, `parse`.
+
+### `test`
+
+Schema validation plus live extraction.
+
+- **Parameters:** exactly one of `config` or `yaml`; `min_items` (default `1`); `strict_quality` (default `false`); `compare_enhance` (default `false`); `strategy`
+- Success `next_step` is `apply`. A passing run that dropped more items for a missing URL (`dropped_without_url`) than it kept (`item_count`) routes to `validate` instead, with reason `mostly_dropped_without_url`: narrow `selectors.items`, fix `selectors.url`, or capture again. The two-revision cap below applies
+- A schema failure returns the same issue shape as `validate`, under `payload.validation_issues`, and `next_step` is `validate`. A failure on `min_items`, quality or an empty extraction also routes to `validate`: revise the config and test again. Every such guidance carries an advisory cap of two failed revisions, after which capture again or report. The server does not count revisions. A raised error follows the error routes above
+- Payload includes `sample_items`, `items`, timing, `failure_kind`, `error_kind` (the core error kind, such as `private_network` or `scraper_unavailable`, when an execution failure raised one) and `quality_report` when present
+- `quality_report.rating` (`ok` or `poor`) and `rating_reasons` (`sparse`, `undated_short_titles`) appear for pure `auto_source` configs only; a config with `selectors` is not rated. See [Automatic feed rating](/reference/config/auto-source/#automatic-feed-rating). `apply` carries the same fields.
+- `quality_report.suggestions` maps a warning code to fixes, each `{ patch, summary }`. Deep-merge the `patch` into the config and run `test` again. The `enhance_*` warnings suggest `selectors.items.enhance: false` when enhance added no `title`, `url` or `published_at`; the summary names the cost (item guids change unless the config has an `id` selector). `dropped_without_url` and `duplicate_urls` suggest `selectors.url` = `{ selector: 'a[href]', extractor: 'href' }`. `short_titles`, `low_word_count` and `run_together_titles` suggest a `selectors.title` with the first heading (`h1` to `h6`) that clears the warning. A suggestion appears only when re-extracting the fetched page with the patch merged clears the warning, keeps every URL the baseline resolved (for `duplicate_urls`, every item's new URL is its headline's link), and (for titles) leaves no title empty or more repeated than before; otherwise that warning has none. A suggestion never removes keys: patches deep-merge, and when the selectors read junk, `capture`'s `auto_source` fallback covers it. Every other warning carries no suggestion
+- The MCP tool does not expose the Ruby `sample_limit` option; it uses the default of 3
+
+### `apply`
+
+Ship gate: build RSS from a config. Pass exactly one of `config` or `yaml`. `url` is optional when the config carries `channel.url`, which is then the only URL source.
+
+- **Payload:** `rss`, `item_count`, `quality_report`, and `saved` when `save: true`
+- `save: true` keeps the config of a non-empty feed in your local feeds directory (needs `HTML2RSS_FEEDS_DIR` on the MCP process). `payload.saved` names it. `id` defaults to the config's `registry.id`, else the host and path of `channel.url` with the query dropped; `force` replaces an existing id
+- `isError` when zero items; `next_step` is then `validate`: revise the selectors, then `test` again. The same two-revision cap applies
+- `url` only fills in a missing `channel.url`. With neither, `apply` returns an error with `next_step: validate`
+
+### `feeds`
+
+Lists the feeds saved with `apply save: true`. **Payload:** `feeds` (`id`, `url`, `title`, `saved_at`, `digest`). `isError` when `HTML2RSS_FEEDS_DIR` is unset on the MCP process. The directory is for your own instance, not for html2rss-configs.
+
+### `remove`
+
+Deletes a saved feed by `id`. **Payload:** `removed`. `isError` for an unknown id or when `HTML2RSS_FEEDS_DIR` is unset.
+
+### Batch trio
+
+| Tool            | Job                                    |
+| --------------- | -------------------------------------- |
+| `batch_scrape`  | Parallel scrape with per-URL isolation |
+| `batch_inspect` | Parallel inspect                       |
+| `batch_recon`   | Parallel recon                         |
+
+All three take `urls` (1 to 25), `strategy` and `concurrency` (worker threads, `1..10`, default `5`). `batch_scrape` also takes `limit` (default `10` per URL) and `resolution_scope`.
+
+## Private networks
+
+By default the MCP server denies private, loopback and link-local targets. Set `HTML2RSS_ALLOW_PRIVATE_NETWORKS=1` (or `true`) on the MCP process to allow them, for example for LAN hosts. A request cannot turn it on. Cloud metadata endpoints stay denied even then. `html2rss://runtime` reports `private_networks_allowed`.
+
+## Resources
+
+| URI                     | Description                                                                                                                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `html2rss://schema`     | Feed config JSON Schema                                                                                                                                                                                                               |
+| `html2rss://extractors` | Extractor names                                                                                                                                                                                                                       |
+| `html2rss://strategies` | Published strategy names, listed in [Strategy](/reference/config/strategy/)                                                                                                                                                           |
+| `html2rss://runtime`    | `version`, `mcp_contract_version` (currently `16`), `catalog_fingerprint`, `tools`, `botasaurus_configured`, `feeds_directory_configured`, `private_networks_allowed`, `response_cache_ttl` (`null` when off) — never the scraper URL |
+
+`validate` / `apply` reject `strategy: local_file` and `request.local_file_path`. Use CLI `--input` for fixtures.
+
+## Prompts
+
+| Name                  | Flow                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| `scrape-webpage`      | One `scrape` call; `inspect` only if weak                                             |
+| `capture-feed-config` | `capture` → `test` → `apply` (Feed Directory rewrite when targeting html2rss-configs) |
+
+## Response cache
+
+The MCP process is long-lived, so an agent that runs `inspect`, `capture`, `validate` and `test` on one URL should not refetch it. The server caches initial page fetches in memory.
+
+- **On by default, 300 seconds.** Set `HTML2RSS_RESPONSE_CACHE_TTL=<seconds>` on the MCP process to change it.
+- **Disable it** with `0`, `off` or `false`. An unusable value logs a warning and falls back to 300.
+- Only initial 2xx fetches are cached. Follow-up requests and block pages always hit the network.
+- Memory is bounded to 32 entries and 32 MiB of bodies; the oldest entry goes first.
+- To force a refetch, wait out the TTL or restart with the cache off.
+- The cache is an MCP server setting. The Ruby library and the CLI do not cache by default.
+
+## Client setup
+
+Client config lives in [Agent workflows](/guides/agent-workflows/#wire-your-client).

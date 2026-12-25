@@ -1,0 +1,151 @@
+---
+title: Publish feeds with GitHub Actions
+description: Run html2rss on a schedule in GitHub Actions, commit the RSS files to your repository and serve them with GitHub Pages. No server needed.
+---
+
+import { Code } from "@astrojs/starlight/components";
+
+A scheduled GitHub Actions workflow runs `html2rss apply` for each config in your repository and commits the RSS files that changed. GitHub Pages serves them. You run no server and keep the history of every feed in git.
+
+This fits public pages that a plain request can read. Pages that need a browser need a Botasaurus service the runner does not have; see [Sites that need a browser](/guides/sites-that-need-a-browser/).
+
+## Lay out the repository
+
+<Code
+  code={`
+  feeds/releases.yml      # one config per feed
+  docs/                   # generated RSS, served by GitHub Pages
+  .github/workflows/feeds.yml
+`}
+  lang="text"
+/>
+
+## Add a config
+
+`feeds/releases.yml` turns the [html2rss releases page](https://github.com/html2rss/html2rss/releases) into a feed. To build your own, follow [Write a feed config](/guides/write-a-feed-config/).
+
+<Code
+  code={`
+  channel:
+    url: https://github.com/html2rss/html2rss/releases
+    title: html2rss releases
+    time_zone: UTC
+  selectors:
+    items:
+      selector: "section[data-release-anchor]"
+      enhance: true
+    title:
+      selector: "a.Link--primary"
+`}
+  lang="yaml"
+/>
+
+Check it locally before you push:
+
+<Code code={`html2rss apply feeds/releases.yml > docs/releases.xml`} lang="bash" />
+
+`apply` prints the RSS to stdout. It exits non-zero when the page yields no items, so a changed page fails the run instead of overwriting the feed with an empty one.
+
+## Add the workflow
+
+Save this as `.github/workflows/feeds.yml`:
+
+<Code
+  code={`
+  name: feeds
+  on:
+    schedule:
+      - cron: "17 */6 * * *"
+    workflow_dispatch:
+  permissions:
+    contents: write
+  concurrency:
+    group: feeds
+    cancel-in-progress: false
+  jobs:
+    build:
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@v7
+        - uses: ruby/setup-ruby@v1
+          with:
+            ruby-version: "3.4"
+        - run: gem install html2rss
+        - name: Build feeds
+          run: |
+            mkdir -p docs
+            # Compare items only: the channel dates can change between runs.
+            items() { sed -n '/<item>/,/<.item>/p' "$1"; }
+            for config in feeds/*.yml feeds/*.yaml; do
+              [ -e "$config" ] || continue
+              name=\${config##*/}
+              name=\${name%.*}
+              html2rss apply "$config" > "docs/$name.xml.new"
+              if [ -f "docs/$name.xml" ] && diff -q <(items "docs/$name.xml") <(items "docs/$name.xml.new") > /dev/null; then
+                rm "docs/$name.xml.new"
+              else
+                mv "docs/$name.xml.new" "docs/$name.xml"
+              fi
+            done
+        - name: Commit changes
+          run: |
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: update feeds"
+              git pull --rebase
+              git push
+            fi
+        - uses: actions/upload-pages-artifact@v3
+          with:
+            path: docs
+    deploy:
+      needs: build
+      runs-on: ubuntu-latest
+      permissions:
+        pages: write
+        id-token: write
+      environment:
+        name: github-pages
+        url: \${{ steps.deployment.outputs.page_url }}
+      steps:
+        - id: deployment
+          uses: actions/deploy-pages@v4
+`}
+  lang="yaml"
+/>
+
+What each part does:
+
+- `schedule` runs the job every six hours. Cron runs in UTC. GitHub documents that the event "can be delayed during periods of high loads", which include the start of every hour, so the minute is set to 17. `workflow_dispatch` adds a **Run workflow** button for a manual run.
+- `permissions: contents: write` lets the built-in token push the commit. A repository that defaults to read-only tokens may fail the push without it.
+- `concurrency` queues runs so two never push at once.
+- The loop writes each feed to a temporary file and replaces the committed one only when the items changed. The channel dates can differ between runs: core takes the channel date from the `Last-Modified` header when the page sends one, and uses the current time otherwise. A plain `git diff` could then commit on every run. Because only items are compared, a change to the channel alone (title, description) is published with the next item change.
+- `git diff --cached --quiet` skips the commit when nothing changed. `git pull --rebase` before the push picks up commits that landed during the run.
+- The loop reads `feeds/*.yml` and `feeds/*.yaml`; a run with no config files builds nothing.
+- The `deploy` job publishes the `docs/` folder to GitHub Pages.
+
+If one config fails, the step stops and nothing is committed or deployed. Add more feeds by adding files to `feeds/`.
+
+## Serve it with GitHub Pages
+
+1. In the repository, open **Settings** > **Pages**.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+
+The feed is then at `https://USER.github.io/REPO/releases.xml`. Subscribe to that URL in your reader.
+
+The workflow deploys through the `deploy` job because, as GitHub documents, "Commits pushed by a GitHub Actions workflow that uses the `GITHUB_TOKEN` do not trigger a GitHub Pages build." Publishing from a branch would leave the site stale after each scheduled commit. The `github-pages` environment is the one GitHub's own Pages workflow templates use.
+
+## Limits
+
+- GitHub documents: "In a public repository, scheduled workflows are automatically disabled when no repository activity has occurred in 60 days." A feed that rarely changes can trip this. Re-enable the workflow in the **Actions** tab if it stops.
+- Scheduled runs are best effort, not exact. Use a server if you need a fixed interval; see [Deployment](/guides/deploy/).
+- Anyone can read a public repository and its Pages site. Keep tokens and private URLs out of configs.
+
+## Next
+
+- [CLI reference](/reference/cli/) for every command and option.
+- [Config reference](/reference/config/) for the keys you can set.
+
+GitHub documentation: [events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), [controlling concurrency](https://docs.github.com/en/actions/using-jobs/using-concurrency), [GITHUB_TOKEN permissions](https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication), [configuring a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).

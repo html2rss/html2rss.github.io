@@ -15,14 +15,13 @@ import FeedDirectory from "../../../components/feed-directory/FeedDirectory.astr
 
 ---
 
-Search, filter by topic or language, and export OPML to subscribe to several feeds at once. The list comes from an html2rss-web instance, so use your own or a public one. Switch with **Change instance** in the header, or see the [community instance list](https://github.com/html2rss/html2rss-web/wiki/Instances).
+The list comes from an html2rss-web instance: yours, or a public one from the [community instance list](https://github.com/html2rss/html2rss-web/wiki/Instances). Switch with **Change instance** in the header.
 
-Your site is not listed? Paste its URL in the web app: [Getting Started](/getting-started/). No instance yet? [Host your own](/web-application/deployment/).
+1. Find a feed and set **Change instance** to your own address if it differs from the default.
+2. Copy the feed URL, for example `http://localhost:4000/anthropic.com/news.rss`, into your reader. Or export OPML to subscribe to several feeds at once.
 
----
+The **RSS** button opens the feed's [feed page](/reference/web/feed-page/) on your instance, with a preview and copy buttons. **Copy** and the OPML export keep the raw feed URL. Feeds with parameters open the raw URL directly. A config named `phys.org/weekly.yml` is served at `/phys.org/weekly.rss`.
 
-## Contribute to the Directory
+Each feed may show the outcome of its last known scrape on the selected instance. It is not a live health check, and a fresh instance shows no badge. Feeds with an empty or failed last scrape sort lower and ask for confirmation before you subscribe.
 
-Contributors write the configs in this directory. To add yours, open a pull request.
-
-[Contribute on GitHub](https://github.com/html2rss/html2rss-configs/tree/master/lib/html2rss/configs)
+Your site is not listed? Paste its URL in the web app: [Getting started](/getting-started/). Need a config for it? [Write a feed config](/guides/write-a-feed-config/). To get a site into the directory, [suggest it on GitHub](https://github.com/html2rss/html2rss-configs/issues/new?template=suggest_site.yml) or see [Get involved](/get-involved/).

@@ -1,5 +1,5 @@
 import { escapeHtml } from '../lib/escape';
-import { buildFeedUrl, formatInstanceLabel } from '../domain/feed-url';
+import { buildFeedPageUrl, formatInstanceLabel } from '../domain/feed-url';
 import { hasActiveFilters, PAGE_SIZE, paginationItems } from '../domain/filters';
 import { displayLanguage, languageOptions, normalizeFilterLanguage } from '../domain/language';
 import { isFailingLastResult } from '../domain/last-result';
@@ -72,7 +72,7 @@ const MAX_ROW_TOPICS = 2;
 function renderFeedRow(entry: FeedDirectoryEntry, vm: FeedDirectoryViewModel): string {
   const language = displayLanguage(entry.language);
   const params = vm.parametersById[entry.id] ?? {};
-  const feedUrl = buildFeedUrl(vm.instanceUrl, entry, params);
+  const feedUrl = buildFeedPageUrl(vm.instanceUrl, entry, params);
   const hasParameters = Object.keys(entry.parameterSchema).length > 0;
   const expanded = vm.expandedEntryId === entry.id;
   const copied = vm.copiedEntryId === entry.id;

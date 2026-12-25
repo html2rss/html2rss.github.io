@@ -1,22 +1,169 @@
 ---
-title: "Turn any website into an RSS feed"
-description: "Paste a page URL, get an RSS or JSON Feed for your reader. Works on sites without a feed. Self-hosted with Docker."
+title: "Turn web pages into RSS feeds"
+description: "Paste a page URL and get an RSS or JSON Feed for your reader, even when the site offers none. Self-hosted with Docker."
+template: splash
+editUrl: false
+hero:
+  tagline: Self-host html2rss with Docker. Paste a page URL and get an RSS or JSON Feed, with no CSS selectors to write.
+  actions:
+    - text: Quickstart with Docker
+      link: /getting-started/
+      icon: right-arrow
+      variant: primary
+    - text: Browse Feed Directory
+      link: /feed-directory/
+      icon: open-book
+      variant: minimal
 ---
 
-Paste a page URL, get a feed URL for your reader. html2rss works on sites that publish no feed, including JavaScript-rendered pages, and reads pages in [29 languages](/ruby-gem/reference/language-support/). You run it yourself with Docker.
+import { Card, CardGrid, Code, LinkButton } from "@astrojs/starlight/components";
 
-## Start here
+<div class="landing-quickstart">
 
-1. **[Getting Started](/getting-started/)** — your first feed in about two minutes.
-2. **[Feed Directory](/feed-directory/)** — ready-made feeds for popular sites.
+## Run it with Docker
+
+<Code
+  code={`
+  RAW=https://raw.githubusercontent.com/html2rss/html2rss-web/main
+  mkdir html2rss-web && cd html2rss-web && \\
+  curl -o docker-compose.yml \\
+    "$RAW/docker-compose.quickstart.yml" && \\
+  docker compose up -d
+`}
+  lang="bash"
+  title="quickstart"
+/>
+
+This starts `html2rss-web` on port 4000, plus a browser service. Open `http://localhost:4000`, paste a page URL and enter the demo token `CHANGE_ME_ADMIN_TOKEN`. The demo token is for local use only. [Getting started](/getting-started/) walks through the first feed; [Deployment](/guides/deploy/) sets a real access token.
+
+</div>
+
+<div class="landing-preview">
+  <div>
+
+### A page goes in, a feed item comes out
+
+<div class="landing-input">
+  <p>
+    <strong>Page:</strong> <code>https://example.com/podcast/</code>
+  </p>
+  <p>Episode cards, menus, account and privacy links.</p>
+</div>
+
+Only the episodes become items, each with its audio file attached. Menus and account links stay out. The same feed is also served as JSON Feed.
+
+  </div>
+  <div>
+
+<Code
+  code={`
+  <item>
+    <title>The Homelab Hour 41: Backing up your NAS</title>
+    <link>https://example.com/podcast/41-backing-up-your-nas</link>
+    <pubDate>Mon, 02 Nov 2026 08:00:00 GMT</pubDate>
+    <enclosure url="https://example.com/podcast/audio/homelab-hour-41.mp3" type="audio/mpeg"/>
+  </item>
+`}
+  lang="xml"
+  title="rss+xml"
+  wrap
+/>
+
+  </div>
+</div>
+
+<h2 id="what-it-handles">What it handles</h2>
+
+<CardGrid>
+  <Card title="No selectors to write" icon="rocket">
+    Paste a page URL. html2rss finds the article list itself and leaves menus and account links out. It
+    recognizes 29 languages and common regional encodings.
+  </Card>
+  <Card title="Reads pages like a browser" icon="seti:html">
+    Parses pages the way your browser does, so a selector from devtools matches. Placeholder pages that
+    refresh to the real listing still become a feed.
+  </Card>
+  <Card title="Browser fallback" icon="laptop">
+    A headless browser fetches the page when a plain fetch is blocked, times out or finds nothing.
+  </Card>
+  <Card title="RSS, JSON Feed and podcasts" icon="rss">
+    Every feed has a `.rss` and a `.json` link. Audio and video files on a page are attached as enclosures, so
+    podcast apps can play them.
+  </Card>
+  <Card title="One tap from the page you're reading" icon="external">
+    A bookmarklet, an iOS Share Sheet shortcut and the Android share sheet open your instance with the URL
+    filled in. See [OS integration](/guides/browser-and-phone/).
+  </Card>
+  <Card title="Customize first, YAML if needed" icon="pencil">
+    Choose items in the browser workspace with [Customize](/guides/customize-a-feed/) and hide items by
+    keyword. For anything else, write a [YAML config](/guides/write-a-feed-config/).
+  </Card>
+  <Card title="Clean items" icon="approve-check">
+    Strips tracking parameters and redirect wrappers from links, merges duplicates, finds lazy-loaded images,
+    leaves out hidden text and reads dates with month names in nine languages.
+  </Card>
+</CardGrid>
+
+<div class="landing-strip">
+
+## Operation
+
+One compose file, an access token you set, health checks and JSON logs. See [Monitoring](/reference/web/monitoring/).
+
+</div>
+
+<h2 id="built-for-agents">Built for agents</h2>
+
+<div class="landing-agents">
+  <div>
+
+`html2rss mcp` starts an MCP server with twelve tools, over stdio for clients such as Cursor and Claude Desktop.
+
+Use `scrape` to get articles now. To save a reusable feed, call `capture`, then `test`, then `apply`.
+
+Every result is one JSON envelope whose `next_step` tells the agent what to call next.
+
+<div class="landing-actions">
+  <LinkButton href="/guides/agent-workflows/" variant="primary">
+    Connect an agent
+  </LinkButton>
+  <LinkButton href="/reference/mcp/" variant="minimal">
+    MCP reference
+  </LinkButton>
+</div>
+
+  </div>
+  <div>
+
+<Code
+  code={`
+  html2rss mcp
+  # each tool answers with one JSON envelope, for example:
+  # {"ok": true, "next_step": "test", "guidance": "...", "payload": {...}}
+`}
+  lang="bash"
+  title="mcp"
+  wrap
+/>
+
+  </div>
+</div>
 
 ## Typical uses
 
-- Follow a company blog or newsroom that has no RSS link.
-- Get a feed of a product's changelog or release notes.
-- Watch a job board or forum category.
-- Read news in your own reader instead of an algorithmic timeline.
+- A project's release page, such as `https://github.com/html2rss/html2rss/releases`, as a feed of versions.
+- A company newsroom or blog index with no RSS link.
+- A vendor's security advisory listing.
+- A job board category or forum section.
 
-Developers: [Ruby gem](/ruby-gem/) · [AI agents (MCP)](/ruby-gem/guides/ai-agent-workflows/)
-
-**Need help?** [Troubleshooting](/troubleshooting/troubleshooting/) or [GitHub Discussions](https://github.com/orgs/html2rss/discussions).
+<ul class="landing-links">
+  <li>
+    <a href="/feed-directory/">Feed Directory</a>
+  </li>
+  <li>
+    <a href="/reference/cli/">CLI</a>
+  </li>
+  <li>
+    <a href="https://github.com/orgs/html2rss/discussions">GitHub Discussions</a>
+  </li>
+</ul>
