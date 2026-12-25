@@ -1,77 +1,50 @@
 ---
 title: Deploy to production
-description: "Run html2rss-web with Docker Compose, real secrets and the Botasaurus browser service."
+description: "Set up html2rss-web to keep: one command, optional HTTPS, updates and backups."
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-import DockerComposeSnippet from "../../../components/docs/DockerComposeSnippet.astro";
+One command sets up html2rss-web with its own secrets, on a new machine or on top of the [quickstart](/getting-started/).
 
-Switch from the quickstart to the production Compose file with your own secrets. Run it in a new folder, or after `docker compose down` of the quickstart, so it does not overwrite files.
+Coming from the `gilcreator/html2rss-web` image? See [Migrate from gilcreator/html2rss-web](/guides/migrate-from-gilcreator/).
 
-Still on the `gilcreator/html2rss-web` image? See [Migrate from gilcreator/html2rss-web](/guides/migrate-from-gilcreator/).
+## Set up
 
-## Production compose
-
-1. Download the compose file and env template:
+1. Create the secrets and start:
 
 <Code
   code={`
-  curl -O https://raw.githubusercontent.com/html2rss/html2rss-web/main/docker-compose.yml
-  curl -o .env https://raw.githubusercontent.com/html2rss/html2rss-web/main/.env.example
+  mkdir -p ~/html2rss-web && cd ~/html2rss-web && test ! -e .env && \\
+  curl -fO https://raw.githubusercontent.com/html2rss/html2rss-web/main/docker-compose.yml && \\
+  (umask 077; printf '%s\\n' \\
+    "HTML2RSS_SECRET_KEY=$(openssl rand -hex 32)" \\
+    "HTML2RSS_ACCESS_TOKEN=$(openssl rand -hex 32)" \\
+    "HEALTH_CHECK_TOKEN=$(openssl rand -hex 32)" > .env) && \\
+  docker compose up -d
 `}
   lang="bash"
 />
 
-2. Generate the three secrets production requires:
+2. Show your access token:
 
-<Code
-  code={`
-  sed -i.bak "s|^HTML2RSS_SECRET_KEY=.*|HTML2RSS_SECRET_KEY=$(openssl rand -hex 32)|" .env
-  sed -i.bak "s|^HTML2RSS_ACCESS_TOKEN=.*|HTML2RSS_ACCESS_TOKEN=$(openssl rand -hex 32)|" .env && rm .env.bak
-  grep -q '^HEALTH_CHECK_TOKEN=' .env || echo "HEALTH_CHECK_TOKEN=" >> .env
-  sed -i.bak "s|^HEALTH_CHECK_TOKEN=.*|HEALTH_CHECK_TOKEN=$(openssl rand -hex 32)|" .env && rm .env.bak
-`}
-  lang="bash"
-/>
+<Code code={`grep HTML2RSS_ACCESS_TOKEN .env`} lang="bash" />
 
-| Variable                | Notes                                                                                                                      |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `HTML2RSS_SECRET_KEY`   | At least 32 characters. Signs sessions.                                                                                    |
-| `HTML2RSS_ACCESS_TOKEN` | At least 16 characters. Enter it in the web UI to create feeds.                                                            |
-| `HEALTH_CHECK_TOKEN`    | At least 16 characters. Boot fails without it. Guards the [health endpoints](/reference/web/monitoring/#health-endpoints). |
+3. Open `http://localhost:4000`, or your server's address on port 4000. Create a feed and enter the token when asked. The browser remembers it.
 
-Every other setting is listed in [Environment variables](/reference/web/env-variables/).
+If `.env` already exists, the command does nothing, so it never replaces your secrets.
 
-The production `docker-compose.yml` sets `AUTO_SOURCE_ENABLED=true`, so pasting a page URL creates a feed. Keep that line if you write your own Compose file. The app defaults it to `false` in production.
+:::caution[Keep `.env`]
+`HTML2RSS_SECRET_KEY` signs the links of the feeds you create. If it changes, all those links stop working.
+:::
 
-Set [`CUSTOMIZE_ENABLED`](/reference/web/env-variables/#customize_enabled) to `true` in `.env` to give token holders the [Customize](/guides/customize-a-feed/) controls in the feed workspace. Turning it off again makes feeds with signed selectors or options return `403`.
+Coming from the quickstart, [custom feeds](/guides/add-a-custom-feed/) are kept. Feeds you created from a page URL used the quickstart's public key, so create them again.
 
-3. Start:
-
-<Code code={`docker compose up -d`} lang="bash" />
-
-Open `http://localhost:4000/` (or your server's IP on port 4000) and enter your access token. The token locks feed creation. Feeds you add with `registry add` and the Feed Directory feeds (`/<name>.rss`) open without it. Never use the quickstart's demo token on a shared network.
-
-Plain HTTP works on a LAN or tailnet. For public hosting, turn on [HTTPS](#public-https). The app sets HSTS and the CSP `upgrade-insecure-requests` directive only when the request is HTTPS, including behind a reverse proxy that sends `X-Forwarded-Proto: https`.
-
-A reverse proxy must send `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`: html2rss-web reads the client address (used for rate limiting), host and scheme from them and does not consult the `Forwarded` header.
-
-By default the Compose file publishes html2rss-web on port 4000 on all interfaces, so protect the instance with `HTML2RSS_ACCESS_TOKEN`. The browser service stays on the Compose network in the quickstart and on `127.0.0.1:4010` in production, never on all interfaces.
-
-The `html2rss-web` service runs with a read-only root filesystem, no Linux capabilities, `no-new-privileges` and a 16 MB in-memory `/tmp`. It writes only to `/tmp` and to the `feeds` volume at `/app/data/feeds`. If you mount your own feeds directory, it must be writable by uid 991. Add files with `registry add -` or through a mounted volume, because `docker cp` cannot write into a read-only container.
-
-If you maintain your own Compose file, mount a volume at `/app/data/feeds`. Without it, added feeds are lost when the container is recreated, and with `read_only: true` they cannot be saved at all.
-
-To pin the version, set the web service's `image:` line to a release tag: `html2rss/web:1` follows major version 1, and full versions such as `html2rss/web:1.2.3` and commit SHAs are published too. See [Versioning and releases](/reference/web/releases/).
-
-### Caches and reverse proxies
-
-Browsers that open a feed URL are redirected to the [feed page](/reference/web/feed-page/), while feed readers and `curl` get the feed. Feed responses therefore send `Vary: Sec-Fetch-Dest, Sec-Fetch-Mode`. A cache or reverse proxy in front of html2rss-web must honor `Vary` or pass these request headers through, or a browser can receive cached feed bytes (or a reader the cached redirect). Caddy's `reverse_proxy` caches nothing and forwards these headers, so the Caddy setup below needs no change; only a caching layer (a CDN, nginx `proxy_cache`) must vary on them.
+Anyone who can reach the instance can read feeds whose link they know. Only holders of the access token can create feeds.
 
 ## Public HTTPS
 
-The production Compose file includes Caddy, switched off by default. Turn it on when the instance is reachable under a public domain:
+On a home network, plain HTTP is fine. To open the instance to the internet, turn on the bundled Caddy:
 
 1. Point your domain's DNS at the host and open ports 80 and 443.
 2. Add to `.env`:
@@ -87,130 +60,42 @@ The production Compose file includes Caddy, switched off by default. Turn it on 
 
 3. Run `docker compose up -d` and open `https://feeds.example.com/`.
 
-Caddy gets and renews the certificate, redirects HTTP to HTTPS and sets the `X-Forwarded-*` headers. `docker compose logs caddy --tail 20` shows certificate issuance.
+Caddy gets and renews the certificate and redirects HTTP to HTTPS. If the page does not open, check `docker compose logs caddy --tail 20`.
 
-[`HTML2RSS_PUBLISH`](/reference/web/env-variables/#html2rss_publish) limits plain HTTP on port 4000 to the host itself, so visitors only reach the app through Caddy. Leave it out to keep port 4000 open on your LAN.
+The last line keeps port 4000 off the network, so visitors only reach the app through Caddy. Leave it out to keep port 4000 open on your LAN.
 
-Already running a reverse proxy, or need more Caddy options? Leave `COMPOSE_PROFILES` out and point your proxy at port 4000.
+To turn HTTPS off again, run `docker compose --profile https rm -sf caddy`, remove the three lines from `.env` and run `docker compose up -d`. Browsers that opened the site over HTTPS keep using HTTPS for that domain.
 
-To turn HTTPS off again, run `docker compose --profile https rm -sf caddy`, remove the three lines from `.env` and run `docker compose up -d`. Browsers that opened the site over HTTPS keep using HTTPS for that domain, because the app sends HSTS.
+Already running a reverse proxy? See [Your own reverse proxy](/reference/web/deployment/#your-own-reverse-proxy).
 
-## Custom feeds
+## Update
 
-Add a feed to the running instance with `registry add`. It lives in the `feeds` volume, survives upgrades and needs no restart. The full path, including update and remove, is in [Add a custom feed](/guides/add-a-custom-feed/).
+<Code code={`docker compose pull && docker compose up -d`} lang="bash" />
+
+To stay on one version, see [Versioning and releases](/reference/web/releases/).
+
+## Back up
+
+Keep a copy of `.env` in a safe place, and save your custom feeds:
+
+<Code code={`docker compose exec -T html2rss-web tar -C /app/data/feeds -cf - . > feeds.tar`} lang="bash" />
+
+To restore, put `.env` back, start the instance, then load the feeds and restart:
 
 <Code
   code={`
-  docker compose exec -T html2rss-web bin/html2rss-web registry add - < your-config.yml
+  docker compose exec -T html2rss-web tar -C /app/data/feeds -xf - < feeds.tar && \\
+  docker compose restart html2rss-web
 `}
   lang="bash"
 />
 
-Settings such as accounts, headers and stylesheets live in `config/config.yml`. Bind-mount your file at `/app/config/config.yml` to use it (the Compose file has the commented lines).
-
-Health checks and error reporting: [Monitoring](/reference/web/monitoring/).
-
-## Browser service (Botasaurus)
-
-The production Compose file starts `html2rss/botasaurus-scrape-api` beside the web app and sets `BOTASAURUS_SCRAPER_URL=http://botasaurus:4010`. html2rss-web uses it under `strategy: auto` when a plain fetch finds no items, so JavaScript-rendered pages work without feed changes. See [Sites that need a browser](/guides/sites-that-need-a-browser/).
-
-The image ships as the Docker Hub image `html2rss/botasaurus-scrape-api`. It is published after CI passes on `main`, with the tags `latest` and the full commit SHA. The Compose file uses `latest`; set the `image:` line to a SHA tag to pin it.
-
-For the hardening of this container (read-only filesystem, capabilities, memory), see the [botasaurus-scrape-api README](https://github.com/html2rss/botasaurus-scrape-api#readme).
-
-The service refuses non-http(s) URLs and private, loopback, link-local, multicast and reserved destinations. That includes redirects, sub-resources and websockets inside the browser. A request `proxy` must be `http://`. Host-level egress filtering of the container network is out of scope. Tuning variables are in [Environment variables](/reference/web/env-variables/#scraper-service).
-
-### Camoucat sidecar
-
-Set [`SCRAPE_ENGINE=camoucat`](/reference/web/env-variables/#scrape_engine) to render through a Camoucat (Firefox) sidecar instead of the service's own Chrome. `botasaurus` stays the default. The variables are [`CAMOUCAT_URL`](/reference/web/env-variables/#camoucat_url), [`EGRESS_BIND_HOST`](/reference/web/env-variables/#egress_bind_host) and [`EGRESS_ADVERTISE_HOST`](/reference/web/env-variables/#egress_advertise_host).
-
-The botasaurus-scrape-api repository ships a working layout in `deploy/compose.camoucat.yml`:
-
-<Code code={`docker compose -f deploy/compose.camoucat.yml up --build`} lang="bash" />
-
-Keep these properties when you adapt it:
-
-- The sidecar sits on an internal network with no route out and no published port. Its only way to the web is the per-request egress-guarded proxy the scraper opens.
-- The egress port is open to anyone who can reach it, with a per-request credential as the only gate. Make it reachable only on the internal network: set `EGRESS_BIND_HOST` to the scraper's fixed address there, never `0.0.0.0`.
-- `/v1/render` on the sidecar has no authentication by design. Never publish its port.
-
-A minimal pair using the published sidecar image `html2rss/camoucat-sidecar` (multi-arch, tagged `latest` and the full commit SHA). Pin a commit tag plus digest, as in `html2rss/camoucat-sidecar:<commit-sha>@sha256:<digest>`, instead of `latest`:
-
-<Code
-  code={`
-  services:
-    scraper:
-      image: html2rss/botasaurus-scrape-api:latest
-      init: true
-      read_only: true
-      cap_drop: [ALL]
-      security_opt: ["no-new-privileges:true"]
-      tmpfs:
-        - /tmp:size=512m
-        - /home/appuser:size=128m,uid=1000,gid=1000,mode=700
-      environment:
-        SCRAPE_ENGINE: camoucat
-        CAMOUCAT_URL: http://camoucat:8080
-        EGRESS_BIND_HOST: 172.29.0.10
-        EGRESS_ADVERTISE_HOST: scraper
-      networks:
-        internal:
-          ipv4_address: 172.29.0.10
-        default: {}
-    camoucat:
-      image: html2rss/camoucat-sidecar:latest
-      init: true
-      read_only: true
-      cap_drop: [ALL]
-      security_opt: ["no-new-privileges:true"]
-      shm_size: 1g
-      tmpfs:
-        - /tmp:size=256m
-      deploy:
-        resources:
-          limits:
-            memory: 2G
-      networks: [internal]
-  networks:
-    internal:
-      internal: true
-      ipam:
-        config:
-          - subnet: 172.29.0.0/24
-`}
-  lang="yaml"
-/>
-
-The sidecar has no `ports:` entry and its only network is `internal`. The scraper joins both networks. To keep `botasaurus` as the engine and only prepare the sidecar, leave `SCRAPE_ENGINE` unset.
-
-#### Canary
-
-To try Camoucat on a share of scrapes first, leave `SCRAPE_ENGINE` unset and set [`CAMOUCAT_CANARY_PERCENT`](/reference/web/env-variables/#camoucat_canary_percent) (0 to 100, default `0`, off). It needs `CAMOUCAT_URL` and a non-loopback `EGRESS_BIND_HOST`, or the service stops at startup. With `SCRAPE_ENGINE=camoucat` the canary setting is ignored and the service logs a `camoucat_canary_ignored` warning.
-
-Engine order: a scrape picked by the canary, or any scrape with `SCRAPE_ENGINE=camoucat`, tries Camoucat first and Botasaurus second. Selection hashes the request ID with a per-process random salt, so a client-supplied `X-Request-Id` cannot choose the engine. The fallback runs once when Camoucat ends in `challenge_block` or `navigation_error`, or crashes. Timeouts and rejected destinations do not fall back. A time gate applies: at least 8 seconds must remain on the total clock, or 15 seconds when Botasaurus has no ready warm spare. The caller gets the fallback's result. The per-engine fields are under [Scraper log events](/reference/web/monitoring/#camoucat-engine-signals). The flip decision and its queries are in the [canary runbook](https://github.com/html2rss/botasaurus-scrape-api/blob/main/docs/camoucat-canary.md).
-
-Tuning, set as environment variables on the sidecar:
-
-| Variable                  | Default | Change it when                                                                                                                                           |
-| ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SIDECAR_MAX_CONCURRENCY` | `2`     | Renders run in parallel in one Firefox. Above the cap the sidecar answers `overloaded`. Raise it only with more memory; lower it to `1` on a small host. |
-| `SIDECAR_RESTART_AFTER`   | `100`   | Renders served before the browser restarts. The restart waits for in-flight renders. Lower it if memory grows between restarts.                          |
-| `SIDECAR_BYPASS_WAIT_S`   | `30`    | Seconds the Cloudflare bypass waits for clearance after the click. Raise it for slow challenges; it never exceeds the request's remaining time.          |
-| `SIDECAR_PORT`            | `8080`  | The control port. Keep `CAMOUCAT_URL` in step.                                                                                                           |
-
-Not configurable on the sidecar: each render's time budget comes from the scraper's request (30 seconds by default, 120 at most). The sidecar adds a fixed 5 seconds of grace for the whole render and 5 seconds to close a context. A context that will not close forces a browser restart.
-
-Memory: the sidecar runs one Firefox for all renders, so memory grows with `SIDECAR_MAX_CONCURRENCY` and falls at each restart. The repository states no measured figure. Set a container memory limit as in the example, watch real usage, and size from that. Set `shm_size: 1g` on the sidecar, as the example and the reference smoke runs do: Firefox content processes use `/dev/shm`, and the 64M default is a known crash source. The reference compose file sets none.
-
-Limits:
-
-- On camoucat, the Cloudflare bypass clicks the Turnstile checkbox once. A challenge it cannot clear ends in `challenge_block`.
-- The sidecar image is about 3.2 GB.
-
-Camoucat log signals are under [Scraper log events](/reference/web/monitoring/#camoucat-engine-signals).
+Feeds created from a page URL need no backup: the link holds everything, and `.env` holds the key.
 
 ## Next
 
-- [Feed Directory](/feed-directory/)
-- [How It Works](/how-it-works/)
-- [Troubleshooting](/troubleshooting/)
+- [Add a custom feed](/guides/add-a-custom-feed/) with a YAML config.
+- [Customize a feed](/guides/customize-a-feed/): set `CUSTOMIZE_ENABLED=true` in `.env` to turn it on.
+- [Environment variables](/reference/web/env-variables/): every setting.
+- [Monitoring](/reference/web/monitoring/): health checks, logs and error reporting.
+- [Deployment details](/reference/web/deployment/): reverse proxies, container hardening and the browser service.

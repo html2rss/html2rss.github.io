@@ -73,7 +73,7 @@ The web app caches rendered feeds in process memory, keyed by feed, and serves r
 
 - A token feed is cached for 300 seconds.
 - A static feed is cached for its config's `channel.ttl` in minutes, or one hour when it sets none.
-- Responses carry `Cache-Control: max-age` with the same lifetime, so a reverse proxy or a feed reader may hold the feed that long too. See [caches and reverse proxies](/guides/deploy/#caches-and-reverse-proxies).
+- Responses carry `Cache-Control: max-age` with the same lifetime, so a reverse proxy or a feed reader may hold the feed that long too. See [caches and reverse proxies](/reference/web/deployment/#caches-and-reverse-proxies).
 - Failures are not cached, except an empty extraction on a listing page and a blocked site, which are cached so a dead page is not refetched on every poll. A client-rendered shell is never cached.
 
 A changed site shows up in your reader after the cache expires, after the reader polls again, and only if the site's own page already shows the change. Creating a feed and Customize previews reuse fetched pages for five minutes while you iterate on one page.

@@ -51,7 +51,7 @@ The instance needs [`CUSTOMIZE_ENABLED`](/reference/web/env-variables/#customize
 
 That is intended. Browser navigations to a feed URL redirect to `/#/feed/<path>`. Feed readers, `curl` and `fetch` get the feed unchanged, as does any request with a query string. Use **Copy feed URL** for the reader and **Copy JSON Feed URL** for JSON Feed.
 
-If a browser shows raw XML or a reader gets the page, a cache or reverse proxy ignores `Vary: Sec-Fetch-Dest, Sec-Fetch-Mode`. See [Caches and reverse proxies](/guides/deploy/#caches-and-reverse-proxies).
+If a browser shows raw XML or a reader gets the page, a cache or reverse proxy ignores `Vary: Sec-Fetch-Dest, Sec-Fetch-Mode`. See [Caches and reverse proxies](/reference/web/deployment/#caches-and-reverse-proxies).
 
 **Feed not found** on the feed page means the instance has no feed at that path. Check the path after `#/feed/`.
 

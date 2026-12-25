@@ -1,36 +1,42 @@
 ---
 title: Getting started
-description: "Run html2rss-web with Docker, paste a page URL, and copy the feed URL into your reader."
+description: "One command and one click to your first feed, on your own machine with Docker."
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-Docker and a minute.
+You need [Docker](https://docs.docker.com/get-started/get-docker/).
+
+1. Start html2rss-web:
 
 <Code
   code={`
-  mkdir html2rss-web && cd html2rss-web && \\
-  curl -o docker-compose.yml https://raw.githubusercontent.com/html2rss/html2rss-web/main/docker-compose.quickstart.yml && \\
+  mkdir ~/html2rss-web && cd ~/html2rss-web && \\
+  curl -fo docker-compose.yml https://raw.githubusercontent.com/html2rss/html2rss-web/main/docker-compose.quickstart.yml && \\
   docker compose up -d
 `}
   lang="bash"
 />
 
-This starts `html2rss-web` on port 4000 and a browser service (Botasaurus) for pages a plain request cannot read. The quickstart runs with `RACK_ENV=development`, so Customize is on. For a production instance, see [Deployment](/guides/deploy/).
+2. **[Create your first feed](http://localhost:4000/?url=https%3A%2F%2Fgithub.com%2Fhtml2rss%2Fhtml2rss%2Freleases)**. The link opens your instance and turns the html2rss release page into a feed. If it asks for an access token, enter `CHANGE_ME_ADMIN_TOKEN`.
 
-1. Open `http://localhost:4000`. Nothing there? Run `docker compose logs`.
-2. In **URL**, paste a listing page, such as `https://github.com/html2rss/html2rss/releases`, and choose **Create feed**. Which URLs work: [why a page fails](/how-it-works/auto-source/#why-a-page-fails).
-3. When asked for an **Access token**, enter `CHANGE_ME_ADMIN_TOKEN` and choose **Save and continue**. The compose file sets this demo token for local use; [Deployment](/guides/deploy/) sets a real one.
-4. The feed workspace shows **Feed ready** and the feed's items. Choose **Copy feed URL** and paste it into your reader, or choose **Open in feed reader**.
+3. Choose **Copy feed URL** and paste it into your feed reader.
 
-The feed URL serves RSS to readers. Opened in a browser, it lands on the [feed page](/reference/web/feed-page/).
+Now try your own page: open `http://localhost:4000`, paste the URL of a page that lists articles, and choose **Create feed**.
+
+## Keep it
+
+The quickstart is for trying html2rss on your own machine. To keep it running, or to open it to others, run the [production setup](/guides/deploy/) in the same folder. It is one more command.
+
+## Did something not work?
+
+- **The page does not open:** wait a few seconds after the first start, then run `docker compose logs`. On a remote machine, replace `localhost` with its address.
+- **The feed is empty:** see [why a page fails](/how-it-works/auto-source/#why-a-page-fails).
+- Everything else: [Troubleshooting](/troubleshooting/).
 
 ## Next
 
 - [Feed Directory](/feed-directory/): ready-made feeds for popular sites.
-- [Deployment](/guides/deploy/): a real token, TLS and public hosting.
-- [Write a feed config](/guides/write-a-feed-config/): YAML for pages auto-detection misses.
-- [Publish feeds with GitHub Actions](/guides/publish-feeds-with-github-actions/): no server, RSS committed on a schedule.
-- [Compare feed tools](/about/compare-tools/): html2rss next to RSSHub, RSS-Bridge and RSS Builder.
-
-Something not working? See [Troubleshooting](/troubleshooting/). Logs, request IDs and Sentry are covered in [Monitoring](/reference/web/monitoring/).
+- [Customize a feed](/guides/customize-a-feed/): choose the items yourself.
+- [Browser and phone](/guides/browser-and-phone/): create feeds from the page you are reading.
+- [Publish feeds with GitHub Actions](/guides/publish-feeds-with-github-actions/): no server needed.

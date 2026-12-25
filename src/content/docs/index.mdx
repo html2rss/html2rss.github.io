@@ -25,8 +25,8 @@ import { Card, CardGrid, Code, LinkButton } from "@astrojs/starlight/components"
 <Code
   code={`
   RAW=https://raw.githubusercontent.com/html2rss/html2rss-web/main
-  mkdir html2rss-web && cd html2rss-web && \\
-  curl -o docker-compose.yml \\
+  mkdir ~/html2rss-web && cd ~/html2rss-web && \\
+  curl -fo docker-compose.yml \\
     "$RAW/docker-compose.quickstart.yml" && \\
   docker compose up -d
 `}
@@ -34,7 +34,7 @@ import { Card, CardGrid, Code, LinkButton } from "@astrojs/starlight/components"
   title="quickstart"
 />
 
-This starts `html2rss-web` on port 4000, plus a browser service. Open `http://localhost:4000`, paste a page URL and enter the demo token `CHANGE_ME_ADMIN_TOKEN`. The demo token is for local use only. [Getting started](/getting-started/) walks through the first feed; [Deployment](/guides/deploy/) sets a real access token.
+Then **[create your first feed](http://localhost:4000/?url=https%3A%2F%2Fgithub.com%2Fhtml2rss%2Fhtml2rss%2Freleases)** on your own machine. If it asks for an access token, enter `CHANGE_ME_ADMIN_TOKEN`. [Getting started](/getting-started/) has the details, and the [production setup](/guides/deploy/) is one more command.
 
 </div>
 
