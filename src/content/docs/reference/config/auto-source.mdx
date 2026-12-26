@@ -47,9 +47,11 @@ After scrapers, **Cleanup** is the admission gate: merge, dedupe, hard-exclude n
 
 Drop reasons (counts) land on `Html2rss::Status#admission_drops`. Print them with `html2rss scrape URL --explain` (JSON on stderr; the feed stays on stdout). Prefer `Html2rss.scrape` in Ruby when you need that status object.
 
-`auto_source` also prepends kicker/teaser labels to titles when present, and discovers channel-level `author` and `image` (favicon, touch-icon, or OpenGraph images) from the host page.
+`auto_source` also prepends the kicker (the label above a headline) to a title as `Kicker: Headline`. A row of several topic links is no kicker. A time of day is never a title, and a relative time such as "5 minutes ago" is no kicker; a headline that starts with one and a colon or dash loses it. A link label the page repeats over three or more different destinations (such as "read more") gives way to another link of the card or to the heading of its own group, and stays the title only when nothing else does. It also discovers channel-level `author` and `image` (favicon, touch-icon, or OpenGraph images) from the host page.
 
 `auto_source.limit` caps kept articles (default `50`). The CLI `--limit` and the Ruby `limit:` option set the same cap.
+
+**Dates beside the card.** A card dated by a `<time datetime>` is read strictly; the element's visible text is read only when the attribute is invalid. When the card itself holds no date, html2rss looks at the group around it, only when that group links nothing but this card and holds exactly one date. A date inside the kicker row counts too. The search never goes up to a page section such as `main`, a header, a footer or a sidebar. Relative dates ("2 hours ago") and clock times without a day are not read.
 
 **Dates from URL paths.** When an item has no date from any other source, html2rss uses a date in its URL if the path holds exactly one unambiguous date, such as `/2023/01/02/story` or `/2023-01-02-story`. The item gets midnight of that day in your [`channel.time_zone`](/reference/config/channel/#dates-without-a-time-zone). Bare numeric ids, paths without a day (`/2020/06/88083`) and a bare `/2024/01/01/` give no date. With [`enrich`](/reference/config/#per-feed-option-enrich) on, a date from the article page wins.
 
@@ -71,13 +73,24 @@ Invisible Unicode tag characters are also stripped from item titles, description
 html2rss then filters the items before they reach the feed:
 
 - **Non-article pages are dropped.** Links to section indexes, profile pages, bare media file routes and similar non-story destinations never become items.
-- **Copies of one article merge into one item.** Links that differ only by `http` versus `https`, a trailing slash, a fragment, a tracking parameter, or a redirect wrapper count as the same article. Item links lose tracking parameters (`utm_*`, click ids such as `gclid` and `fbclid`, HubSpot, Marketo and Matomo campaign keys) and tracker fragments, and Google `/url?q=` and Facebook `l.php?u=` redirect links are replaced by their target. An item whose link changes this way gets a new GUID once, so a reader may show it as new once. So do links that differ only by a placement parameter (for example `?pos=top` and `?pos=latest`), which html2rss recognizes from how the page repeats it. The first copy keeps its fields; later copies fill only what it lacks.
+- **Copies of one article merge into one item.** Links that differ only by `http` versus `https`, a trailing slash, a fragment, a tracking parameter, or a redirect wrapper count as the same article. Item links lose tracking parameters (`utm_*`, click ids such as `gclid` and `fbclid`, HubSpot, Marketo and Matomo campaign keys) and tracker fragments, and Google `/url?q=` and Facebook `l.php?u=` redirect links are replaced by their target. An item whose link changes this way gets a new GUID once, so a reader may show it as new once. So do links that differ only by a placement parameter (for example `?pos=top` and `?pos=latest`), which html2rss recognizes from how the page repeats it. Live-blog entry links (`?focusId=`, `?pinnedEntry=` and similar spellings) collapse into one item for the live blog. When a site's own feed and its page list the same story under different URLs, a page card with the same host, the same title of three or more words and a date within a day folds into the feed item. The first copy keeps its fields; later copies fill only what it lacks.
 - **The main list beats sidebars.** On card-grid front pages, the main article list ranks above sidebars and topical modules.
+- **Section and tag links are no items.** When most items on a page carry an article id in their URL, a link without one is dropped if its slug is short or it sits above the articles in the path, such as a tag or section page. Long headline slugs without an id stay. `--explain` counts these as `stray_route`.
+- **Menu links are no items.** Links inside a `nav` or `menu` are dropped, unless they show a date or are more than half of the items found.
 - **Other drops.** Sponsored items, links to other domains, untitled items, titles under three words and junk titles are dropped. `keep_sponsored` and `keep_different_domain` in [Cleanup Options](#cleanup-options) opt out of the first two. `--explain` shows the counts.
+
+### Automatic feed rating
+
+A config that uses only `auto_source` (no `selectors`) gets a rating in the `test` and `apply` quality report: `quality_report.rating` is `ok` or `poor`, with `rating_reasons` that say why. Configs with `selectors` are not rated, even when `auto_source` is also set, and `rating` is absent. The rating is advice, not a gate.
+
+| Reason                 | Meaning                                                                                                             |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| `sparse`               | Fewer than 5 items.                                                                                                 |
+| `undated_short_titles` | Most items have no date, and either most titles are very short or junk, or the median title is under 15 characters. |
 
 ### Reading more than one page
 
-By default only the requested page is read. Set `max_pages` to follow the page's `rel=next` links. The count includes the first page.
+By default the requested page is read, plus one `rel=next` page when the first page keeps fewer than `limit` articles. Set `max_pages` to follow more `rel=next` links, or to `1` to read the first page only. The count includes the first page.
 
 <Code
   code={`
@@ -90,6 +103,7 @@ By default only the requested page is read. Set `max_pages` to follow the page's
 - Paging stops once `limit` articles are kept, or at the first follow-up page that adds none.
 - Follow-up pages run the page scrapers only. `native_feed`, `wordpress_api` and `sitemap` read site-wide sources, so they run on the first page only.
 - Each page uses a request from the request budget. Raise `request.max_requests` (CLI `--max-requests`) when paging stops early.
+- If a later listing page cannot be fetched, html2rss keeps the items already read from earlier pages and logs `auto_source.page_failed`. A failure of the first page still fails the feed.
 - The CLI takes `--max-pages`; MCP `scrape` and `capture` take `max_pages`.
 
 Words like "read more" or "advertisement" are matched in the page's language. See [Language support](/reference/config/language-support/).
@@ -145,7 +159,7 @@ Each item description shows at most one media element: the audio/video enclosure
 
 ## Entry URL resolution
 
-Under `strategy: auto` with `auto_source` and no custom `selectors`, a weak homepage or hub extract can trigger **entry URL resolution** before Botasaurus escalation. The pipeline probes same-origin listing and feed candidates, then sticky-rewrites the effective scrape URL only when a retry extract yields items.
+Under `strategy: auto` with `auto_source` and no custom `selectors`, a weak homepage or hub with fewer than 10 items, or 10 or more with none from the site's feed (then only the feed is tried), can trigger **entry URL resolution** before Botasaurus escalation. The pipeline probes same-origin listing and feed candidates, then sticky-rewrites the effective scrape URL only when a retry extract yields items.
 
 Resolution runs when enabled, the page is not a blocked surface, and any of:
 

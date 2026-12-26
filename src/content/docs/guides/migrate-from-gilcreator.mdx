@@ -31,9 +31,9 @@ The `gilcreator/html2rss-web` image gets no more updates. Switch to `html2rss/we
 
 ## Switch
 
-1. Download the production compose file and env template into a new folder, then fill in the secrets as in [Deploy to production](/guides/deploy/#production-compose).
-2. Mount your existing `feeds.yml` in the `html2rss-web` service, as in the diff below.
-3. Stop the old container and start the new stack:
+1. Run the setup command from [Deploy to production](/guides/deploy/#set-up). It starts the new instance on port 4000, next to the old one.
+2. In the new `docker-compose.yml`, mount your existing `feeds.yml` in the `html2rss-web` service, as in the diff below.
+3. Stop the old container and apply the change:
 
 <Code
   code={`
@@ -86,6 +86,8 @@ Your `feeds.yml` keeps serving; boot logs a warning for it. To move its feeds in
 />
 
 The command prints the imported feeds. Old URLs keep working as aliases. Remove the imported entries from `feeds.yml` afterwards; feeds it reports as skipped stay there.
+
+A feed that does not validate is skipped too. It stays in `feeds.yml` unchanged, and the output lists its error. With `--apply`, the valid feeds are still written, and the command exits with code `1`. A `post_process` entry written as `- parse_date` gets an error that shows the form to use, `- name: parse_date`. Fix the invalid feed, remove the imported entries from `feeds.yml`, and run the same command again. Do not add `--force`: it writes the old `feeds.yml` text over stored feeds and undoes edits you made in the feeds directory.
 
 ## Verify
 

@@ -15,7 +15,7 @@ import { Code } from "@astrojs/starlight/components";
 | `GET /api/v1/health/ready` | none   | Config readiness           |
 | `GET /api/v1/health`       | bearer | Operator and uptime checks |
 
-Set [`HEALTH_CHECK_TOKEN`](/reference/web/env-variables/#health_check_token), then call the authenticated endpoint:
+The live and ready checks need no setup. For the detailed endpoint, set [`HEALTH_CHECK_TOKEN`](/reference/web/env-variables/#health_check_token) and send it as a bearer token:
 
 <Code
   code={`
@@ -25,7 +25,7 @@ Set [`HEALTH_CHECK_TOKEN`](/reference/web/env-variables/#health_check_token), th
   lang="bash"
 />
 
-The response is JSON with `status`, `timestamp`, `environment`, `uptime` and `checks`. In production, boot fails when `HEALTH_CHECK_TOKEN` is blank, a `CHANGE_ME…` placeholder, or shorter than 16 characters. The container health check calls `/api/v1/health/live`.
+The response is JSON with `status`, `timestamp`, `environment`, `uptime` and `checks`. Without the token, the endpoint answers `401`. In production, boot fails when `HEALTH_CHECK_TOKEN` is a `CHANGE_ME…` placeholder or shorter than 16 characters. The container health check calls `/api/v1/health/live`.
 
 ## Sentry
 
@@ -60,6 +60,8 @@ html2rss-web, the html2rss gem and the scraper log separately. There is no OpenT
 | html2rss-web          | One JSON object per line on stdout, always on. Fields: `event_name`, `outcome`, `duration_ms`, `request_id`, `route_group`, and `details.*` such as `error_code`, `strategy` and `cache`                                   |
 | html2rss (gem)        | Plain text on stderr; level from [`LOG_LEVEL`](/reference/web/env-variables/#log_level) (default `warn`). Structured events are JSON lines with an `event_name`. Inside html2rss-web the gem's lines use web's JSON format |
 | botasaurus-scrape-api | Text by default. JSON, one object per line, only with `LOG_FORMAT=json`. Written to stderr                                                                                                                                 |
+
+Failures are logged at `warn` when the request was at fault (status below 500) and at `error` for server faults (500 and above). Logged paths, feed names, request IDs and user agents are cut at 300 characters and end with `...[truncated]`.
 
 Request IDs are per service:
 

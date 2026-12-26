@@ -180,7 +180,7 @@ Available options:
 - `--strategy`: Request strategy (see [Strategies](#strategies)). Defaults to `auto`.
 - `--items-selector`: Optional CSS selector hint for item extraction.
 - `--limit`: Maximum number of articles to keep (defaults to `50`).
-- `--max-pages`: Pages to read by following `rel=next` links, the first included (defaults to `1`). Above `1`, capture writes it to `selectors.items.pagination.max_pages` in the YAML.
+- `--max-pages`: Pages to read by following `rel=next` links, the first included (defaults to `1`, so capture reads the first page only unless you set it). Above `1`, capture writes it to `selectors.items.pagination.max_pages` in the YAML.
 - `--max-redirects`: Maximum redirects to follow per request.
 - `--max-requests`: Maximum requests to allow for this feed build.
 - `--input`: Local HTML file path to read input from without making network requests.
@@ -277,11 +277,14 @@ Available options:
 - `--params`: Dynamic parameters as key-value pairs (e.g. `--params id:42 section:news`).
 - `--min-items`: Minimum number of articles needed to pass (default: `1`).
 - `--strict-quality`: Fail when the ship-quality audit thresholds are exceeded. Without it, quality findings are warnings.
+
 - `--compare-enhance`: Also compare extraction with `enhance` on and off. Diagnostic only; it never changes the result.
 - `--strategy`: Request strategy override (see [Strategies](#strategies)).
 - `--json`: Print the test outcome as JSON.
 - `--xml`: Print the RSS XML after the summary on success.
 - `--quiet` / `-q`: Print nothing on success. On failure, print the error to stderr.
+
+With `--json`, configs that use only `auto_source` also carry `quality_report.rating` (`ok` or `poor`) and `rating_reasons`; see [Automatic feed rating](/reference/config/auto-source/#automatic-feed-rating).
 
 When the config comes from piped stdin and stdout is not a terminal, `test` echoes the config to stdout on success. That lets you chain `capture | test | apply`.
 
@@ -418,7 +421,7 @@ Available options:
 - `--strategy`: Request strategy (see [Strategies](#strategies)). Defaults to `auto`, which tries `default`, then `botasaurus`. Use a concrete value only for diagnosis or strategy-specific controls.
 - `--format`: Output format for the auto-sourced feed (`rss` or `jsonfeed`). Defaults to `rss`.
 - `--limit`: Maximum number of articles to extract during discovery (defaults to `50`).
-- `--max-pages`: Pages to read by following `rel=next` links, the first included (defaults to `1`). See [Reading more than one page](/reference/config/auto-source/#reading-more-than-one-page).
+- `--max-pages`: Pages to read by following `rel=next` links, the first included (defaults to `2`: page 2 is read only while page 1 has fewer items than `limit`; `1` turns it off). See [Reading more than one page](/reference/config/auto-source/#reading-more-than-one-page).
 - `--items-selector`: Optional CSS selector hint for item extraction.
 - `--max-redirects`: Maximum redirects to follow per request.
 - `--max-requests`: Maximum requests to allow for this feed build. Without it, the budget is derived from the pipeline (page and pager, auto-source, entry resolution, fallback) and capped at `10`; a default auto-source run ends at `10`.

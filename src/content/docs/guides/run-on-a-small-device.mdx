@@ -1,33 +1,21 @@
 ---
 title: Run on a Raspberry Pi or Synology NAS
-description: "Run html2rss-web on a Raspberry Pi with Docker or in Synology Container Manager, with and without the browser service."
+description: "Set up html2rss-web on a 64-bit Raspberry Pi or in Synology Container Manager."
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-import DockerComposeSnippet from "../../../components/docs/DockerComposeSnippet.astro";
+The images run on 64-bit Intel, AMD and Arm devices. The setup is the [production setup](/guides/deploy/); this page covers what differs.
 
-The `html2rss/web` image is published for `linux/amd64` and `linux/arm64`, so the [production Compose file](/guides/deploy/) runs unchanged on a 64-bit Raspberry Pi or an Arm Synology NAS. This guide covers what differs on a small device: the install, the browser service, memory and disk writes.
+## With or without the browser
 
-## Decide on the browser service
-
-The Botasaurus browser service (`html2rss/botasaurus-scrape-api`) renders JavaScript-heavy pages in Chromium. See [Sites that need a browser](/guides/sites-that-need-a-browser/).
-
-- The image has a `linux/arm64` build, with Debian's Chromium inside.
-- Its CI smoke test runs on `linux/amd64` only, so arm64 is published but not covered by a test.
-- The repository states no minimum RAM. Its reference run sets `--memory 2g` and `--shm-size=1gb`.
-
-On a device with 2 GB of RAM or less, run without it. Plain-HTTP feeds, the Feed Directory and page-URL auto-source on server-rendered pages need no browser. A page that needs a browser fails with `BotasaurusNotConfigured`. On 4 GB or more, keep it and cap its memory as shown below.
-
-To run without it, edit the downloaded `docker-compose.yml`: delete the whole `botasaurus:` service and the `BOTASAURUS_SCRAPER_URL` line. The production file has this shape, `botasaurus` block included:
-
-<DockerComposeSnippet variant="secure" />
+The browser service opens pages that need JavaScript. It also uses the most memory. With less than 4 GB of RAM, run without it: most pages work, and a page that [needs a browser](/guides/sites-that-need-a-browser/) gives no feed. You can switch it on later.
 
 ## Raspberry Pi
 
-Use a Pi 3, 4 or 5 with the 64-bit Raspberry Pi OS, which you write with Raspberry Pi Imager. Docker's 32-bit packages are being dropped, so 32-bit is not an option.
+You need a Pi 3 or newer with the 64-bit Raspberry Pi OS.
 
-1. Install Docker Engine from Docker's apt repository for Debian, the route Docker names for 64-bit Raspberry Pi OS, then let your user run `docker`:
+1. Install Docker:
 
 <Code
   code={`
@@ -43,51 +31,64 @@ Use a Pi 3, 4 or 5 with the 64-bit Raspberry Pi OS, which you write with Raspber
   lang="bash"
 />
 
-2. Log out and back in, then follow [Deploy to production](/guides/deploy/#production-compose) steps 1 to 3 in a new folder. Open `http://<pi-address>:4000/`.
+2. Log out and back in.
+3. Follow [Set up](/guides/deploy/#set-up). With less than 4 GB of RAM, then [switch the browser service off](/guides/deploy/#small-devices).
+4. Open `http://<pi-address>:4000`.
 
-3. Limit memory. Add a `deploy.resources.limits.memory` entry to each service in `docker-compose.yml`. This example for the web service also sets `cpus` and `reservations`, which you can leave out:
+### Limit memory and logs
 
-<DockerComposeSnippet variant="resourceGuardrails" />
-
-Under `botasaurus`, if you keep it, add a limit of `2G` (the repository's reference run uses 2 GB):
+Optional. Save this as `docker-compose.override.yml` next to `docker-compose.yml`. Docker Compose reads both, and updates leave this file alone:
 
 <Code
   code={`
-  deploy:
-    resources:
-      limits:
-        memory: 2G
+  services:
+    html2rss-web:
+      mem_limit: 512m
+      logging: &logging
+        driver: json-file
+        options:
+          max-size: 10m
+          max-file: "3"
+    botasaurus:
+      mem_limit: 2g
+      logging: *logging
 `}
   lang="yaml"
 />
 
-Limits need the kernel's memory cgroup. `docker stats` shows the limit in its memory column when it applies.
+Run `docker compose up -d`, then check the limits with `docker stats`. If it shows none, append `cgroup_memory=1 cgroup_enable=memory` to the single line in `/boot/firmware/cmdline.txt` and reboot.
 
-4. Cap the container logs, which Docker does not rotate by default. Create `/etc/docker/daemon.json` (merge into it if it exists), then restart Docker and recreate the containers:
+## Synology NAS
+
+You need a model that supports Container Manager. Install it from Package Center.
+
+1. On your computer, create a folder with the two files the project needs:
 
 <Code
   code={`
-  echo '{ "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" } }' | sudo tee /etc/docker/daemon.json
-  sudo systemctl restart docker
-  docker compose up -d --force-recreate
+  mkdir html2rss-web && cd html2rss-web && \\
+  curl -fO https://raw.githubusercontent.com/html2rss/html2rss-web/main/docker-compose.yml && \\
+  (umask 077; printf '%s\\n' \\
+    "HTML2RSS_SECRET_KEY=$(openssl rand -hex 32)" \\
+    "HTML2RSS_ACCESS_TOKEN=$(openssl rand -hex 32)" \\
+    "BOTASAURUS_REPLICAS=0" \\
+    "BOTASAURUS_SCRAPER_URL=" > .env)
 `}
   lang="bash"
 />
 
-Feeds you add with `registry add` are the only data that persists, in the `feeds` volume. If you have an SSD, a Pi 5 boots from NVMe through an M.2 HAT+ and a Pi 4 or 5 from USB. Set the boot order in `raspi-config`.
+The last two lines of `.env` switch the browser service off. With 4 GB of RAM or more, you can delete them.
 
-## Synology NAS
+2. Copy the folder to your NAS, for example into the shared folder `docker`. Check that `.env` arrived too: file managers hide names that start with a dot.
+3. In Container Manager, open **Project** and choose **Create**. Enter a name, set the path to that folder, and use the `docker-compose.yml` in it. Skip the web portal step.
+4. Start the project and open `http://<nas-address>:4000`. Your access token is the value of `HTML2RSS_ACCESS_TOKEN` in `.env`.
 
-1. Check that your model is in the Applied Models list of the Container Manager package, then install Container Manager from Package Center.
-2. On your computer, create the `docker-compose.yml` and `.env` as in [Deploy to production](/guides/deploy/#production-compose) steps 1 and 2. Remove the browser service first if you decided on that above.
-3. In Container Manager, open Project and click Create. Set a project name, set Path to a folder on the NAS, and set Source to upload your `docker-compose.yml`. Skip the Web Station portal.
-4. Copy the `.env` file into the Path folder. Compose reads `.env` from the project directory. If the project fails with `set HTML2RSS_SECRET_KEY`, the file is not there.
-5. Start the project when the wizard asks. Open `http://<nas-address>:4000/`.
+If the project stops with `set HTML2RSS_SECRET_KEY`, the `.env` file is not in the project folder.
 
-To cap memory, edit the YAML under the project's YAML Configurations tab and add the `deploy.resources.limits.memory` entry shown in the Raspberry Pi section. The project's Statistics tab shows CPU, memory and network use.
+Keep a copy of `.env`. It holds the key that signs your feed links.
 
-## Check it
+## Next
 
-- `docker compose ps` (Pi) or the project's Containers tab (Synology) shows the services running.
-- `docker stats` on the Pi, or the Statistics tab on Synology, shows memory stay under your limit during a feed refresh.
-- With the browser service kept, `docker compose logs botasaurus --tail 20` shows no start-up errors, and a page that needs a browser returns items. See [Troubleshooting](/troubleshooting/).
+- [Public HTTPS](/guides/deploy/#public-https), if you want to open the instance to the internet.
+- [Back up](/guides/deploy/#back-up) your secrets and custom feeds.
+- [Troubleshooting](/troubleshooting/).
