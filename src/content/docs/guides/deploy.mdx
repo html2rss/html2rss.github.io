@@ -19,9 +19,8 @@ Coming from the `gilcreator/html2rss-web` image? See [Migrate from gilcreator/ht
   curl -fO https://raw.githubusercontent.com/html2rss/html2rss-web/main/docker-compose.yml && \\
   (umask 077; printf '%s\\n' \\
     "HTML2RSS_SECRET_KEY=$(openssl rand -hex 32)" \\
-    "HTML2RSS_ACCESS_TOKEN=$(openssl rand -hex 32)" \\
-    "HEALTH_CHECK_TOKEN=$(openssl rand -hex 32)" > .env) && \\
-  docker compose up -d
+    "HTML2RSS_ACCESS_TOKEN=$(openssl rand -hex 32)" > .env) && \\
+  docker compose up -d --pull always
 `}
   lang="bash"
 />
@@ -68,9 +67,35 @@ To turn HTTPS off again, run `docker compose --profile https rm -sf caddy`, remo
 
 Already running a reverse proxy? See [Your own reverse proxy](/reference/web/deployment/#your-own-reverse-proxy).
 
+## Small devices
+
+The browser service uses the most memory. To run without it, add to `.env`:
+
+<Code
+  code={`
+  BOTASAURUS_REPLICAS=0
+  BOTASAURUS_SCRAPER_URL=
+`}
+  lang="dotenv"
+/>
+
+Then run `docker compose up -d`. Most pages work without it. A page that [needs a browser](/guides/sites-that-need-a-browser/) then gives no feed.
+
+This needs the Compose file from html2rss-web 1.23 or later. If yours is older, [replace it](#update) first.
+
 ## Update
 
 <Code code={`docker compose pull && docker compose up -d`} lang="bash" />
+
+That updates the app, not your `docker-compose.yml`. When a new setting needs the current file, download it and start again. This overwrites any edits you made to the file; `.env` stays as it is:
+
+<Code
+  code={`
+  curl -fO https://raw.githubusercontent.com/html2rss/html2rss-web/main/docker-compose.yml && \\
+  docker compose up -d --pull always
+`}
+  lang="bash"
+/>
 
 To stay on one version, see [Versioning and releases](/reference/web/releases/).
 
