@@ -15,7 +15,7 @@ import { Code } from "@astrojs/starlight/components";
 | `GET /api/v1/health/ready` | none   | Config readiness           |
 | `GET /api/v1/health`       | bearer | Operator and uptime checks |
 
-Set [`HEALTH_CHECK_TOKEN`](/reference/web/env-variables/#health_check_token), then call the authenticated endpoint:
+The live and ready checks need no setup. For the detailed endpoint, set [`HEALTH_CHECK_TOKEN`](/reference/web/env-variables/#health_check_token) and send it as a bearer token:
 
 <Code
   code={`
@@ -25,7 +25,7 @@ Set [`HEALTH_CHECK_TOKEN`](/reference/web/env-variables/#health_check_token), th
   lang="bash"
 />
 
-The response is JSON with `status`, `timestamp`, `environment`, `uptime` and `checks`. In production, boot fails when `HEALTH_CHECK_TOKEN` is blank, a `CHANGE_ME…` placeholder, or shorter than 16 characters. The container health check calls `/api/v1/health/live`.
+The response is JSON with `status`, `timestamp`, `environment`, `uptime` and `checks`. Without the token, the endpoint answers `401`. In production, boot fails when `HEALTH_CHECK_TOKEN` is a `CHANGE_ME…` placeholder or shorter than 16 characters. The container health check calls `/api/v1/health/live`.
 
 ## Sentry
 

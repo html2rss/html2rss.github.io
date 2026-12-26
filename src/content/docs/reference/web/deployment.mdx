@@ -41,6 +41,8 @@ The `html2rss-web` service runs with a read-only root filesystem, no Linux capab
 
 The production Compose file starts `html2rss/botasaurus-scrape-api` beside the web app and sets `BOTASAURUS_SCRAPER_URL=http://botasaurus:4010`. html2rss-web uses it under `strategy: auto` when a plain fetch finds no items, so JavaScript-rendered pages work without feed changes. See [Sites that need a browser](/guides/sites-that-need-a-browser/).
 
+To switch it off, set `BOTASAURUS_REPLICAS=0` and a blank `BOTASAURUS_SCRAPER_URL` in `.env`, as in [Small devices](/guides/deploy/#small-devices). To use a scraper that runs elsewhere, set the URL instead of leaving it blank.
+
 The image ships as the Docker Hub image `html2rss/botasaurus-scrape-api`. It is published after CI passes on `main`, with the tags `latest` and the full commit SHA. The Compose file uses `latest`; set the `image:` line to a SHA tag to pin it.
 
 For the hardening of this container (read-only filesystem, capabilities, memory), see the [botasaurus-scrape-api README](https://github.com/html2rss/botasaurus-scrape-api#readme).
