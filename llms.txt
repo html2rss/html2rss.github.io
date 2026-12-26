@@ -1,0 +1,61 @@
+# html2rss
+
+> html2rss brings back RSS. It's an open source project with decentralised instances. These instances generate RSS feeds for websites which do not offer them.
+
+## Getting Started
+
+- [Getting started](https://html2rss.github.io/getting-started/): One command and one click to your first feed, on your own machine with Docker.
+
+## Guides
+
+- [Add a custom feed](https://html2rss.github.io/guides/add-a-custom-feed/): Put a tested feed config on a running html2rss-web instance in two commands, with no restart.
+- [Agent workflows](https://html2rss.github.io/guides/agent-workflows/): Connect an MCP client to html2rss, scrape articles, and capture, test and save a durable feed config.
+- [Send pages from your browser and phone](https://html2rss.github.io/guides/browser-and-phone/): Send the page you are reading to your html2rss instance with a bookmarklet, an iOS Shortcut or the Android share sheet, then subscribe.
+- [Customize a feed](https://html2rss.github.io/guides/customize-a-feed/): Adjust an automatic feed in the feed workspace: hide unwanted items, set language and fetch method, or choose items yourself.
+- [Deploy to production](https://html2rss.github.io/guides/deploy/): Set up html2rss-web to keep: one command, optional HTTPS, updates and backups.
+- [Install the CLI](https://html2rss.github.io/guides/install-the-cli/): Install the html2rss gem, point it at a browser scraper and check the setup with html2rss doctor.
+- [Migrate from gilcreator/html2rss-web](https://html2rss.github.io/guides/migrate-from-gilcreator/): Move a self-hosted instance from the retired gilcreator/html2rss-web image to html2rss/web.
+- [Publish feeds with GitHub Actions](https://html2rss.github.io/guides/publish-feeds-with-github-actions/): Run html2rss on a schedule in GitHub Actions, commit the RSS files to your repository and serve them with GitHub Pages. No server needed.
+- [Sites that need a browser](https://html2rss.github.io/guides/sites-that-need-a-browser/): Scrape JavaScript-rendered and bot-protected sites with the Botasaurus companion service.
+- [Write a feed config](https://html2rss.github.io/guides/write-a-feed-config/): Capture a YAML feed config from a listing URL, test it, fix the selectors that miss and apply it.
+
+## How It Works
+
+- [How html2rss works](https://html2rss.github.io/how-it-works/): How a page URL becomes a feed: fetch, find items, build the feed, and what html2rss-web adds on top: signed feed URLs, the Feed Directory and caching.
+- [How auto-source finds items](https://html2rss.github.io/how-it-works/auto-source/): How the html2rss gem finds feed items on a page without selectors: fetch tiers, entry resolution, scraper tiers, scoring, cleanup, language, and why a page fails.
+
+## Reference
+
+- [Feed config](https://html2rss.github.io/reference/config/): The YAML feed config: every top-level key, which page owns it, and a minimal complete example.
+- [Environment variables](https://html2rss.github.io/reference/web/env-variables/): Every environment variable html2rss-web reads: defaults, effects and boot rules.
+- [Selectors](https://html2rss.github.io/reference/config/selectors/): Reference for the selectors key: the item container, field selectors, extractors, post-processors, pagination, categories, GUIDs and enclosures.
+- [HTTP API](https://html2rss.github.io/reference/web/api/): The html2rss-web HTTP API: create feeds, read the Feed Directory, check health.
+- [Auto-source](https://html2rss.github.io/reference/config/auto-source/): The auto_source key: scraper tiers, cleanup, paging, native feeds, media enclosures, entry URL resolution and per-scraper options.
+- [Feed page](https://html2rss.github.io/reference/web/feed-page/): What a browser shows for a feed URL on html2rss-web: a public feed page with title, items and copy buttons.
+- [Strategy](https://html2rss.github.io/reference/config/strategy/): Choose how a page is fetched: auto, default, botasaurus or local_file. Botasaurus options and network safeguards.
+- [Monitoring](https://html2rss.github.io/reference/web/monitoring/): Health endpoints, logs, request IDs, Sentry, and scraper log events for html2rss-web.
+- [Requests](https://html2rss.github.io/reference/config/requests/): Set HTTP headers and request budgets (redirects, request count, total time) in a feed config.
+- [Versioning and releases](https://html2rss.github.io/reference/web/releases/): The Docker image tags html2rss-web publishes and which one to pin.
+- [Parameters](https://html2rss.github.io/reference/config/parameters/): Use %<name>s placeholders in channel and headers values, and fill them with --params or parameter defaults.
+- [Deployment details](https://html2rss.github.io/reference/web/deployment/): Reverse proxies, caches, container hardening and the browser service of an html2rss-web instance.
+- [Channel](https://html2rss.github.io/reference/config/channel/): The channel key: feed URL, title, description, language, time zone, TTL, author and image, and what html2rss reads from the page when you leave them out.
+- [Camoucat engine](https://html2rss.github.io/reference/web/camoucat/): Render pages through a Camoucat (Firefox) sidecar instead of the browser service's own Chrome.
+- [JSON responses](https://html2rss.github.io/reference/config/json/): How html2rss turns a JSON response into XML so CSS selectors can select its keys.
+- [WordPress API](https://html2rss.github.io/reference/config/wordpress-api/): Use the WordPress API scraper inside auto_source to read WordPress posts through the site's REST API.
+- [Language support](https://html2rss.github.io/reference/config/language-support/): Which languages html2rss understands when it tells articles apart from page furniture, how the page language is chosen, and how to help improve a language.
+- [Stylesheets](https://html2rss.github.io/reference/config/stylesheets/): Link CSS stylesheets from a feed so browsers render it styled.
+- [CLI](https://html2rss.github.io/reference/cli/): Verbs, flags and exit codes of the html2rss command-line interface.
+- [MCP server](https://html2rss.github.io/reference/mcp/): Model Context Protocol tools, resources, prompts, and transports for the html2rss gem.
+- [Ruby API](https://html2rss.github.io/reference/ruby-api/): Every public Html2rss method with signature, return type and examples, plus the error classes it raises.
+
+## Troubleshooting
+
+- [Troubleshooting](https://html2rss.github.io/troubleshooting/): Fixes for common html2rss-web, CLI and config problems.
+
+## Optional
+
+- [About html2rss](https://html2rss.github.io/about/): html2rss is an open-source tool that turns web pages into RSS or JSON Feed.
+- [Compare feed tools](https://html2rss.github.io/about/compare-tools/): How html2rss differs from RSSHub, RSS-Bridge and RSS Builder, and when to pick each.
+- [Get involved](https://html2rss.github.io/get-involved/): Start contributing to html2rss: clone the workspace, pick a repository, and follow its AGENTS.md.
+- [Contributing](https://html2rss.github.io/get-involved/contributing/): Add a feed config or send a change to an html2rss repository.
+- [Development setup](https://html2rss.github.io/get-involved/development-setup/): Check out the git repository and set up your development environment.
