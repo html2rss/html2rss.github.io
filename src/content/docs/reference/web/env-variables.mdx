@@ -104,13 +104,13 @@ The production `docker-compose.yml` reads these; the app does not. See [Public H
 
 ## Monitoring and release metadata
 
-| Name                                                          | Default   | Effect                                                                                                                                   |
-| ------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| <code id="build_tag">BUILD_TAG</code>                         | `unknown` | Release version. It appears in the startup log and the Sentry release. Published images set it; the compose files default it to `local`. |
-| <code id="git_sha">GIT_SHA</code>                             | `unknown` | Deployed commit. Same use as `BUILD_TAG`. Published images set it.                                                                       |
-| <code id="sentry_dsn">SENTRY_DSN</code>                       | none      | Enables Sentry error reporting for html2rss-web. Use a different project from the scraper.                                               |
-| <code id="botasaurus_sentry_dsn">BOTASAURUS_SENTRY_DSN</code> | none      | Read by `docker-compose.yml` only and passed to the scraper as its own `SENTRY_DSN`. It never falls back to `SENTRY_DSN`.                |
-| <code id="log_level">LOG_LEVEL</code>                         | `warn`    | Log level of the html2rss gem inside html2rss-web.                                                                                       |
+| Name                                                          | Default   | Effect                                                                                                                                    |
+| ------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| <code id="build_tag">BUILD_TAG</code>                         | `unknown` | Release version. It appears in the startup log and the Sentry release. Published images set it; an image you build yourself says `local`. |
+| <code id="git_sha">GIT_SHA</code>                             | `unknown` | Deployed commit. Same use as `BUILD_TAG`. Published images set it.                                                                        |
+| <code id="sentry_dsn">SENTRY_DSN</code>                       | none      | Enables Sentry error reporting for html2rss-web. Use a different project from the scraper.                                                |
+| <code id="botasaurus_sentry_dsn">BOTASAURUS_SENTRY_DSN</code> | none      | Read by `docker-compose.yml` only and passed to the scraper as its own `SENTRY_DSN`. It never falls back to `SENTRY_DSN`.                 |
+| <code id="log_level">LOG_LEVEL</code>                         | `warn`    | Log level of the html2rss gem inside html2rss-web.                                                                                        |
 
 ## Scraper service
 
