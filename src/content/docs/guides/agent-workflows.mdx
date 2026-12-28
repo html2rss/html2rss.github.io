@@ -36,7 +36,7 @@ For Claude Code:
   lang="bash"
 />
 
-If your Ruby comes from a version manager, make `html2rss` resolve for GUI clients: use `mise` with `"args": ["exec", "--", "html2rss", "mcp"]` or the absolute path of the binary.
+If your Ruby comes from a version manager, GUI clients may not see it on `PATH`: set `command` to the absolute path that `command -v html2rss` prints.
 
 Environment variables belong in the `env` block. A shell export does not reach the server process. `BOTASAURUS_SCRAPER_URL` enables the browser fallback ([setup](/guides/sites-that-need-a-browser/#run-it-for-the-cli)); `HTML2RSS_FEEDS_DIR` enables saving feeds. Ask the client to read `html2rss://runtime` and check `botasaurus_configured` and `feeds_directory_configured`.
 
