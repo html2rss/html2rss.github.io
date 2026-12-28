@@ -68,7 +68,7 @@ Failures are logged at `warn` when the request was at fault (status below 500) a
 Request IDs are per service:
 
 - html2rss-web takes the inbound `X-Request-Id` header, or generates one, logs it as `request_id` and echoes it in the `X-Request-Id` response header. Join web logs to your proxy access logs with it.
-- html2rss-web does not pass that ID on. The scraper reads `X-Request-Id` from the html2rss gem's request, which sends its own generated ID, and returns it as `diagnostics.request_id`.
+- html2rss-web does not pass that ID on. The scraper reads `X-Request-Id` from the html2rss gem's request and returns it as `diagnostics.request_id`. The gem sends a fresh UUID, or `<id>.<8 hex>` when a Ruby caller passes [`request_id:`](/reference/ruby-api/#feed_result-and-feed). Its log events carry that sent ID as `scraper_request_id`.
 - html2rss-web returns the scraper's ID to the client as the `X-Html2rss-Request-Id` response header. Use it to find the scraper's log lines for a feed request.
 
 So the two IDs differ. They meet only in the response headers.

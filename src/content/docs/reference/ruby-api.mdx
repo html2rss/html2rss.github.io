@@ -23,7 +23,7 @@ The curation verbs follow one path: `inspect`, `recon`, `capture`, `validate`, `
 | `Html2rss.remove(id)`                                            | the removed feed entry           |
 | `Html2rss.scrape(url, **options)`                                | `FeedResult`                     |
 | `Html2rss.batch_scrape` / `batch_inspect` / `batch_recon`        | `Batch::BatchResult`             |
-| `Html2rss.feed_result(raw_config)`                               | `FeedResult`                     |
+| `Html2rss.feed_result(raw_config, request_id: nil)`              | `FeedResult`                     |
 | `Html2rss.feed(raw_config)`                                      | `RSS::Rss`                       |
 | `Html2rss.config_from_yaml_file(file, feed_name = nil)`          | `Hash`                           |
 | `Html2rss.schema_json(pretty: true)`                             | `String`                         |
@@ -110,6 +110,7 @@ Options:
 - `compare_enhance` (default `false`): diagnostic comparison of `enhance` off and on, using the cached HTML
 - `sample_limit` (default `3`, must be `>= 0`): maximum number of `result.items`
 - `params`: dynamic feed parameters; `strategy`: override the config's strategy
+- `request_id` (default `nil`): an ID for joining logs, with the same rules as [`feed_result`](#feed_result-and-feed)
 
 `Test::Result` has `success`, `item_count`, `sample_items`, `items` (title, url, published_at, description, image, categories), `channel_title`, `channel_url`, `strategy_used`, `duration_seconds`, `validation_issues`, `error_message`, `failure_kind`, `rss`, `quality_report` and `enhance_compare`. `to_h` is the stable wire hash. On a schema failure, `validation_issues` holds the same `ValidationIssue` list as `validate`.
 
@@ -227,6 +228,10 @@ Loads a config Hash from a YAML file. Pass `feed_name` to pick one feed from a f
 
 `feed_result(raw_config)` runs the pipeline once and returns a Marshal-cacheable `FeedResult`. Use it when one scrape must render as both RSS and JSON Feed, or when you cache the scrape and render later. `feed(raw_config)` is `feed_result(raw_config).to_rss`.
 
+Pass the config either as one Hash or as keywords. Passing both, or neither, raises `Html2rss::InvalidOption`.
+
+`request_id:` is an optional ID from the caller, for joining logs. It may use `A-Z`, `a-z`, `0-9`, `.`, `_` and `-`, at most 119 characters, with no `..` and no trailing `.`. Any other value is ignored without an error. Each Botasaurus request sends `<request_id>.<8 hex>` as its `X-Request-Id` header. Without a valid ID, each request sends a fresh UUID. The gem's log events carry `request_id` (your ID) and, for Botasaurus requests, `scraper_request_id` (the ID that request sent).
+
 `FeedResult` responds to:
 
 - `empty?`: whether the scrape produced no items
@@ -239,7 +244,7 @@ Loads a config Hash from a YAML file. Pass `feed_name` to pick one feed from a f
 
 <Code
   code={`
-  result = Html2rss.feed_result(config)
+  result = Html2rss.feed_result(config, request_id: 'nightly-build-42')
   result.to_rss
   result.to_json_feed(feed_url: 'https://example.com/feeds/my-first-feed.json')
   result.status.to_h
