@@ -23,24 +23,26 @@ Every contributor starts in the [workspace repository](https://github.com/html2r
 
 Then work inside the repository your change belongs to and read its `AGENTS.md` first.
 
-Changing only one repository? Clone only that one and follow its README Quick start.
+Changing only one repository? Clone only that one, then use its row below: First run, then Dev command.
 
 ## Repositories
 
-| Repository                                                                 | Host tools                                         | First run        | Dev command                                   | Gate before a PR                                                 |
-| -------------------------------------------------------------------------- | -------------------------------------------------- | ---------------- | --------------------------------------------- | ---------------------------------------------------------------- |
-| [html2rss](https://github.com/html2rss/html2rss)                           | Ruby from `.tool-versions` (4.0.10), run with mise | `bundle install` | `make quick`                                  | `make ready`                                                     |
-| [html2rss-web](https://github.com/html2rss/html2rss-web)                   | A Docker-compatible engine only                    | `make setup`     | `make dev` (API on :4000, frontend on :4001)  | `make ready`; also `make ci-ready` for frontend or API changes   |
-| [html2rss-configs](https://github.com/html2rss/html2rss-configs)           | Ruby, Bundler, Node, yamllint                      | `bin/setup`      | `make test-config CONFIG=<domain>/<name>.yml` | `make ready`                                                     |
-| [html2rss.github.io](https://github.com/html2rss/html2rss.github.io)       | Node and npm                                       | `make setup`     | `make dev`                                    | `make check` and `make build`                                    |
-| [botasaurus-scrape-api](https://github.com/html2rss/botasaurus-scrape-api) | Docker, plus Python 3 for the tests                | `make serve`     | `make serve`                                  | `make check`; also `make smoke` for API, Docker or error changes |
+| Repository                                                                 | Host tools                                                                                  | First run                                                                                    | Dev command                                   | Gate before a PR                                                 |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
+| [workspace](https://github.com/html2rss/workspace)                         | git and gh; Node for `make skills`                                                          | `make bootstrap`                                                                             | `make status`                                 | `make doctor`                                                    |
+| [html2rss](https://github.com/html2rss/html2rss)                           | The Ruby in `.tool-versions`, run with mise; shellcheck                                     | `bundle install`                                                                             | `make quick`                                  | `make ready`                                                     |
+| [html2rss-web](https://github.com/html2rss/html2rss-web)                   | A Docker-compatible engine only                                                             | `make setup`                                                                                 | `make dev` (API on :4000, frontend on :4001)  | `make ready`; also `make ci-ready` for frontend or API changes   |
+| [html2rss-configs](https://github.com/html2rss/html2rss-configs)           | Ruby 3.3 or newer, Bundler, Node, yamllint                                                  | `bin/setup`                                                                                  | `make test-config CONFIG=<domain>/<name>.yml` | `make ready`                                                     |
+| [html2rss.github.io](https://github.com/html2rss/html2rss.github.io)       | Node and npm                                                                                | `make setup`                                                                                 | `make dev`                                    | `make check` and `make build`                                    |
+| [botasaurus-scrape-api](https://github.com/html2rss/botasaurus-scrape-api) | Docker for `make serve`; Python 3 with ruff, pyright and PyYAML in `.venv` for `make check` | `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt` | `make serve`                                  | `make check`; also `make smoke` for API, Docker or error changes |
 
 html2rss-web runs only in Docker. On Linux, run `export DEV_UID=$(id -u) DEV_GID=$(id -g)` before `make setup`. Open the frontend at `http://127.0.0.1:4001`.
 
 ## For coding agents
 
 - `make skills` installs the agent skills pinned in `skills-lock.json` and links them for agents. It needs Node.
-- The workspace commits a `.mcp.json`. It registers the `html2rss` MCP server from your local core checkout. Each user approves it once.
+- The workspace commits a `.mcp.json`. It registers the `html2rss` MCP server from your local core checkout. Each user approves it once. It also works from a linked worktree.
+- A server you added by hand with `claude mcp add html2rss`, as [Agent workflows](/guides/agent-workflows/) shows, overrides the committed one of the same name.
 - Set `BOTASAURUS_SCRAPER_URL` in your environment to let the tools fetch pages through a real browser.
 - [Agent workflows](/guides/agent-workflows/) explains the tools.
 
@@ -63,4 +65,4 @@ Targets that change something accept `DRY=1` to show what they would do.
 1. Run the repository's gate from the table above until it passes.
 2. Open a pull request. When user-facing behavior changes, open a linked docs pull request here too.
 3. After the merge, run `make sync`, then `make clean-merged`.
-4. `make status` shows the repository clean.
+4. `make doctor` shows no leftovers. `make clean-merged` removes landed agent worktrees and branches; delete other merged branches with `git branch -d`.
