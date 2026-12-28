@@ -43,7 +43,7 @@ import { Code } from "@astrojs/starlight/components";
 
 | Key                             | Meaning                                                                                                                                                                      |
 | :------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `request.max_redirects`         | Redirect hops per request, counting HTTP redirects and meta refreshes. Default `5`.                                                                                          |
+| `request.max_redirects`         | Redirect hops per request. HTTP redirects and meta refreshes share this one budget. Default `10`.                                                                            |
 | `request.max_requests`          | Request budget for the whole feed build. Hard ceiling `10`; a higher value is capped. [`enrich`](/reference/config/#per-feed-option-enrich) adds up to `10` article fetches. |
 | `request.total_timeout_seconds` | Wall-clock budget for the whole feed build. Default `30`, or `HTML2RSS_TOTAL_TIMEOUT_SECONDS` when set.                                                                      |
 | `request.local_file_path`       | HTML file to read with `strategy: local_file`. See [Strategy](/reference/config/strategy/#local_file).                                                                       |

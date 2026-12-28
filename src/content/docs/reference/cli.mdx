@@ -181,7 +181,7 @@ Available options:
 - `--items-selector`: Optional CSS selector hint for item extraction.
 - `--limit`: Maximum number of articles to keep (defaults to `50`).
 - `--max-pages`: Pages to read by following `rel=next` links, the first included (defaults to `1`, so capture reads the first page only unless you set it). Above `1`, capture writes it to `selectors.items.pagination.max_pages` in the YAML.
-- `--max-redirects`: Maximum redirects to follow per request.
+- `--max-redirects`: Maximum redirects per request, HTTP redirects and meta refreshes together (default `10`).
 - `--max-requests`: Maximum requests to allow for this feed build.
 - `--input`: Local HTML file path to read input from without making network requests.
 - `--output-dir` / `-o`: Write the YAML to `<output-dir>/<domain>/index.yml` instead of stdout. `<domain>` is the URL host without a leading `www.`. Missing directories are created.
@@ -331,7 +331,7 @@ Available options:
 - `--format`: Output format, `rss` (default) or `jsonfeed`.
 - `--strategy`: Request strategy override (see [Strategies](#strategies)).
 - `--params`: Dynamic parameters passed as key-value pairs (e.g. `--params id:42 section:news`).
-- `--max-redirects`: Maximum redirects to follow per request.
+- `--max-redirects`: Maximum redirects per request, HTTP redirects and meta refreshes together (default `10`).
 - `--max-requests`: Total request budget allowed for this feed build.
 - `--input`: Local HTML file path to read input from instead of making a network request.
 - `--explain`: Print status JSON to stderr.
@@ -423,7 +423,7 @@ Available options:
 - `--limit`: Maximum number of articles to extract during discovery (defaults to `50`).
 - `--max-pages`: Pages to read by following `rel=next` links, the first included (defaults to `2`: page 2 is read only while page 1 has fewer items than `limit`; `1` turns it off). See [Reading more than one page](/reference/config/auto-source/#reading-more-than-one-page).
 - `--items-selector`: Optional CSS selector hint for item extraction.
-- `--max-redirects`: Maximum redirects to follow per request.
+- `--max-redirects`: Maximum redirects per request, HTTP redirects and meta refreshes together (default `10`).
 - `--max-requests`: Maximum requests to allow for this feed build. Without it, the budget is derived from the pipeline (page and pager, auto-source, entry resolution, fallback) and capped at `10`; a default auto-source run ends at `10`.
 - `--input`: Local HTML file path to read input from without making network requests. When provided without a `URL`, `html2rss` attempts to detect the base URL from `<link rel="canonical">` or OpenGraph metadata in the HTML.
 - `--resolution-scope`: `section` (default) or `site`. Sets how far entry resolution may leave the requested URL.

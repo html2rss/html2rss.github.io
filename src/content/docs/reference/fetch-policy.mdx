@@ -42,7 +42,7 @@ A host that does not exist fails with `UnresolvableHost` (kind `unresolvable_hos
 
 - Each redirect hop gets the same address check before html2rss follows it.
 - A redirect from `https` to `http` is refused with `UnsupportedUrlScheme`.
-- A redirect chain is limited by [`request.max_redirects`](/reference/config/requests/#request-options) (default `5`). Meta-refresh hops count against the same limit. Running out raises `RedirectLimitReached`.
+- A redirect chain is limited by [`request.max_redirects`](/reference/config/requests/#request-options) (default `10`). HTTP redirects and meta refreshes share this one budget per request; going over it raises `RedirectLimitReached`.
 - Follow-up requests, such as extra pages, stay on the origin (scheme, host and port) of the first request. A follow-up to another origin fails with `CrossOriginFollowUpDenied`. The one exception is a feed the page itself advertises: it may live on another host, and a redirect of it that changes host must stay on `https`.
 - A follow-up from an `https` page never drops to `http`.
 - Which headers reach other origins is on [Requests: Headers](/reference/config/requests/#headers).
@@ -57,7 +57,7 @@ A host that does not exist fails with `UnresolvableHost` (kind `unresolvable_hos
 | Total time per feed build             | `30` seconds                                                                                                                                       | [`request.total_timeout_seconds`](/reference/config/requests/#request-options) or `HTML2RSS_TOTAL_TIMEOUT_SECONDS` |
 | Connect timeout                       | `5` seconds                                                                                                                                        | `HTML2RSS_CONNECT_TIMEOUT_SECONDS`, see [Requests](/reference/config/requests/)                                    |
 | Read timeout                          | `10` seconds                                                                                                                                       | `HTML2RSS_READ_TIMEOUT_SECONDS`, see [Requests](/reference/config/requests/)                                       |
-| Redirect hops per request             | `5`                                                                                                                                                | [`request.max_redirects`](/reference/config/requests/#request-options)                                             |
+| Redirect hops per request             | `10`                                                                                                                                               | [`request.max_redirects`](/reference/config/requests/#request-options)                                             |
 
 With the default strategy, the download stops as soon as the body passes 32 MiB, and an HTML response that announces more than 10 MiB in `Content-Length` is refused before its body is read. Compressed bodies (gzip, deflate, brotli) are inflated within the same limits, so a small compressed body cannot expand past them. An oversized response raises `ResponseTooLarge`; the web app reports it as `422 FETCH_LIMIT_EXCEEDED`.
 
@@ -84,6 +84,7 @@ With [`strategy: botasaurus`](/reference/config/strategy/#botasaurus), or when `
 - The scrape API applies its own policy to the connections the browser makes. See [Deployment details: Browser service](/reference/web/deployment/#browser-service-botasaurus).
 - `HTML2RSS_ALLOW_PRIVATE_NETWORKS` does not reach the scrape API. It keeps refusing private targets.
 - After the render, html2rss checks the final URL the browser reports like a redirect hop. A final `http(s)` URL the policy refuses fails the fetch.
+- Redirect hops inside the remote browser are not reported back, so they do not count against `request.max_redirects`.
 - Captured background responses (XHR, fetch) whose host is refused are dropped from extraction and logged as `botasaurus.capture_dropped`.
 - The HTML and feed body limits above apply to the rendered page.
 
