@@ -65,13 +65,14 @@ html2rss-web, the html2rss gem and the scraper log separately. There is no OpenT
 
 Failures are logged at `warn` when the request was at fault (status below 500) and at `error` for server faults (500 and above). Logged paths, feed names, request IDs and user agents are cut at 300 characters and end with `...[truncated]`.
 
-Request IDs are per service:
+One request ID follows a feed request through html2rss-web, the gem and the scraper:
 
-- html2rss-web takes the inbound `X-Request-Id` header, or generates one, logs it as `request_id` and echoes it in the `X-Request-Id` response header. Join web logs to your proxy access logs with it.
-- html2rss-web does not pass that ID on. The scraper reads `X-Request-Id` from the html2rss gem's request and returns it as `diagnostics.request_id`. The gem sends a fresh UUID, or `<id>.<8 hex>` when a Ruby caller passes [`request_id:`](/reference/ruby-api/#feed_result-and-feed). Its log events carry that sent ID as `scraper_request_id`.
-- html2rss-web returns the scraper's ID to the client as the `X-Html2rss-Request-Id` response header. Use it to find the scraper's log lines for a feed request.
+- html2rss-web keeps the inbound `X-Request-Id` header when it matches the gem's [`request_id:` rule](/reference/ruby-api/#feed_result-and-feed): `A-Z`, `a-z`, `0-9`, `.`, `_` and `-`, at most 119 characters, with no `..` and no trailing `.`. Otherwise it generates a 16-character hex ID. It logs the ID as `request_id` and echoes it in the `X-Request-Id` response header. Join web logs to your proxy access logs with it.
+- html2rss-web passes the ID to the gem when it renders a feed, creates a feed or builds a Customize preview. The gem's log lines carry it as `request_id`.
+- Each scraper request sends `<request_id>.<8 hex>` as its `X-Request-Id`. The gem logs that value as `scraper_request_id`, and the scraper logs it as `request_id`.
+- html2rss-web returns the scraper's ID as the `X-Html2rss-Request-Id` response header only when this request ran the scrape. A cached, stale or shared result never carries it.
 
-So the two IDs differ. They meet only in the response headers.
+To follow one request, search for its `X-Request-Id` in web and gem logs, and for that ID followed by `.` in scraper logs. MCP and CLI runs (`scrape`, `capture`, `apply`) pass no ID, so each scraper request there gets a fresh UUID.
 
 ## Scraper log events
 
