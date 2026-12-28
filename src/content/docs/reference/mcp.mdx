@@ -142,7 +142,7 @@ All three take `urls` (1 to 25), `strategy` and `concurrency` (worker threads, `
 
 ## Private networks
 
-By default the MCP server denies private, loopback and link-local targets. Set `HTML2RSS_ALLOW_PRIVATE_NETWORKS=1` (or `true`) on the MCP process to allow them, for example for LAN hosts. A request cannot turn it on. Cloud metadata endpoints stay denied even then. `html2rss://runtime` reports `private_networks_allowed`.
+By default the MCP server denies private, loopback and link-local targets. Set `HTML2RSS_ALLOW_PRIVATE_NETWORKS=1` (or `true`) on the MCP process to allow them, for example for LAN hosts. A request cannot turn it on. Cloud metadata endpoints stay denied even then. `html2rss://runtime` reports `private_networks_allowed`. The full rule set is on [Fetch policy](/reference/fetch-policy/).
 
 ## Resources
 
