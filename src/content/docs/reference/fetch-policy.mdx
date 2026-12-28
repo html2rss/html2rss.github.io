@@ -7,12 +7,13 @@ html2rss fetches only public `http` and `https` addresses. It checks every reque
 
 ## Refused targets
 
-A URL whose scheme is not `http` or `https` is rejected as an invalid URL before any request.
+A URL whose scheme is not `http` or `https` is rejected before any request: a feed config's `channel.url` fails validation with `Config::InvalidConfig`, and any other URL raises `InvalidUrl`.
+
+Octal, hex and short IPv4 hosts, such as `0177.0.0.1`, are rewritten to dotted form (`127.0.0.1`) and then checked against the ranges below. Any other host that ends in a number, such as `1.2.3.4.5`, is an invalid URL; the web app answers `400`.
 
 These hosts are refused by name, without a DNS lookup:
 
 - `localhost`, `localhost.localdomain` and any name ending in `.localhost`.
-- A host whose last label is a number or `0x…` but is not a canonical IP address.
 - `metadata.google.internal`.
 
 Every other host is looked up. The request is refused when any address it resolves to falls in one of these ranges:
@@ -24,7 +25,7 @@ Every other host is looked up. The request is refused when any address it resolv
 
 That covers loopback, private (RFC 1918), carrier-grade NAT, link-local, unique-local, multicast, documentation and reserved space. Teredo (`2001::/32`) and local-use NAT64 (`64:ff9b:1::/48`) are refused whole.
 
-An IPv6 address that carries an IPv4 address is judged by that IPv4 address. This applies to IPv4-mapped (`::ffff:a.b.c.d`), NAT64 (`64:ff9b::/96`) and 6to4 (`2002::/16`) forms. While private networks are denied, the HTTP client also refuses every 6to4 address when it connects.
+An IPv6 address that carries an IPv4 address is judged by that IPv4 address. This applies to IPv4-mapped (`::ffff:a.b.c.d`), NAT64 (`64:ff9b::/96`) and 6to4 (`2002::/16`) forms. Sites reached through DNS64/NAT64 fetch as normal; if the installed HTTPX version is untested for this, NAT64 support switches off and the whole NAT64 prefix is refused. While private networks are denied, the HTTP client also refuses every 6to4 address when it connects.
 
 A refused target fails with `PrivateNetworkDenied` (error kind `private_network`). The web app answers `403 FORBIDDEN`. See [Ruby API: Error handling](/reference/ruby-api/#error-handling) and [Web API errors](/reference/web/api/).
 
@@ -35,7 +36,7 @@ html2rss checks addresses twice:
 1. **Before the request.** It resolves the host and refuses the request if any answer is in a refused range.
 2. **When it connects.** The HTTP client drops every address in a refused range from the answers it connects to. If none is left, the request fails. This check applies to the default strategy; browser fetches are covered [below](#browser-fetches-botasaurus).
 
-A host that does not exist fails with `UnresolvableHost` (kind `unresolvable_host`) and no request is sent. A lookup that fails for now, such as a resolver timeout, has the kind `connection`. Neither is reported as a private-network denial.
+A host that does not exist fails with `UnresolvableHost` (kind `unresolvable_host`) and no request is sent. With the system resolver, a lookup that fails for now, such as a resolver timeout, has the kind `connection`. In the web app every failed lookup is reported as `unresolvable_host` (`422 UNRESOLVABLE_HOST`), a resolver outage included. Neither is reported as a private-network denial.
 
 ## Redirects and follow-up requests
 
@@ -48,15 +49,15 @@ A host that does not exist fails with `UnresolvableHost` (kind `unresolvable_hos
 
 ## Limits
 
-| Limit                      | Value                                          | Set by                                                                                                             |
-| :------------------------- | :--------------------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
-| Other body, decompressed   | 10 MiB                                         | Fixed                                                                                                              |
-| Feed body (RSS, Atom, XML) | 32 MiB                                         | Fixed                                                                                                              |
-| Requests per feed build    | Reserved from the config, never more than `10` | [`request.max_requests`](/reference/config/requests/#request-options)                                              |
-| Total time per feed build  | `30` seconds                                   | [`request.total_timeout_seconds`](/reference/config/requests/#request-options) or `HTML2RSS_TOTAL_TIMEOUT_SECONDS` |
-| Connect timeout            | `5` seconds                                    | `HTML2RSS_CONNECT_TIMEOUT_SECONDS`, see [Requests](/reference/config/requests/)                                    |
-| Read timeout               | `10` seconds                                   | `HTML2RSS_READ_TIMEOUT_SECONDS`, see [Requests](/reference/config/requests/)                                       |
-| Redirect hops per request  | `5`                                            | [`request.max_redirects`](/reference/config/requests/#request-options)                                             |
+| Limit                                 | Value                                                                                                                                              | Set by                                                                                                             |
+| :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| HTML body, decompressed               | 10 MiB                                                                                                                                             | Fixed                                                                                                              |
+| Feed body (RSS, Atom, XML, JSON Feed) | 32 MiB                                                                                                                                             | Fixed                                                                                                              |
+| Requests per feed build               | Reserved from the config, at most `10` for the listing, plus up to `10` article fetches with [`enrich`](/reference/config/#per-feed-option-enrich) | [`request.max_requests`](/reference/config/requests/#request-options)                                              |
+| Total time per feed build             | `30` seconds                                                                                                                                       | [`request.total_timeout_seconds`](/reference/config/requests/#request-options) or `HTML2RSS_TOTAL_TIMEOUT_SECONDS` |
+| Connect timeout                       | `5` seconds                                                                                                                                        | `HTML2RSS_CONNECT_TIMEOUT_SECONDS`, see [Requests](/reference/config/requests/)                                    |
+| Read timeout                          | `10` seconds                                                                                                                                       | `HTML2RSS_READ_TIMEOUT_SECONDS`, see [Requests](/reference/config/requests/)                                       |
+| Redirect hops per request             | `5`                                                                                                                                                | [`request.max_redirects`](/reference/config/requests/#request-options)                                             |
 
 With the default strategy, the download stops as soon as the body passes 32 MiB, and an HTML response that announces more than 10 MiB in `Content-Length` is refused before its body is read. Compressed bodies (gzip, deflate, brotli) are inflated within the same limits, so a small compressed body cannot expand past them. An oversized response raises `ResponseTooLarge`; the web app reports it as `422 FETCH_LIMIT_EXCEEDED`.
 
@@ -82,7 +83,7 @@ With [`strategy: botasaurus`](/reference/config/strategy/#botasaurus), or when `
 - html2rss checks the URL against this policy before it sends the URL to the scrape API.
 - The scrape API applies its own policy to the connections the browser makes. See [Deployment details: Browser service](/reference/web/deployment/#browser-service-botasaurus).
 - `HTML2RSS_ALLOW_PRIVATE_NETWORKS` does not reach the scrape API. It keeps refusing private targets.
-- After the render, html2rss checks the final URL the browser reports like a redirect hop. A refused final URL fails the fetch.
+- After the render, html2rss checks the final URL the browser reports like a redirect hop. A final `http(s)` URL the policy refuses fails the fetch.
 - Captured background responses (XHR, fetch) whose host is refused are dropped from extraction and logged as `botasaurus.capture_dropped`.
 - The HTML and feed body limits above apply to the rendered page.
 
