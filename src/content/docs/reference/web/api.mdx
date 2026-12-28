@@ -82,4 +82,6 @@ Failures return `{"success": false, "error": {...}}` with `code`, `message`, `ki
 | 503    | `SCRAPER_UNAVAILABLE`, `SCRAPER_UNCONFIGURED`, `SERVICE_UNAVAILABLE` | The scraper is down or not configured, or the instance is busy.                                               |
 | 504    | `GATEWAY_TIMEOUT`                                                    | The target site was too slow.                                                                                 |
 
+A private network target is refused by the [fetch policy](/reference/fetch-policy/).
+
 Rate limits and `Retry-After` values are in [Environment variables](/reference/web/env-variables/#limits-and-caching).

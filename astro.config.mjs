@@ -363,6 +363,7 @@ export default defineConfig({
             "reference/cli",
             "reference/mcp",
             "reference/ruby-api",
+            "reference/fetch-policy",
           ],
         },
         { label: "Troubleshooting", link: "/troubleshooting/" },

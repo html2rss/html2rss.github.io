@@ -84,6 +84,8 @@ Set [`LOG_FORMAT=json`](/reference/web/env-variables/#log_format) on botasaurus-
 | `runtime_preflight` | INFO or ERROR          | At startup: home and runtime root writable, Chromium present; INFO when all pass; a failure also goes to Sentry                                     |
 | `runtime_stats`     | INFO                   | Heartbeat: cgroup memory, Chromium process count, `/tmp` free bytes, runtime dirs, active requests, warm spare present                              |
 
+What html2rss itself refuses to fetch is on [Fetch policy](/reference/fetch-policy/).
+
 Useful alerts:
 
 - `egress_summary` with `upstream_refused > 0`: proxy credentials or quota. `upstream_status` holds the proxy's answer, such as `407` or `402`.
