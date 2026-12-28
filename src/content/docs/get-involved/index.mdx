@@ -6,21 +6,7 @@ sidebar:
   order: 1
 ---
 
-import { Code } from "@astrojs/starlight/components";
-
-Every contribution starts in the [workspace repository](https://github.com/html2rss/workspace). It checks out the engine, the web app, the feed configs and this site side by side.
-
-<Code
-  code={`
-  git clone https://github.com/html2rss/workspace html2rss && \\
-  cd html2rss && \\
-  make bootstrap && \\
-  make skills
-`}
-  lang="bash"
-/>
-
-`make bootstrap` clones the missing repositories. `make skills` installs the agent skills pinned by the workspace. Then work inside the repository your change belongs to and read its `AGENTS.md` first. `make help` lists the other workspace targets.
+Every contribution starts in the [workspace repository](https://github.com/html2rss/workspace). It checks out the engine, the web app, the feed configs and this site side by side. [Development setup](/get-involved/development-setup/) has the commands. Then work inside the repository your change belongs to and read its `AGENTS.md` first.
 
 | Change               | Repository                                                           |
 | -------------------- | -------------------------------------------------------------------- |
@@ -44,5 +30,3 @@ Running a public instance? [Deployment](/guides/deploy/) covers it, and the [com
 ## Questions and bugs
 
 Ask in [GitHub Discussions](https://github.com/orgs/html2rss/discussions). Report bugs in the matching repository's issues. The [roadmap](https://github.com/orgs/html2rss/projects/3/views/1) shows current work. [Sponsors](https://github.com/sponsors/gildesmarais) fund development.
-
-Set up a local web app in [Development setup](/get-involved/development-setup/).
