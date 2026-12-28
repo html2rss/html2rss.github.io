@@ -1,40 +1,68 @@
 ---
 title: Development setup
-description: "Check out the git repository and set up your development environment."
+description: "Clone the workspace, check your tools, and set up the repository your change belongs to."
 sidebar:
   order: 3
 ---
 
 import { Code } from "@astrojs/starlight/components";
 
-Develop `html2rss-web` in Docker. Running the app directly on the host is not supported.
-
-You need a Docker-compatible engine (Docker Desktop, OrbStack, Colima or Podman). The first `make` builds the `dev` image.
+Every contributor starts in the [workspace repository](https://github.com/html2rss/workspace), human or coding agent. It checks out every html2rss repository side by side and holds the shared chores.
 
 <Code
   code={`
-  git clone https://github.com/html2rss/html2rss-web.git && \\
-  cd html2rss-web && \\
-  make setup && \\
-  make dev
+  git clone https://github.com/html2rss/workspace html2rss && \\
+  cd html2rss && \\
+  make bootstrap && \\
+  make doctor
 `}
   lang="bash"
 />
 
-`make dev` starts two servers:
+`make bootstrap` clones the missing repositories. `make doctor` checks the host tools each checked-out repository needs, the Docker daemon and core's Ruby version. It also reports leftovers: dirty trees, extra worktrees and merged branches. It exits non-zero when a tool is missing.
 
-- `http://127.0.0.1:4000`: the API only, including `/api/v1`.
-- `http://127.0.0.1:4001`: the frontend. Open this one in the browser.
+Then work inside the repository your change belongs to and read its `AGENTS.md` first.
 
-On Linux, run `export DEV_UID=$(id -u) DEV_GID=$(id -g)` before `make setup`.
+Changing only one repository? Clone only that one, then use its row below: First run, then Dev command.
 
-## Checks
+## Repositories
 
-| Command      | Purpose                                                       |
-| ------------ | ------------------------------------------------------------- |
-| `make ready` | Pre-commit gate: quick checks plus the Ruby specs.            |
-| `make test`  | Ruby and frontend tests.                                      |
-| `make lint`  | All linters.                                                  |
-| `make reset` | Drop the dev volumes when a `Gemfile.lock` change misbehaves. |
+| Repository                                                                 | Host tools                                                                                     | First run        | Dev command                                   | Gate before a PR                                                 |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------- | ---------------------------------------------------------------- |
+| [workspace](https://github.com/html2rss/workspace)                         | git and gh; Node for `make skills`                                                             | `make bootstrap` | `make status`                                 | `make doctor`                                                    |
+| [html2rss](https://github.com/html2rss/html2rss)                           | The Ruby in `.ruby-version` (any version manager); shellcheck                                  | `bundle install` | `make quick`                                  | `make ready`                                                     |
+| [html2rss-web](https://github.com/html2rss/html2rss-web)                   | A Docker-compatible engine only                                                                | `make setup`     | `make dev` (API on :4000, frontend on :4001)  | `make ready`; also `make ci-ready` for frontend or API changes   |
+| [html2rss-configs](https://github.com/html2rss/html2rss-configs)           | Ruby 3.3 or newer, Bundler, Node, yamllint                                                     | `bin/setup`      | `make test-config CONFIG=<domain>/<name>.yml` | `make ready`                                                     |
+| [html2rss.github.io](https://github.com/html2rss/html2rss.github.io)       | Node and npm                                                                                   | `make setup`     | `make dev`                                    | `make check` and `make build`                                    |
+| [botasaurus-scrape-api](https://github.com/html2rss/botasaurus-scrape-api) | Docker for `make serve`; Python matching its Dockerfile (`make venv` installs the check tools) | `make venv`      | `make serve`                                  | `make check`; also `make smoke` for API, Docker or error changes |
 
-The [contributor guide](https://github.com/html2rss/html2rss-web/blob/main/docs/README.md) lists the remaining targets, including the OpenAPI workflow.
+html2rss-web runs only in Docker. On Linux, run `export DEV_UID=$(id -u) DEV_GID=$(id -g)` before `make setup`. Open the frontend at `http://127.0.0.1:4001`.
+
+## For coding agents
+
+- `make skills` installs the agent skills pinned in `skills-lock.json` and links them for agents. It needs Node.
+- The workspace commits a `.mcp.json`. It registers the `html2rss` MCP server from your local core checkout. Each user approves it once. It also works from a linked worktree.
+- A server you added by hand with `claude mcp add html2rss`, as [Agent workflows](/guides/agent-workflows/) shows, overrides the committed one of the same name.
+- Set `BOTASAURUS_SCRAPER_URL` in your environment to let the tools fetch pages through a real browser.
+- [Agent workflows](/guides/agent-workflows/) explains the tools.
+
+## Everyday chores
+
+Run these from the workspace root:
+
+| Command             | Purpose                                                         |
+| ------------------- | --------------------------------------------------------------- |
+| `make status`       | Branch, ahead/behind, dirty files and worktrees per repository. |
+| `make sync`         | Fetch every repository; fast-forward a clean default branch.    |
+| `make clean-merged` | Remove clean agent worktrees and branches whose work landed.    |
+| `make prune`        | Drop worktree records whose directories are gone.               |
+| `make help`         | List every target.                                              |
+
+Targets that change something accept `DRY=1` to show what they would do.
+
+## Finish a change
+
+1. Run the repository's gate from the table above until it passes.
+2. Open a pull request. When user-facing behavior changes, open a linked docs pull request here too.
+3. After the merge, run `make sync`, then `make clean-merged`.
+4. `make doctor` shows no leftovers. `make clean-merged` removes landed agent worktrees and branches; delete other merged branches with `git branch -d`.
