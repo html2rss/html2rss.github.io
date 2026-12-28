@@ -78,4 +78,12 @@ The web app caches rendered feeds in process memory, keyed by feed, and serves r
 
 A changed site shows up in your reader after the cache expires, after the reader polls again, and only if the site's own page already shows the change. Creating a feed and Customize previews reuse fetched pages for five minutes while you iterate on one page.
 
+When a cached feed has expired and its refetch fails with a server error (status 500 and above), the web app serves the last good copy instead. It does so for at most one more feed TTL after the entry expired. When the cache is full, the copy can be evicted sooner (see [`FEEDS_CACHE_MAX_SIZE`](/reference/web/env-variables/#feeds_cache_max_size)). After that, the error is returned.
+
+- A stale copy is a `200` with `X-Html2rss-Stale: true`, `Cache-Control: max-age=0,must-revalidate` and `Expires: 0`, so caches check again on the next request.
+- Client errors (status below 500) are never answered with a stale copy.
+- Creating a feed never gets a stale copy. A failed creation always returns its error.
+
+Every `200` feed response carries an `ETag`. A reader that sends it back in `If-None-Match` gets a `304` with no body while the cached copy lives. A refetch builds a new copy, and its `ETag` may differ even when the items did not change.
+
 Health and logs: [monitoring](/reference/web/monitoring/).

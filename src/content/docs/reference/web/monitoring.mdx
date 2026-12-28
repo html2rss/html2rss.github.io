@@ -61,6 +61,8 @@ html2rss-web, the html2rss gem and the scraper log separately. There is no OpenT
 | html2rss (gem)        | Plain text on stderr; level from [`LOG_LEVEL`](/reference/web/env-variables/#log_level) (default `warn`). Structured events are JSON lines with an `event_name`. Inside html2rss-web the gem's lines use web's JSON format |
 | botasaurus-scrape-api | Text by default. JSON, one object per line, only with `LOG_FORMAT=json`. Written to stderr                                                                                                                                 |
 
+`feed.render` logs `details.cache` as `miss` (built for this request), `hit` (served from the cache) or `stale` (the last good copy, served after a refetch failed with a server error). Each stale copy also logs `cache.lifecycle` at `warn` with `details.event=stale_served` and the failed refetch's `details.error_code`. Alert on it: the feed's site or the scraper is failing while readers still get items. How stale copies work: [caching and lag](/how-it-works/#caching-and-lag).
+
 Failures are logged at `warn` when the request was at fault (status below 500) and at `error` for server faults (500 and above). Logged paths, feed names, request IDs and user agents are cut at 300 characters and end with `...[truncated]`.
 
 Request IDs are per service:
