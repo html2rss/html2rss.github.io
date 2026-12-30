@@ -41,12 +41,18 @@ describe('generateLlmsTxt', () => {
     );
     expect(out).toContain('- [Pipeline](https://example.org/how-it-works/)');
   });
+  it('tells agents when to read the docs and when to run html2rss', () => {
+    expect(out).toMatch(/^## When to use\n\n- Read these docs/m);
+    expect(out).toContain('[MCP server](https://example.org/reference/mcp/)');
+    expect(out).toContain('[HTTP API](https://example.org/reference/web/api/)');
+  });
   it('excludes feed-directory and drafts', () => {
     expect(out).not.toMatch(/feed-directory|Feed Directory|Draft/);
   });
   it('follows the curated order and ends with Optional', () => {
     const heads = out.match(/^## .+$/gm);
     expect(heads).toEqual([
+      '## When to use',
       '## Getting Started',
       '## Guides',
       '## How It Works',
