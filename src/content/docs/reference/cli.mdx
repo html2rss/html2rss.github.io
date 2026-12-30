@@ -5,7 +5,7 @@ description: "Verbs, flags and exit codes of the html2rss command-line interface
 
 import { Code } from "@astrojs/starlight/components";
 
-`html2rss help` lists the verbs; `html2rss help <verb>` lists a verb's flags. Ruby callers: see the [Ruby API](/reference/ruby-api/).
+`html2rss help` lists the verbs; `html2rss help <verb>` or `html2rss <verb> --help` lists a verb's flags and examples. Ruby callers: see the [Ruby API](/reference/ruby-api/).
 
 ## Verb flow
 
@@ -19,7 +19,7 @@ Build a reusable feed in this order. Each verb has an MCP tool of the same name 
 6. [`apply`](#apply) prints the feed. `apply --save` also keeps the config in your feeds directory.
 7. [`feeds`](#feeds) lists saved feeds and [`remove`](#remove) deletes one.
 
-Around them: [`mcp`](#mcp) starts the MCP server, [`schema`](#schema) exports the config JSON Schema, [`doctor`](#doctor) checks the Botasaurus setup, and `tree` prints every verb with its description.
+Around them: [`mcp`](#mcp) starts the MCP server, [`schema`](#schema) exports the config JSON Schema, [`doctor`](#doctor) checks the Botasaurus setup, and `tree` prints every verb with its description, and [`version`](#version) prints the gem version.
 
 `feed` is another name for `apply`, and `auto` for `scrape`.
 
@@ -29,6 +29,19 @@ Around them: [`mcp`](#mcp) starts the MCP server, [`schema`](#schema) exports th
   `}
   lang="bash"
 />
+
+### Global flags
+
+Every verb accepts these, before or after the verb name (`html2rss -q feeds` and `html2rss feeds -q` are the same):
+
+- `--quiet` / `-q`: Log errors only. On [`test`](#test) and [`validate`](#validate), `-q` keeps its own meaning, print failures only, and does not change the log level.
+- `--verbose`: Log debug diagnostics to stderr.
+
+[`mcp`](#mcp) sets its own log level from `LOG_LEVEL`, so these flags do not change MCP server logs.
+
+### Standard input
+
+[`inspect`](#inspect) and [`recon`](#recon) read a candidate list from stdin when `TARGET` is `-`. [`validate`](#validate) reads one config from stdin with no argument or `-`. [`test`](#test) and [`apply`](#apply) read the config from stdin when `CONFIG_INPUT` is `-` or omitted.
 
 ### Strategies
 
@@ -517,20 +530,34 @@ Available options:
 
 ### Help
 
-Displays the help message with available commands and options. Pass a command name for its options.
+Displays the help message with available commands and options. Pass a command name for its options and examples, or add `--help` / `-h` after the command name.
 
 <Code
   code={`
   html2rss help capture
+  html2rss capture --help
   `}
   lang="bash"
 />
 
 Command: `html2rss help [COMMAND]`
 
+### Version
+
+Prints the gem version.
+
+<Code
+  code={`
+  html2rss --version
+  `}
+  lang="bash"
+/>
+
+Command: `html2rss version`, also `html2rss --version` and `html2rss -v`.
+
 ## Exit codes
 
-Every command exits `0` on success and `1` on any error, including unknown options and missing arguments. These commands add detail:
+Every command exits `0` on success and `1` on any error, including unknown options and missing arguments. A usage error (unknown command or switch, bad or missing argument) prints the message, then a hint line: `Run 'html2rss help <command>' for usage.`, or `Run 'html2rss help' for the list of commands.` when no known command is named. These commands add detail:
 
 | Command              | Exit | When                                                                                                          |
 | -------------------- | ---- | ------------------------------------------------------------------------------------------------------------- |
