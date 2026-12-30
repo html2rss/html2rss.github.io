@@ -41,11 +41,13 @@ Every verb accepts these, before or after the verb name (`html2rss -q feeds` and
 
 ### Standard input
 
-[`inspect`](#inspect) and [`recon`](#recon) read a candidate list from stdin when `TARGET` is `-`. [`validate`](#validate) reads one config from stdin with no argument or `-`. [`test`](#test) and [`apply`](#apply) read the config from stdin when `CONFIG_INPUT` is `-` or omitted.
+[`validate`](#validate), [`test`](#test) and [`apply`](#apply) read the config from stdin when you pass no config argument. [`inspect`](#inspect) and [`recon`](#recon) read a candidate list from stdin with `--file /dev/stdin`.
+
+To name stdin explicitly, write `-- -` after every option, for example `html2rss test --json -- - my_feed < feeds.yml`. A bare `-` is rejected as an unknown switch.
 
 ### Strategies
 
-Every verb with `--strategy` accepts `auto` (the default), `default`, `botasaurus` and `local_file`. The CLI picks `local_file` for you when you pass `--input`. What each does, and the `BOTASAURUS_SCRAPER_URL` setup: [Strategy](/reference/config/strategy/).
+Every verb with `--strategy` accepts `auto` (the default), `default`, `botasaurus` and `local_file`. `httpx` is the same strategy as `default`. The old names `faraday` (now `default`) and `browserless` (now `botasaurus`) still work and log a warning. The CLI picks `local_file` for you when you pass `--input`. What each does, and the `BOTASAURUS_SCRAPER_URL` setup: [Strategy](/reference/config/strategy/).
 
 ### Inspect
 
@@ -81,7 +83,7 @@ Check a list of URLs, one per line, in a `urls.txt` you supply:
 
 Command: `html2rss inspect [TARGET]`
 
-`TARGET` is a URL, or `-` to read a candidate list from stdin.
+`TARGET` is a URL. For a candidate list, pass `--file PATH`. Read the list from stdin with `-- -` after every option (`html2rss inspect --json -- - < candidates.txt`) or with `--file /dev/stdin`.
 
 Available options:
 
@@ -131,7 +133,7 @@ Print a table, or cache the fetched HTML:
 
 Command: `html2rss recon [TARGET]`
 
-`TARGET` is a URL, or `-` to read a candidate list from stdin.
+`TARGET` is a URL. For a candidate list, pass `--file PATH`. Read the list from stdin with `-- -` after every option (`html2rss recon --verdict BUILD --url-only -- - < candidates.txt`) or with `--file /dev/stdin`.
 
 Available options:
 
@@ -242,7 +244,7 @@ Validate many files, or a config with parameters:
 
 Command: `html2rss validate [CONFIG_FILES...]`
 
-Pass one or more file paths or globs. Pass a file and a feed name to validate one named feed of a multi-feed file. With no argument, or `-`, it reads YAML from stdin.
+Pass one or more file paths or globs. Pass a file and a feed name to validate one named feed of a multi-feed file. With no argument, or `-- -` after every option, it reads one config from stdin.
 
 Available options:
 
@@ -285,7 +287,7 @@ Compare `enhance` on and off, or print JSON:
 
 Command: `html2rss test [CONFIG_INPUT] [feed_name]`
 
-`CONFIG_INPUT` is a YAML file path, raw YAML text, or `-` for stdin.
+`CONFIG_INPUT` is a YAML file path or raw YAML text. Without it, `test` reads stdin. To pass a `feed_name` with stdin, write `-- -` after every option: `html2rss test --json -- - my_feed < feeds.yml`.
 
 Available options:
 
@@ -339,7 +341,7 @@ Force the browser service, or build from a saved page (`sample.html` is yours):
 
 Command: `html2rss apply [CONFIG_INPUT] [feed_name]`
 
-`CONFIG_INPUT` is a YAML file path, raw YAML text, or `-` for stdin.
+`CONFIG_INPUT` is a YAML file path or raw YAML text. Without it, or as `-- -` after every option, `apply` reads stdin.
 
 Available options:
 
