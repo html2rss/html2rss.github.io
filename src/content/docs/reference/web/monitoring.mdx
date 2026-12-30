@@ -63,7 +63,7 @@ html2rss-web, the html2rss gem and the scraper log separately. There is no OpenT
 
 `feed.render` logs `details.cache` as `miss` (built for this request), `hit` (served from the cache) or `stale` (the last good copy, served after a refetch failed with a server error). Each stale copy also logs `cache.lifecycle` at `warn` with `details.event=stale_served` and the failed refetch's `details.error_code`. Alert on it: the feed's site or the scraper is failing while readers still get items. How stale copies work: [caching and lag](/how-it-works/#caching-and-lag).
 
-Failures are logged at `warn` when the request was at fault (status below 500) and at `error` for server faults (500 and above). A `GET` `404` for a path no route serves logs no `request.error` event. Logged paths, feed names, request IDs and user agents are cut at 300 characters and end with `...[truncated]`.
+Failures are logged at `warn` when the request was at fault (status below 500) and at `error` for server faults (500 and above). A `404` outside `/api/v1` for a dotted path that names no feed, such as `/.env`, logs no `request.error` event; a missing static feed such as `/no-such-page` and `/api/v1` `404`s log it. Logged paths, feed names, request IDs and user agents are cut at 300 characters and end with `...[truncated]`.
 
 Request IDs are per service:
 

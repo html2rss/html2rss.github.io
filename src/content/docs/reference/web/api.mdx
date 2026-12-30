@@ -11,7 +11,7 @@ The API lives under `/api/v1` on your instance and speaks JSON. The full contrac
 
 ## Discovery
 
-An agent that knows only the instance URL starts at `/llms.txt`. It is plain markdown built from the request's base URL: what the instance does, links to `/openapi.yaml` and the `/api/v1` metadata, strategies, Feed Directory and liveness endpoints, and links to this site. The Feed Directory link appears only while [`CONFIG_CATALOG_ENABLED`](/reference/web/env-variables/#config_catalog_enabled) is on. It holds no feed URLs or tokens.
+An agent that knows only the instance URL starts at `/llms.txt`. It is markdown, served as `text/plain; charset=utf-8` and built from the request's base URL: what the instance does, links to `/openapi.yaml` and the `/api/v1` metadata, strategies, Feed Directory and liveness endpoints, and links to this site. The Feed Directory link appears only while [`CONFIG_CATALOG_ENABLED`](/reference/web/env-variables/#config_catalog_enabled) is on. It holds no feed URLs or tokens.
 
 `GET /` sends a `Link` header with the OpenAPI document, this page and `/llms.txt`:
 
@@ -24,13 +24,13 @@ An agent that knows only the instance URL starts at `/llms.txt`. It is plain mar
 
 The HTML page carries the same three links as `<link>` elements. Send `Accept: text/markdown` to `/` and you get the `/llms.txt` body as `text/markdown`. HTML wins ties, `*/*` and a missing `Accept` header.
 
-A `GET` for a path outside `/api/v1` that no route serves returns `404` in the format `Accept` asks for:
+A `GET` outside `/api/v1` that finds nothing returns `404` in the format `Accept` asks for. A path without a dot, or ending in `.json`, `.xml` or `.rss`, names a static feed; any other dotted path, such as `/.env` or `/x.html`, names nothing:
 
-| `Accept`           | Body                                                                     |
-| ------------------ | ------------------------------------------------------------------------ |
-| `text/markdown`    | A short markdown page that links `/llms.txt`.                            |
-| `application/json` | The [error object](#errors) with `NOT_FOUND`.                            |
-| anything else      | `Not found` as `text/plain`. A missing static feed keeps its feed error. |
+| `Accept`           | Body                                                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `text/markdown`    | A short markdown page that links `/llms.txt`.                                                                         |
+| `application/json` | The [error object](#errors) with `NOT_FOUND`.                                                                         |
+| anything else      | A static feed name gets `Failed to generate feed: Not Found`; any other path gets `Not found`. Both are `text/plain`. |
 
 Under `/api/v1` a `404` is always the JSON error object.
 
@@ -113,7 +113,7 @@ Rate limits and `Retry-After` values are in [Environment variables](/reference/w
 
 ## Rate limit headers
 
-While [`RATE_LIMIT_ENABLED`](/reference/web/env-variables/#rate_limit_enabled) is on, rate-limited responses carry the client's quota as defined by [draft-ietf-httpapi-ratelimit-headers-06](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-ratelimit-headers-06):
+While [`RATE_LIMIT_ENABLED`](/reference/web/env-variables/#rate_limit_enabled) is on, every response the limiter counts carries the client's quota as defined by [draft-ietf-httpapi-ratelimit-headers-06](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-ratelimit-headers-06):
 
 | Header                | Value                                                                                                                  |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
