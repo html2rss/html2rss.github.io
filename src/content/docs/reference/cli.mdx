@@ -64,7 +64,7 @@ Print JSON, or probe through the browser service:
 
 <Code
   code={`
-  html2rss inspect https://example.com/articles --format json
+  html2rss inspect https://example.com/articles --json
   html2rss inspect https://example.com --deep
   `}
   lang="bash"
@@ -88,6 +88,7 @@ Available options:
 - `--strategy`: Request strategy (see [Strategies](#strategies)). With `auto`, `inspect` makes one `default` request.
 - `--file`: Candidate list file. One URL per line, or `slug<TAB>url`. Blank lines and lines starting with `#` are skipped. Switches to batch mode.
 - `--format`: `text` (default) or `json`.
+- `--json`: Same as `--format json`.
 - `--deep`: Only matters with strategy `auto` and `BOTASAURUS_SCRAPER_URL` set. The probe then goes through Botasaurus instead of the default fetch. Single URL only.
 
 Inspect follows redirects and reports the landing URL in `final_url`. The CLI text output shows a `Final:` line only when it differs from what you typed. Cross-host redirects set `Host` per hop; on a 4xx with a different `final_url`, retry on `final_url`.
@@ -138,8 +139,9 @@ Available options:
 - `--file`: Candidate list file, same format as `inspect`. Switches to batch mode.
 - `--cache-dir`: Directory to cache raw HTML snapshots.
 - `--verdict`: Keep only results with this verdict (`BUILD`, `DEFER` or `DROP`).
-- `--url-only`: Print only the URLs of the kept results, for piping.
+- `--url-only`: Print only the URLs of the kept results, for piping. It wins over `--json` and `--format`.
 - `--format`: `text` (default), `json` or `tsv`.
+- `--json`: Same as `--format json`.
 
 With a single URL, the exit code carries the verdict. See [Exit codes](#exit-codes).
 
@@ -374,9 +376,21 @@ Command: `html2rss feeds [--json]`. `--json` prints `{ feeds: [...], total: N }`
 
 Deletes a saved feed by the id that `feeds` lists. Needs `HTML2RSS_FEEDS_DIR`.
 
-<Code code={`html2rss remove example.com/articles`} lang="bash" />
+<Code
+  code={`
+  html2rss remove example.com/articles
+  html2rss remove example.com/articles --yes
+  `}
+  lang="bash"
+/>
 
 Command: `html2rss remove ID`
+
+Available options:
+
+- `--yes` / `-y`: Remove without asking. Required when stdin is not a terminal, as in scripts and agents.
+
+On a terminal, `remove` asks before it deletes. Without confirmation it exits `2` and removes nothing.
 
 ### Scrape
 
@@ -557,7 +571,7 @@ Command: `html2rss version`, also `html2rss --version` and `html2rss -v`.
 
 ## Exit codes
 
-Every command exits `0` on success and `1` on any error, including unknown options and missing arguments. A usage error (unknown command or switch, bad or missing argument) prints the message, then a hint line: `Run 'html2rss help <command>' for usage.`, or `Run 'html2rss help' for the list of commands.` when no known command is named. These commands add detail:
+Every command exits `0` on success, `1` on a runtime failure and `2` on a usage error. A usage error is an unknown or ambiguous command, an unknown switch or a bad switch value, a missing argument or `TARGET`, or a `remove` without confirmation. Most usage errors print the message, then a hint line: `Run 'html2rss help <command>' for usage.`, or `Run 'html2rss help' for the list of commands.` when no known command is named. `3` is for `recon` and `capture` when the site publishes a native feed. These commands add detail:
 
 | Command              | Exit | When                                                                                                          |
 | -------------------- | ---- | ------------------------------------------------------------------------------------------------------------- |
@@ -576,6 +590,7 @@ Every command exits `0` on success and `1` on any error, including unknown optio
 | `recon` (single URL) | `3`  | Verdict `DEFER`.                                                                                              |
 | `recon` (single URL) | `1`  | Verdict `DROP`, or `--verdict` matched nothing.                                                               |
 | `recon` (batch)      | `0`  | Results printed. Read the verdict per line.                                                                   |
+| `remove`             | `2`  | No `--yes` and stdin is not a terminal, or the prompt was declined.                                           |
 | `doctor`             | `1`  | A check failed or `TYPE` is unknown.                                                                          |
 
 Use the codes to gate scripts:
@@ -586,3 +601,18 @@ Use the codes to gate scripts:
 `}
   lang="bash"
 />
+
+### JSON errors
+
+JSON mode is `--json` on `inspect`, `recon`, `test` and `feeds`, or `--format json` on `inspect` and `recon`. In JSON mode, an error that stops normal output prints one JSON object to stderr, and stdout stays empty:
+
+<Code
+  code={`
+  {"error":{"code":"private_network","message":"Private network target denied for http://127.0.0.1/. ..."}}
+  `}
+  lang="json"
+/>
+
+`code` is the error kind (see [Ruby API: Error handling](/reference/ruby-api/#error-handling)), `usage` for a usage error, or `other`. A bad switch also prints this object when the line has `--json` or `--format json`.
+
+A failed `test --json` is a result, not an error: `test` prints the result JSON on stdout, the message on stderr, and exits `1`.
