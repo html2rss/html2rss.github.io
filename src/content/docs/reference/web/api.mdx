@@ -7,7 +7,32 @@ sidebar:
 
 import { Code } from "@astrojs/starlight/components";
 
-The API lives under `/api/v1` on your instance and speaks JSON. The full contract is the OpenAPI document: `/openapi.yaml` on a running instance, or [`public/openapi.yaml`](https://github.com/html2rss/html2rss-web/blob/main/public/openapi.yaml) in the repository. This page maps the endpoints and the rules around them.
+The API lives under `/api/v1` on your instance and speaks JSON. The full contract is the OpenAPI document: `/openapi.yaml` on a running instance, or [`public/openapi.yaml`](https://github.com/html2rss/html2rss-web/blob/main/public/openapi.yaml) in the repository. Its `servers` entry is the relative `/api/v1`, so each instance's copy points at that instance's API. This page maps the endpoints and the rules around them.
+
+## Discovery
+
+An agent that knows only the instance URL starts at `/llms.txt`. It is plain markdown built from the request's base URL: what the instance does, links to `/openapi.yaml` and the `/api/v1` metadata, strategies, Feed Directory and liveness endpoints, and links to this site. The Feed Directory link appears only while [`CONFIG_CATALOG_ENABLED`](/reference/web/env-variables/#config_catalog_enabled) is on. It holds no feed URLs or tokens.
+
+`GET /` sends a `Link` header with the OpenAPI document, this page and `/llms.txt`:
+
+<Code
+  code={`
+  Link: </openapi.yaml>; rel="service-desc"; type="application/yaml", <https://html2rss.github.io/reference/web/api/>; rel="service-doc", </llms.txt>; rel="alternate"; type="text/plain"
+`}
+  lang="http"
+/>
+
+The HTML page carries the same three links as `<link>` elements. Send `Accept: text/markdown` to `/` and you get the `/llms.txt` body as `text/markdown`. HTML wins ties, `*/*` and a missing `Accept` header.
+
+A `GET` for a path outside `/api/v1` that no route serves returns `404` in the format `Accept` asks for:
+
+| `Accept`           | Body                                                                     |
+| ------------------ | ------------------------------------------------------------------------ |
+| `text/markdown`    | A short markdown page that links `/llms.txt`.                            |
+| `application/json` | The [error object](#errors) with `NOT_FOUND`.                            |
+| anything else      | `Not found` as `text/plain`. A missing static feed keeps its feed error. |
+
+Under `/api/v1` a `404` is always the JSON error object.
 
 ## Endpoints
 
@@ -85,3 +110,15 @@ Failures return `{"success": false, "error": {...}}` with `code`, `message`, `ki
 A private network target is refused by the [fetch policy](/reference/fetch-policy/).
 
 Rate limits and `Retry-After` values are in [Environment variables](/reference/web/env-variables/#limits-and-caching).
+
+## Rate limit headers
+
+While [`RATE_LIMIT_ENABLED`](/reference/web/env-variables/#rate_limit_enabled) is on, rate-limited responses carry the client's quota:
+
+| Header                | Value                                                                               |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `RateLimit-Limit`     | [`RATE_LIMIT_MAX_REQUESTS`](/reference/web/env-variables/#rate_limit_max_requests). |
+| `RateLimit-Remaining` | Requests left in the window. A request that fetches a live page costs `5`.          |
+| `RateLimit-Reset`     | Seconds until the request would be admitted again.                                  |
+
+A `429` also carries `Retry-After`. The start page, assets and health endpoints are exempt and carry none of these headers. Publicly cacheable feed responses omit them, so a shared cache never replays one client's quota to another. Each worker process counts its own requests, so the numbers describe the process that answered.
