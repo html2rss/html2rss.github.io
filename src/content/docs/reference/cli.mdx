@@ -5,7 +5,7 @@ description: "Verbs, flags and exit codes of the html2rss command-line interface
 
 import { Code } from "@astrojs/starlight/components";
 
-`html2rss help` lists the verbs; `html2rss help <verb>` lists a verb's flags. Ruby callers: see the [Ruby API](/reference/ruby-api/).
+`html2rss help` lists the verbs; `html2rss help <verb>` or `html2rss <verb> --help` lists a verb's flags and examples. Ruby callers: see the [Ruby API](/reference/ruby-api/).
 
 ## Verb flow
 
@@ -19,7 +19,7 @@ Build a reusable feed in this order. Each verb has an MCP tool of the same name 
 6. [`apply`](#apply) prints the feed. `apply --save` also keeps the config in your feeds directory.
 7. [`feeds`](#feeds) lists saved feeds and [`remove`](#remove) deletes one.
 
-Around them: [`mcp`](#mcp) starts the MCP server, [`schema`](#schema) exports the config JSON Schema, [`doctor`](#doctor) checks the Botasaurus setup, and `tree` prints every verb with its description.
+Around them: [`mcp`](#mcp) starts the MCP server, [`schema`](#schema) exports the config JSON Schema, [`doctor`](#doctor) checks the Botasaurus setup, and `tree` prints every verb with its description, and [`version`](#version) prints the gem version.
 
 `feed` is another name for `apply`, and `auto` for `scrape`.
 
@@ -30,9 +30,24 @@ Around them: [`mcp`](#mcp) starts the MCP server, [`schema`](#schema) exports th
   lang="bash"
 />
 
+### Global flags
+
+Every verb accepts these, before or after the verb name (`html2rss -q feeds` and `html2rss feeds -q` are the same):
+
+- `--quiet` / `-q`: Log errors only. On [`test`](#test) and [`validate`](#validate), `-q` keeps its own meaning, print failures only, and does not change the log level.
+- `--verbose`: Log debug diagnostics to stderr.
+
+[`mcp`](#mcp) sets its own log level from `LOG_LEVEL`, so these flags do not change MCP server logs.
+
+### Standard input
+
+[`validate`](#validate), [`test`](#test) and [`apply`](#apply) read the config from stdin when you pass no config argument. [`inspect`](#inspect) and [`recon`](#recon) read a candidate list from stdin with `--file /dev/stdin`.
+
+To name stdin explicitly, write `-- -` after every option, for example `html2rss test --json -- - my_feed < feeds.yml`. A bare `-` is rejected as an unknown switch.
+
 ### Strategies
 
-Every verb with `--strategy` accepts `auto` (the default), `default`, `botasaurus` and `local_file`. The CLI picks `local_file` for you when you pass `--input`. What each does, and the `BOTASAURUS_SCRAPER_URL` setup: [Strategy](/reference/config/strategy/).
+Every verb with `--strategy` accepts `auto` (the default), `default`, `botasaurus` and `local_file`. `httpx` is the same strategy as `default`. The old names `faraday` (now `default`) and `browserless` (now `botasaurus`) still work and log a warning. The CLI picks `local_file` for you when you pass `--input`. What each does, and the `BOTASAURUS_SCRAPER_URL` setup: [Strategy](/reference/config/strategy/).
 
 ### Inspect
 
@@ -51,7 +66,7 @@ Print JSON, or probe through the browser service:
 
 <Code
   code={`
-  html2rss inspect https://example.com/articles --format json
+  html2rss inspect https://example.com/articles --json
   html2rss inspect https://example.com --deep
   `}
   lang="bash"
@@ -68,13 +83,14 @@ Check a list of URLs, one per line, in a `urls.txt` you supply:
 
 Command: `html2rss inspect [TARGET]`
 
-`TARGET` is a URL, or `-` to read a candidate list from stdin.
+`TARGET` is a URL. For a candidate list, pass `--file PATH`. Read the list from stdin with `-- -` after every option (`html2rss inspect --json -- - < candidates.txt`) or with `--file /dev/stdin`.
 
 Available options:
 
 - `--strategy`: Request strategy (see [Strategies](#strategies)). With `auto`, `inspect` makes one `default` request.
 - `--file`: Candidate list file. One URL per line, or `slug<TAB>url`. Blank lines and lines starting with `#` are skipped. Switches to batch mode.
 - `--format`: `text` (default) or `json`.
+- `--json`: Same as `--format json`.
 - `--deep`: Only matters with strategy `auto` and `BOTASAURUS_SCRAPER_URL` set. The probe then goes through Botasaurus instead of the default fetch. Single URL only.
 
 Inspect follows redirects and reports the landing URL in `final_url`. The CLI text output shows a `Final:` line only when it differs from what you typed. Cross-host redirects set `Host` per hop; on a 4xx with a different `final_url`, retry on `final_url`.
@@ -117,7 +133,7 @@ Print a table, or cache the fetched HTML:
 
 Command: `html2rss recon [TARGET]`
 
-`TARGET` is a URL, or `-` to read a candidate list from stdin.
+`TARGET` is a URL. For a candidate list, pass `--file PATH`. Read the list from stdin with `-- -` after every option (`html2rss recon --verdict BUILD --url-only -- - < candidates.txt`) or with `--file /dev/stdin`.
 
 Available options:
 
@@ -125,8 +141,9 @@ Available options:
 - `--file`: Candidate list file, same format as `inspect`. Switches to batch mode.
 - `--cache-dir`: Directory to cache raw HTML snapshots.
 - `--verdict`: Keep only results with this verdict (`BUILD`, `DEFER` or `DROP`).
-- `--url-only`: Print only the URLs of the kept results, for piping.
+- `--url-only`: Print only the URLs of the kept results, for piping. It wins over `--json` and `--format`.
 - `--format`: `text` (default), `json` or `tsv`.
+- `--json`: Same as `--format json`.
 
 With a single URL, the exit code carries the verdict. See [Exit codes](#exit-codes).
 
@@ -227,7 +244,7 @@ Validate many files, or a config with parameters:
 
 Command: `html2rss validate [CONFIG_FILES...]`
 
-Pass one or more file paths or globs. Pass a file and a feed name to validate one named feed of a multi-feed file. With no argument, or `-`, it reads YAML from stdin.
+Pass one or more file paths or globs. Pass a file and a feed name to validate one named feed of a multi-feed file. With no argument, or `-- -` after every option, it reads one config from stdin.
 
 Available options:
 
@@ -270,7 +287,7 @@ Compare `enhance` on and off, or print JSON:
 
 Command: `html2rss test [CONFIG_INPUT] [feed_name]`
 
-`CONFIG_INPUT` is a YAML file path, raw YAML text, or `-` for stdin.
+`CONFIG_INPUT` is a YAML file path or raw YAML text. Without it, `test` reads stdin. To pass a `feed_name` with stdin, write `-- -` after every option: `html2rss test --json -- - my_feed < feeds.yml`.
 
 Available options:
 
@@ -324,7 +341,7 @@ Force the browser service, or build from a saved page (`sample.html` is yours):
 
 Command: `html2rss apply [CONFIG_INPUT] [feed_name]`
 
-`CONFIG_INPUT` is a YAML file path, raw YAML text, or `-` for stdin.
+`CONFIG_INPUT` is a YAML file path or raw YAML text. Without it, or as `-- -` after every option, `apply` reads stdin.
 
 Available options:
 
@@ -361,9 +378,21 @@ Command: `html2rss feeds [--json]`. `--json` prints `{ feeds: [...], total: N }`
 
 Deletes a saved feed by the id that `feeds` lists. Needs `HTML2RSS_FEEDS_DIR`.
 
-<Code code={`html2rss remove example.com/articles`} lang="bash" />
+<Code
+  code={`
+  html2rss remove example.com/articles
+  html2rss remove example.com/articles --yes
+  `}
+  lang="bash"
+/>
 
 Command: `html2rss remove ID`
+
+Available options:
+
+- `--yes` / `-y`: Remove without asking. Required when stdin is not a terminal, as in scripts and agents.
+
+On a terminal, `remove` asks before it deletes. Without confirmation it exits `2` and removes nothing.
 
 ### Scrape
 
@@ -517,20 +546,34 @@ Available options:
 
 ### Help
 
-Displays the help message with available commands and options. Pass a command name for its options.
+Displays the help message with available commands and options. Pass a command name for its options and examples, or add `--help` / `-h` after the command name.
 
 <Code
   code={`
   html2rss help capture
+  html2rss capture --help
   `}
   lang="bash"
 />
 
 Command: `html2rss help [COMMAND]`
 
+### Version
+
+Prints the gem version.
+
+<Code
+  code={`
+  html2rss --version
+  `}
+  lang="bash"
+/>
+
+Command: `html2rss version`, also `html2rss --version` and `html2rss -v`.
+
 ## Exit codes
 
-Every command exits `0` on success and `1` on any error, including unknown options and missing arguments. These commands add detail:
+Every command exits `0` on success, `1` on a runtime failure and `2` on a usage error. A usage error is an unknown or ambiguous command, an unknown switch or a bad switch value, a missing argument or `TARGET`, or a `remove` without confirmation. Most usage errors print the message, then a hint line: `Run 'html2rss help <command>' for usage.`, or `Run 'html2rss help' for the list of commands.` when no known command is named. `3` is for `recon` and `capture` when the site publishes a native feed. These commands add detail:
 
 | Command              | Exit | When                                                                                                          |
 | -------------------- | ---- | ------------------------------------------------------------------------------------------------------------- |
@@ -549,6 +592,7 @@ Every command exits `0` on success and `1` on any error, including unknown optio
 | `recon` (single URL) | `3`  | Verdict `DEFER`.                                                                                              |
 | `recon` (single URL) | `1`  | Verdict `DROP`, or `--verdict` matched nothing.                                                               |
 | `recon` (batch)      | `0`  | Results printed. Read the verdict per line.                                                                   |
+| `remove`             | `2`  | No `--yes` and stdin is not a terminal, or the prompt was declined.                                           |
 | `doctor`             | `1`  | A check failed or `TYPE` is unknown.                                                                          |
 
 Use the codes to gate scripts:
@@ -559,3 +603,18 @@ Use the codes to gate scripts:
 `}
   lang="bash"
 />
+
+### JSON errors
+
+JSON mode is `--json` on `inspect`, `recon`, `test` and `feeds`, or `--format json` on `inspect` and `recon`. In JSON mode, an error that stops normal output prints one JSON object to stderr, and stdout stays empty:
+
+<Code
+  code={`
+  {"error":{"code":"private_network","message":"Private network target denied for http://127.0.0.1/. ..."}}
+  `}
+  lang="json"
+/>
+
+`code` is the error kind (see [Ruby API: Error handling](/reference/ruby-api/#error-handling)), `usage` for a usage error, or `other`. A bad switch also prints this object when the line has `--json` or `--format json`.
+
+A failed `test --json` is a result, not an error: `test` prints the result JSON on stdout, the message on stderr, and exits `1`.

@@ -26,7 +26,7 @@ import { Code } from "@astrojs/starlight/components";
 
 The HTTP transport has no authentication. Do not expose it beyond loopback without your own auth and `Host`/`Origin` controls.
 
-Daemon logs go to **stderr** (stdout is JSON-RPC). Default `LOG_LEVEL` for the MCP process is `info` unless you set it.
+Daemon logs go to **stderr** (stdout is JSON-RPC). Default `LOG_LEVEL` for the MCP process is `info` unless you set it. The CLI's [`--quiet` and `--verbose`](/reference/cli/#global-flags) flags do not change it.
 
 ## Strategy
 
