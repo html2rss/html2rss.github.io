@@ -199,9 +199,21 @@ function pageUrl(baseUrl: string, doc: LlmsDoc): string {
   return absoluteUrl(baseUrl, normalizeId(doc.id));
 }
 
+/** Tells an agent when to read these docs and when to run html2rss itself. */
+function whenToUse(baseUrl: string): string[] {
+  const url = (path: string) => absoluteUrl(baseUrl, path);
+  return [
+    '## When to use',
+    '',
+    `- Read these docs to learn how html2rss works, write a feed config, or deploy an html2rss-web instance.`,
+    `- To turn a page into a feed now, run html2rss: the \`html2rss\` CLI or Ruby gem ([Install the CLI](${url('guides/install-the-cli')})), or \`html2rss mcp\` from an MCP client ([MCP server](${url('reference/mcp')})).`,
+    `- To create feeds on a running html2rss-web instance, call its JSON API under \`/api/v1\` ([HTTP API](${url('reference/web/api')})); the contract is \`/openapi.yaml\` on the instance.`,
+  ];
+}
+
 export function generateLlmsTxt(docs: LlmsDoc[], options: LlmsOptions = {}): string {
   const baseUrl = resolveBaseUrl(options.siteUrl);
-  const lines = [`# ${SITE_NAME}`, '', `> ${SUMMARY}`, ''];
+  const lines = [`# ${SITE_NAME}`, '', `> ${SUMMARY}`, '', ...whenToUse(baseUrl), ''];
   for (const { section, docs: sectionDocs } of curated(docs)) {
     lines.push(`## ${section.title}`, '');
     for (const doc of sectionDocs) {

@@ -174,6 +174,34 @@ export default defineConfig({
             content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
           },
         },
+        // Machine entry points for agents (RFC 8631, llmstxt.org).
+        { tag: "link", attrs: { rel: "service-doc", href: "https://html2rss.github.io/" } },
+        {
+          tag: "link",
+          attrs: {
+            rel: "service-desc",
+            type: "application/yaml",
+            href: "https://raw.githubusercontent.com/html2rss/html2rss-web/main/public/openapi.yaml",
+          },
+        },
+        {
+          tag: "link",
+          attrs: {
+            rel: "alternate",
+            type: "text/plain",
+            href: "https://html2rss.github.io/llms.txt",
+            title: "llms.txt",
+          },
+        },
+        {
+          tag: "link",
+          attrs: {
+            rel: "alternate",
+            type: "text/plain",
+            href: "https://html2rss.github.io/llms-full.txt",
+            title: "llms-full.txt",
+          },
+        },
         {
           tag: "meta",
           attrs: {
