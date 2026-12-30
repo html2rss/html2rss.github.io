@@ -338,6 +338,7 @@ export default defineConfig({
               label: "Run an instance",
               items: [
                 "guides/deploy",
+                "guides/run-on-a-small-device",
                 "guides/add-a-custom-feed",
                 "guides/sites-that-need-a-browser",
                 "guides/migrate-from-gilcreator",
