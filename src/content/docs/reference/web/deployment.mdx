@@ -13,13 +13,33 @@ Background for the [production setup](/guides/deploy/). You need this page when 
 
 Leave `COMPOSE_PROFILES` out of `.env` and point your proxy at port 4000. Set [`HTML2RSS_PUBLISH=127.0.0.1:4000`](/reference/web/env-variables/#html2rss_publish) when the proxy runs on the same host.
 
-The proxy must send `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`: html2rss-web reads the client address (used for rate limiting), host and scheme from them and does not consult the `Forwarded` header.
+The proxy must send `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`: html2rss-web reads the client address (used for rate limiting), host and scheme from them and does not consult the `Forwarded` header. `/llms.txt` builds its links from that host and scheme, so without `X-Forwarded-Proto: https` they point at `http://`.
 
 The app sets HSTS and the CSP `upgrade-insecure-requests` directive only when the request is HTTPS, including behind a proxy that sends `X-Forwarded-Proto: https`.
 
 ## Caches and reverse proxies
 
 Browsers that open a feed URL are redirected to the [feed page](/reference/web/feed-page/), while feed readers and `curl` get the feed. Feed responses therefore send `Vary: Sec-Fetch-Dest, Sec-Fetch-Mode`. A cache or reverse proxy in front of html2rss-web must honor `Vary` or pass these request headers through, or a browser can receive cached feed bytes (or a reader the cached redirect). Caddy's `reverse_proxy` caches nothing and forwards these headers, so the bundled Caddy needs no change; only a caching layer (a CDN, nginx `proxy_cache`) must vary on them.
+
+`/` and page `404`s choose HTML, markdown, JSON or plain text by `Accept` and send `Vary: Accept`. `/` and `/llms.txt` send `Cache-Control: no-cache`, because their bodies carry the request's host; `404`s outside `/api/v1` send `no-store`. Do not add CDN rules that cache by path and ignore `Vary`: they serve one client's format, or one host's links, to everyone.
+
+## Crawlers
+
+`public/robots.txt` keeps crawlers off the instance and opens only the agent entry points:
+
+<Code
+  code={`
+  User-agent: *
+  Content-Signal: search=yes, ai-input=yes, ai-train=no
+  Allow: /llms.txt
+  Allow: /openapi.yaml
+  Allow: /.well-known/
+  Disallow: /
+`}
+  lang="text"
+/>
+
+Feed URLs carry signed tokens, so everything else stays disallowed. `Content-Signal` allows search indexing and AI input and refuses AI training.
 
 ## Ports and access
 
