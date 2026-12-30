@@ -3,4 +3,4 @@ Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 Disallow: /feed-directory/
 
-Sitemap: https://html2rss.github.io/sitemap.xml
+Sitemap: https://html2rss.github.io/sitemap-index.xml
