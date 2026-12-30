@@ -113,12 +113,12 @@ Rate limits and `Retry-After` values are in [Environment variables](/reference/w
 
 ## Rate limit headers
 
-While [`RATE_LIMIT_ENABLED`](/reference/web/env-variables/#rate_limit_enabled) is on, rate-limited responses carry the client's quota:
+While [`RATE_LIMIT_ENABLED`](/reference/web/env-variables/#rate_limit_enabled) is on, rate-limited responses carry the client's quota as defined by [draft-ietf-httpapi-ratelimit-headers-06](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-ratelimit-headers-06):
 
-| Header                | Value                                                                               |
-| --------------------- | ----------------------------------------------------------------------------------- |
-| `RateLimit-Limit`     | [`RATE_LIMIT_MAX_REQUESTS`](/reference/web/env-variables/#rate_limit_max_requests). |
-| `RateLimit-Remaining` | Requests left in the window. A request that fetches a live page costs `5`.          |
-| `RateLimit-Reset`     | Seconds until the request would be admitted again.                                  |
+| Header                | Value                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `RateLimit-Limit`     | [`RATE_LIMIT_MAX_REQUESTS`](/reference/web/env-variables/#rate_limit_max_requests).                                    |
+| `RateLimit-Remaining` | Requests left in the window. A request that fetches a live page costs `5`.                                             |
+| `RateLimit-Reset`     | Seconds until the next request is admitted. While requests remain, seconds until the oldest request leaves the window. |
 
-A `429` also carries `Retry-After`. The start page, assets and health endpoints are exempt and carry none of these headers. Publicly cacheable feed responses omit them, so a shared cache never replays one client's quota to another. Each worker process counts its own requests, so the numbers describe the process that answered.
+A `429` also carries `Retry-After`. The start page, assets and health endpoints are exempt and carry none of these headers. Responses with a `Cache-Control: public` directive omit them, so a shared cache never replays one client's quota to another. A request counts for exactly [`RATE_LIMIT_WINDOW_SECONDS`](/reference/web/env-variables/#rate_limit_window_seconds). Each worker process counts its own requests, so the numbers describe the process that answered.

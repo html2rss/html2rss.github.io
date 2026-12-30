@@ -39,13 +39,13 @@ Each variable has an anchor: its lowercase name, for example `/reference/web/env
 
 ## Limits and caching
 
-| Name                                                                      | Default                 | Effect                                                                                                        |
-| ------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
-| <code id="feeds_cache_max_size">FEEDS_CACHE_MAX_SIZE</code>               | `500`                   | Feeds kept in the in-memory cache before eviction. Integer, at least `1`.                                     |
-| <code id="rate_limit_enabled">RATE_LIMIT_ENABLED</code>                   | `true`, `false` in test | Per-client-IP rate limiting. The start page, assets and health endpoints are exempt.                          |
-| <code id="rate_limit_max_requests">RATE_LIMIT_MAX_REQUESTS</code>         | `60`                    | Requests per IP per window. A request that fetches a live page (feed create, preview, suggestions) costs `5`. |
-| <code id="rate_limit_window_seconds">RATE_LIMIT_WINDOW_SECONDS</code>     | `60`                    | Window length in seconds. Also the `Retry-After` value on `429`.                                              |
-| <code id="retry_after_timeout_seconds">RETRY_AFTER_TIMEOUT_SECONDS</code> | `300`                   | `Retry-After` value in seconds on `503` and `504` responses.                                                  |
+| Name                                                                      | Default                 | Effect                                                                                                                    |
+| ------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| <code id="feeds_cache_max_size">FEEDS_CACHE_MAX_SIZE</code>               | `500`                   | Feeds kept in the in-memory cache before eviction. Integer, at least `1`.                                                 |
+| <code id="rate_limit_enabled">RATE_LIMIT_ENABLED</code>                   | `true`, `false` in test | Per-client-IP rate limiting. The start page, assets and health endpoints are exempt.                                      |
+| <code id="rate_limit_max_requests">RATE_LIMIT_MAX_REQUESTS</code>         | `60`                    | Requests per IP per window. A request that fetches a live page (feed create, preview, suggestions) costs `5`.             |
+| <code id="rate_limit_window_seconds">RATE_LIMIT_WINDOW_SECONDS</code>     | `60`                    | Window length in seconds. A limiter `429` sends the computed wait as `Retry-After`; other `429`s fall back to this value. |
+| <code id="retry_after_timeout_seconds">RETRY_AFTER_TIMEOUT_SECONDS</code> | `300`                   | `Retry-After` value in seconds on `503` and `504` responses.                                                              |
 
 ## Server and storage
 
